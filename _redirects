@@ -1,7 +1,6 @@
 # Cloudflare Pages Redirects Rules
-# Do not redirect /docs/* so articles in docs/ open cleanly!
-/install /docs/huong-dan-chinh.html 302
-/key     /docs/kich-hoat-nhanh.html 302
-/buy     /docs/thanh-toan.html     302
-/support /docs/fix-loi.html        302
-/download /docs/tai-phan-mem.html  302
+/install /menu/huong-dan-chinh.html 302
+/key     /menu/kich-hoat-nhanh.html 302
+/buy     /menu/thanh-toan.html     302
+/support /menu/fix-loi.html        302
+/download /menu/tai-phan-mem.html  302
