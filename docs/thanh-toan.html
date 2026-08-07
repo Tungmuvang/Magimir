@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>💳 Bảng Giá Bản Quyền Tùng Mũ Vàng - MagiMir Support</title>
+  <link rel="icon" href="https://qnm.hunliji.com/camel-605b96a0-aa07-4d3f-8502-f2c2fdb40f30.png">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="../styles.css">
+
+  <style>
+    .detail-card-container {
+      max-width: 1280px !important;
+      padding: 2.25rem 1.5rem !important;
+    }
+
+    .pricing-grid-container {
+      display: grid !important;
+      grid-template-columns: repeat(4, 1fr) !important;
+      gap: 0.85rem !important;
+      margin: 2rem 0 !important;
+    }
+
+    @media (max-width: 900px) {
+      .pricing-grid-container {
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 1.25rem !important;
+      }
+    }
+
+    @media (max-width: 550px) {
+      .pricing-grid-container {
+        grid-template-columns: 1fr !important;
+      }
+    }
+
+    .pricing-card-item {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 1.25rem;
+      padding: 1.75rem 1rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.04);
+      transition: all 0.25s ease;
+      height: 100%;
+      box-sizing: border-box;
+    }
+
+    .pricing-card-item:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 15px 30px rgba(37, 99, 235, 0.12);
+      border-color: #3b82f6;
+    }
+
+    .pricing-card-item.featured {
+      border: 2px solid #2563eb;
+      background: linear-gradient(180deg, #ffffff 0%, #f0f6ff 100%);
+    }
+
+    .pricing-badge {
+      position: absolute;
+      top: -12px;
+      right: 1rem;
+      background: linear-gradient(135deg, #2563eb 0%, #0284c7 100%);
+      color: white;
+      font-size: 0.68rem;
+      font-weight: 800;
+      padding: 0.25rem 0.65rem;
+      border-radius: 9999px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      box-shadow: 0 4px 10px rgba(37, 99, 235, 0.3);
+    }
+
+    .pricing-title {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: #0f172a;
+      margin-bottom: 0.5rem;
+      line-height: 1.3;
+      min-height: 2.6rem;
+    }
+
+    .pricing-price-box { margin: 0.75rem 0; }
+    .pricing-price-main { font-size: 1.6rem; font-weight: 800; color: #2563eb; line-height: 1.1; letter-spacing: -0.02em; }
+    .pricing-price-old { font-size: 0.78rem; color: #94a3b8; text-decoration: line-through; margin-top: 0.3rem; }
+
+    .pricing-features-list {
+      list-style: none;
+      margin: 1rem 0 1.5rem 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      font-size: 0.825rem;
+      color: #334155;
+    }
+
+    .pricing-features-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.4rem;
+      line-height: 1.4;
+    }
+
+    .pricing-features-list li i { color: #16a34a; margin-top: 0.15rem; font-size: 0.85rem; }
+
+    .pricing-btn-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+      margin-top: auto;
+    }
+
+    .btn-buy-direct {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+      width: 100%;
+      padding: 0.75rem 0.5rem;
+      background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+      color: white;
+      font-weight: 700;
+      font-size: 0.825rem;
+      border-radius: 0.75rem;
+      text-decoration: none;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+      transition: all 0.2s;
+      cursor: pointer;
+      border: none;
+      white-space: nowrap;
+    }
+
+    .btn-buy-direct:hover {
+      background: linear-gradient(135deg, #1d4ed8 0%, #1e40af 100%);
+      transform: translateY(-2px);
+    }
+
+    .qr-modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.8);
+      backdrop-filter: blur(8px);
+      z-index: 2000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+
+    .qr-modal-overlay.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .qr-modal-box {
+      background: #ffffff;
+      border-radius: 1.25rem;
+      width: 100%;
+      max-width: 480px;
+      padding: 2rem;
+      box-shadow: 0 25px 50px -12px rgba(0,0,0,0.35);
+      position: relative;
+      transform: translateY(-15px);
+      transition: transform 0.25s ease;
+    }
+
+    .qr-modal-overlay.active .qr-modal-box {
+      transform: translateY(0);
+    }
+
+    .qr-close-btn {
+      position: absolute;
+      top: 1rem;
+      right: 1rem;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: #f1f5f9;
+      border: none;
+      color: #64748b;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+    }
+
+    .form-input {
+      width: 100%;
+      height: 44px;
+      padding: 0 14px;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      color: #0f172a;
+      font-size: 14px;
+      outline: none;
+      margin-top: 6px;
+    }
+
+    .form-input:focus {
+      border-color: #2563eb;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+    }
+
+    .check-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.6rem;
+      margin-bottom: 0.75rem;
+      font-size: 0.85rem;
+      color: #334155;
+      cursor: pointer;
+    }
+
+    .check-row input { margin-top: 0.2rem; }
+
+    .btn-action {
+      width: 100%;
+      padding: 0.85rem;
+      border-radius: 0.75rem;
+      font-weight: 700;
+      border: none;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-active {
+      background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+      color: white;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+    }
+
+    .btn-disabled {
+      background: #cbd5e1;
+      color: #94a3b8;
+      cursor: not-allowed;
+    }
+
+    .qr-image-wrapper {
+      margin: 1rem 0;
+      padding: 1rem;
+      background: #f8fafc;
+      border: 2px dashed #cbd5e1;
+      border-radius: 1rem;
+      display: inline-block;
+      text-align: center;
+    }
+
+    .qr-image-wrapper img {
+      width: 220px;
+      height: 220px;
+      object-fit: contain;
+    }
+
+    .bank-info-box {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 0.75rem;
+      padding: 1rem 1.15rem;
+      text-align: left;
+      font-size: 0.88rem;
+    }
+
+    .bank-info-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.45rem;
+    }
+
+    .copy-stk-btn {
+      background: #2563eb;
+      color: white;
+      border: none;
+      padding: 0.15rem 0.5rem;
+      border-radius: 0.35rem;
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .loading-pulse {
+      animation: pulse 1.5s infinite;
+    }
+
+    @keyframes pulse {
+      0% { opacity: 0.6; }
+      50% { opacity: 1; }
+      100% { opacity: 0.6; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="header">
+    <div class="header-left">
+      <button class="mobile-menu-btn" id="mobile-menu-btn" aria-label="Mở menu"><i class="fa-solid fa-bars"></i></button>
+      <a href="../index.html" class="logo-container">
+        <div class="logo-icon">M</div>
+        <div class="logo-text-box">
+          <span class="logo-title">MagiMir Support Tùng Mũ Vàng</span>
+          <span class="logo-subtitle">Help Center Docs</span>
+        </div>
+      </a>
+    </div>
+
+    <div class="header-center">
+      <div class="search-input-box">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <input type="text" class="search-input-field" id="search-input-field" placeholder="Tìm kiếm hướng dẫn..." autocomplete="off">
+      </div>
+    </div>
+  </header>
+
+  <!-- Layout Container -->
+  <div class="layout-container">
+    <aside class="sidebar" id="sidebar">
+      <ul class="sidebar-menu">
+        <li><a href="../index.html" class="sidebar-link"><i class="fa-solid fa-house"></i> <span>Tất cả hướng dẫn</span></a></li>
+        <li><a href="tai-phan-mem.html" class="sidebar-link"><i class="fa-solid fa-download"></i> <span>Tải phần mềm MagiMir</span></a></li>
+        <li><a href="huong-dan-chinh.html" class="sidebar-link"><i class="fa-solid fa-play"></i> <span>Hướng Dẫn Tải, Đăng Ký</span></a></li>
+        <li><a href="kich-hoat-nhanh.html" class="sidebar-link"><i class="fa-solid fa-bolt"></i> <span>Kích hoạt nhanh</span></a></li>
+        <li><a href="fake-vpn-vietnam.html" class="sidebar-link"><i class="fa-solid fa-globe"></i> <span>Fake IP VPN Việt Nam</span></a></li>
+        <li><a href="dang-xuat-da-thiet-bi.html" class="sidebar-link"><i class="fa-solid fa-right-from-bracket"></i> <span>Đăng xuất & Đá thiết bị</span></a></li>
+        <li><a href="doi-mat-khau.html" class="sidebar-link"><i class="fa-solid fa-key"></i> <span>Đổi & Lấy lại mật khẩu</span></a></li>
+        <li><a href="thanh-toan.html" class="sidebar-link active"><i class="fa-solid fa-tags"></i> <span>Bảng giá Tùng Mũ Vàng</span></a></li>
+        <li><a href="fix-loi.html" class="sidebar-link fix-link"><i class="fa-solid fa-wrench"></i> <span>Sửa lỗi thường gặp</span></a></li>
+      </ul>
+    </aside>
+
+    <main class="main-content">
+      <div class="back-link-bar">
+        <a href="../index.html" class="back-link-btn"><i class="fa-solid fa-arrow-left"></i> Quay lại danh sách</a>
+      </div>
+
+      <div class="detail-card-container">
+        <span class="detail-tag-pill">BẢNG GIÁ CHÍNH THỨC</span>
+        <h1 class="detail-main-title">💳 Bảng Giá Bản Quyền Tùng Mũ Vàng</h1>
+        <p class="detail-intro-desc">Bảng giá niêm yết chính thức từ trang <a href="https://www.tungmuvang.in/2025/08/Magimir-Haicaoyun.html" target="_blank" style="color: #2563eb; font-weight: 700;">tungmuvang.in</a>. Hệ thống quét mã QR tự động chuyển hướng trang thanh toán thành công và báo về Telegram.</p>
+
+        <!-- PRICING CARDS GRID -->
+        <div class="pricing-grid-container">
+
+          <!-- GÓI 1 NĂM -->
+          <div class="pricing-card-item featured">
+            <span class="pricing-badge">KHUYÊN DÙNG</span>
+            <div class="pricing-title">Gói Magimir 01 Năm</div>
+            <div class="pricing-price-box">
+              <div class="pricing-price-main">1.500.000đ</div>
+              <div class="pricing-price-old">Giá gốc: 2.100.000đ</div>
+            </div>
+            <ul class="pricing-features-list">
+              <li><i class="fa-solid fa-check"></i> <span>Xuất ảnh không giới hạn số lượng</span></li>
+              <li><i class="fa-solid fa-check"></i> <span>Dùng linh hoạt trên nhiều máy tính</span></li>
+              <li><i class="fa-solid fa-check"></i> <span>Bảo hành trọn vẹn 01 năm</span></li>
+              <li><i class="fa-solid fa-gift" style="color: #ea580c;"></i> <strong>Tặng Quà VIP PSD Layout & Presets</strong></li>
+            </ul>
+            <div class="pricing-btn-group">
+              <button class="btn-buy-direct" onclick="moModalCheckout('Gói Magimir 01 Năm', '1500000')">
+                <i class="fa-solid fa-bolt"></i> Thanh Toán Quét Mã Tự Động
+              </button>
+            </div>
+          </div>
+
+          <!-- GÓI 2 NĂM -->
+          <div class="pricing-card-item">
+            <div class="pricing-title">Gói Magimir 02 Năm</div>
+            <div class="pricing-price-box">
+              <div class="pricing-price-main" style="color: #16a34a;">3.000.000đ</div>
+              <div class="pricing-price-old">Giá gốc: 4.200.000đ (Tiết kiệm 1.5tr)</div>
+            </div>
+            <ul class="pricing-features-list">
+              <li><i class="fa-solid fa-check"></i> <span>Tất cả quyền lợi của gói 1 năm</span></li>
+              <li><i class="fa-solid fa-check"></i> <span>Tiết kiệm ngay 1.500.000đ</span></li>
+              <li><i class="fa-solid fa-check"></i> <span>Ưu tiên hỗ trợ kỹ thuật 24/7</span></li>
+              <li><i class="fa-solid fa-shield-halved" style="color: #2563eb;"></i> <span>Bảo hành trọn vẹn 02 năm</span></li>
+            </ul>
+            <div class="pricing-btn-group">
+              <button class="btn-buy-direct" onclick="moModalCheckout('Gói Magimir 02 Năm', '3000000')">
+                <i class="fa-solid fa-bolt"></i> Thanh Toán Quét Mã Tự Động
+              </button>
+            </div>
+          </div>
+
+          <!-- GÓI DÙNG CHUNG 3 NGƯỜI -->
+          <div class="pricing-card-item">
+            <div class="pricing-title">Gói Dùng Chung 3 Người</div>
+            <div class="pricing-price-box">
+              <div class="pricing-price-main" style="color: #0284c7;">600.000đ <span style="font-size: 0.9rem; font-weight: 400;">/ người</span></div>
+              <div class="pricing-price-old">Siêu tiết kiệm 2/3 chi phí</div>
+            </div>
+            <ul class="pricing-features-list">
+              <li><i class="fa-solid fa-check"></i> <span>Xuất ảnh không giới hạn</span></li>
+              <li><i class="fa-solid fa-check"></i> <span>Tài khoản riêng biệt cho từng người</span></li>
+              <li><i class="fa-solid fa-check"></i> <span>Dùng luân phiên 1 người online xuất ảnh</span></li>
+            </ul>
+            <div class="pricing-btn-group">
+              <button class="btn-buy-direct" onclick="moModalCheckout('Gói Dùng Chung 3 Người', '600000')">
+                <i class="fa-solid fa-bolt"></i> Thanh Toán Quét Mã Tự Động
+              </button>
+            </div>
+          </div>
+
+          <!-- GÓI TRẢI NGHIỆM 2 NGÀY -->
+          <div class="pricing-card-item">
+            <div class="pricing-title">Gói Trải Nghiệm 2 Ngày</div>
+            <div class="pricing-price-box">
+              <div class="pricing-price-main" style="color: #d97706;">100.000đ</div>
+              <div class="pricing-price-old">Test full 100% tính năng AI</div>
+            </div>
+            <ul class="pricing-features-list">
+              <li><i class="fa-solid fa-check"></i> <span>02 Ngày dùng đầy đủ phần mềm</span></li>
+              <li><i class="fa-solid fa-check"></i> <span>Xuất ảnh không giới hạn số lượng</span></li>
+              <li><i class="fa-solid fa-gift" style="color: #d97706;"></i> <span>Nâng lên gói 1 năm <strong>giảm ngay 50k</strong></span></li>
+            </ul>
+            <div class="pricing-btn-group">
+              <button class="btn-buy-direct" onclick="moModalCheckout('Gói Trải Nghiệm 2 Ngày', '100000')">
+                <i class="fa-solid fa-bolt"></i> Thanh Toán Quét Mã Tự Động
+              </button>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- MODAL BƯỚC 1 VÀ BƯỚC 2 GIỐNG 100% MAGIMIRBLOG -->
+  <div class="qr-modal-overlay" id="checkout-modal-overlay">
+    <div class="qr-modal-box">
+      <button class="qr-close-btn" onclick="dongModalCheckout()"><i class="fa-solid fa-xmark"></i></button>
+
+      <!-- STEP 1 -->
+      <div id="step-1">
+        <h3 style="font-size: 1.25rem; font-weight: 800; color: #0f172a; margin-bottom: 0.25rem; text-align: center;">Xác Nhận Đặt Hàng MagiMir</h3>
+        <p id="step-1-plan-name" style="font-size: 0.9rem; color: #2563eb; font-weight: 700; text-align: center; margin-bottom: 1.25rem;">Gói Magimir 01 Năm - 1.500.000đ</p>
+
+        <div style="margin-bottom: 1rem; text-align: left;">
+          <label style="font-size: 0.85rem; font-weight: 700; color: #334155;">Nhập Gmail Nhận Mã Kích Hoạt (<span style="color: #dc2626;">*</span>):</label>
+          <input type="email" id="email-checkout-input" class="form-input" placeholder="Ví dụ: khachhang@gmail.com" autocomplete="email">
+          <p style="font-size: 0.75rem; color: #64748b; margin-top: 0.3rem;">⚠️ Hệ thống gửi mã kích hoạt tự động qua Gmail (đuôi @gmail.com).</p>
+        </div>
+
+        <div style="text-align: left; margin: 1.25rem 0;">
+          <label class="check-row">
+            <input type="checkbox" onchange="kiemTraCheckStep1()">
+            <span>Tôi đồng ý nhập chính xác Gmail nhận quà và mã kích hoạt.</span>
+          </label>
+          <label class="check-row">
+            <input type="checkbox" onchange="kiemTraCheckStep1()">
+            <span>Tôi sẽ chuyển khoản đúng số tiền và <strong>Nội dung chuyển khoản</strong> được tạo tự động.</span>
+          </label>
+          <label class="check-row">
+            <input type="checkbox" onchange="kiemTraCheckStep1()">
+            <span>Tài khoản đăng ký tại quốc gia Việt Nam (IP Việt Nam).</span>
+          </label>
+        </div>
+
+        <button id="btn-sang-step-2" class="btn-action btn-disabled" disabled onclick="sangStep2()">
+          Tiếp Tục Quét Mã QR Thanh Toán <i class="fa-solid fa-arrow-right"></i>
+        </button>
+      </div>
+
+      <!-- STEP 2: THAY ĐỔI DÒNG THÔNG BÁO THEO ĐÚNG YÊU CẦU + TỰ ĐỘNG CHUYỂN HƯỚNG TỚI THANH-TOAN-THANH-CONG.HTML -->
+      <div id="step-2" style="display: none; text-align: center;">
+        <h3 style="font-size: 1.15rem; font-weight: 800; color: #0f172a; margin-bottom: 0.25rem;">Quét Mã QR Chuyển Khoản Tự Động</h3>
+        <p id="step-2-plan-info" style="font-size: 0.85rem; color: #2563eb; font-weight: 700;">Gói 01 Năm - 1.500.000đ</p>
+
+        <div class="qr-image-wrapper">
+          <img id="anh-qr-vietqr" src="" alt="Mã QR VietQR Chuyển Khoản Tự Động">
+        </div>
+
+        <div class="bank-info-box">
+          <div class="bank-info-row">
+            <span class="bank-info-label">Chủ tài khoản:</span>
+            <span class="bank-info-val">NGUYEN THI NHUNG</span>
+          </div>
+          <div class="bank-info-row">
+            <span class="bank-info-label">Ngân hàng:</span>
+            <span class="bank-info-val">Timo (Bản Việt / VPBank)</span>
+          </div>
+          <div class="bank-info-row">
+            <span class="bank-info-label">Số tài khoản:</span>
+            <span class="bank-info-val" style="color: #dc2626;">
+              9021186623244
+              <button class="copy-stk-btn" onclick="copyText('9021186623244', this)">Copy</button>
+            </span>
+          </div>
+          <div class="bank-info-row">
+            <span class="bank-info-label">Nội dung CK:</span>
+            <span class="bank-info-val" style="color: #2563eb; font-size: 1rem;">
+              <strong id="noi-dung-ck-text">MGM1N 4034</strong>
+              <button class="copy-stk-btn" onclick="copyText(document.getElementById('noi-dung-ck-text').innerText, this)">Copy</button>
+            </span>
+          </div>
+        </div>
+
+        <!-- THAY ĐỔI DÒNG THÔNG BÁO THEO ĐÚNG CÂU TỪ CỦA BẠN -->
+        <div style="margin-top: 1.25rem; font-size: 0.88rem; color: #2563eb; font-weight: 700;" class="loading-pulse">
+          <i class="fa-solid fa-spinner fa-spin"></i> Đang đợi hệ thống kiểm tra thanh toán 1-5 phút
+        </div>
+
+        <button onclick="hienThongBaoHoanTat()" class="btn-action btn-active" style="margin-top: 1rem; font-size: 0.85rem; padding: 0.65rem;">
+          <i class="fa-solid fa-circle-check"></i> Tôi đã chuyển khoản thành công
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <script src="../app.js"></script>
+  <script>
+    const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbyuAl0fxNovgprHP4YDTii3V17obygRJ7eEQVJoZ1Xbtr8csflWYU9AZ1FjD7kiTnLywQ/exec";
+
+    let tenGoiHienTai = "";
+    let giaHienTai = "";
+    let noiDungCKHienTai = "";
+
+    function taoNoiDungChuyenKhoan(tenGoi) {
+      let prefix = "";
+      if (tenGoi.includes("1 Năm")) {
+        prefix = "MGM1N";
+      } else if (tenGoi.includes("2 Năm")) {
+        prefix = "MGM2N";
+      } else if (tenGoi.includes("Trải Nghiệm") || tenGoi.includes("Dùng Thử")) {
+        prefix = "MGMTN";
+      } else {
+        prefix = "MGMDC";
+      }
+      const randomNum = Math.floor(1000 + Math.random() * 9000);
+      return `${prefix} ${randomNum}`;
+    }
+
+    function moModalCheckout(tenGoi, gia) {
+      tenGoiHienTai = tenGoi;
+      giaHienTai = gia;
+      
+      document.getElementById('step-1-plan-name').textContent = `${tenGoi} - ${parseInt(gia).toLocaleString('vi-VN')}đ`;
+      document.getElementById('step-1').style.display = 'block';
+      document.getElementById('step-2').style.display = 'none';
+      
+      const savedEmail = localStorage.getItem('magimir_saved_email') || '';
+      if (savedEmail) {
+        document.getElementById('email-checkout-input').value = savedEmail;
+      }
+
+      document.querySelectorAll('#step-1 input[type="checkbox"]').forEach(c => c.checked = false);
+      kiemTraCheckStep1();
+
+      document.getElementById('checkout-modal-overlay').classList.add('active');
+    }
+
+    function dongModalCheckout() {
+      document.getElementById('checkout-modal-overlay').classList.remove('active');
+      if (window.intervalKiemTra) clearInterval(window.intervalKiemTra);
+    }
+
+    function kiemTraCheckStep1() {
+      const checks = document.querySelectorAll('#step-1 input[type="checkbox"]');
+      const allChecked = Array.from(checks).every(c => c.checked);
+      const btn = document.getElementById('btn-sang-step-2');
+      btn.disabled = !allChecked;
+      btn.className = allChecked ? "btn-action btn-active" : "btn-action btn-disabled";
+    }
+
+    function sangStep2() {
+      const emailInput = document.getElementById('email-checkout-input');
+      const emailVal = emailInput.value.trim();
+
+      if (!emailVal || !emailVal.toLowerCase().endsWith("@gmail.com")) {
+        alert("Vui lòng nhập địa chỉ Gmail hợp lệ (đuôi @gmail.com) để hệ thống gửi mã kích hoạt tự động.");
+        emailInput.focus();
+        return;
+      }
+
+      localStorage.setItem('magimir_saved_email', emailVal);
+
+      noiDungCKHienTai = taoNoiDungChuyenKhoan(tenGoiHienTai);
+
+      document.getElementById('step-1').style.display = 'none';
+      document.getElementById('step-2').style.display = 'block';
+
+      document.getElementById('step-2-plan-info').textContent = `${tenGoiHienTai} - ${parseInt(giaHienTai).toLocaleString('vi-VN')}đ`;
+      document.getElementById('noi-dung-ck-text').textContent = noiDungCKHienTai;
+
+      const qrUrl = `https://img.vietqr.io/image/TIMO-9021186623244-qr_only.jpg?amount=${giaHienTai}&addInfo=${encodeURIComponent(noiDungCKHienTai)}&accountName=NGUYEN%20THI%20NHUNG`;
+      document.getElementById('anh-qr-vietqr').src = qrUrl;
+
+      guiEmailLenBackend(emailVal, noiDungCKHienTai, giaHienTai, "");
+
+      if (window.intervalKiemTra) clearInterval(window.intervalKiemTra);
+      window.intervalKiemTra = setInterval(() => {
+        kiemTraThanhToan(noiDungCKHienTai);
+      }, 3000);
+    }
+
+    function guiEmailLenBackend(email, code, price, prize) {
+      if (!WEB_APP_URL) return;
+      const url = WEB_APP_URL + "?action=save_trial_email" +
+        "&email=" + encodeURIComponent(email) +
+        "&code=" + encodeURIComponent(code) +
+        "&price=" + encodeURIComponent(price) +
+        "&prize=" + encodeURIComponent(prize);
+
+      const img = new Image();
+      img.src = url;
+      fetch(url, { method: "GET", mode: "no-cors" }).catch(() => { });
+    }
+
+    function kiemTraThanhToan(code) {
+      if (!WEB_APP_URL) return;
+      const url = WEB_APP_URL + "?action=check_payment_status&code=" + encodeURIComponent(code);
+      fetch(url)
+        .then(res => res.json())
+        .then(data => {
+          if (data && data.status === "paid") {
+            hienThongBaoHoanTat();
+          }
+        })
+        .catch(() => { });
+    }
+
+    // CHUYỂN HƯỚNG TỰ ĐỘNG SANG TRANG THANH TOÁN THÀNH CÔNG
+    function hienThongBaoHoanTat() {
+      if (window.intervalKiemTra) clearInterval(window.intervalKiemTra);
+      const emailVal = localStorage.getItem('magimir_saved_email') || '';
+      const redirectUrl = `thanh-toan-thanh-cong.html?email=${encodeURIComponent(emailVal)}&code=${encodeURIComponent(noiDungCKHienTai)}&package=${encodeURIComponent(tenGoiHienTai)}&price=${encodeURIComponent(giaHienTai)}`;
+      window.location.href = redirectUrl;
+    }
+
+    function copyText(text, btn) {
+      navigator.clipboard.writeText(text).then(() => {
+        const oldText = btn.textContent;
+        btn.textContent = 'Đã chép!';
+        setTimeout(() => { btn.textContent = oldText; }, 2000);
+      });
+    }
+
+    document.getElementById('checkout-modal-overlay').addEventListener('click', function(e) {
+      if (e.target === this) {
+        dongModalCheckout();
+      }
+    });
+  </script>
+</body>
+</html>

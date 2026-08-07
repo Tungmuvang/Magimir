@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🎉 Thanh Toán Thành Công - MagiMir Support</title>
+  <link rel="icon" href="https://qnm.hunliji.com/camel-605b96a0-aa07-4d3f-8502-f2c2fdb40f30.png">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="../styles.css">
+
+  <style>
+    .success-container {
+      max-width: 680px;
+      margin: 2rem auto;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 1.5rem;
+      padding: 3rem 2rem;
+      text-align: center;
+      box-shadow: 0 20px 40px rgba(37, 99, 235, 0.08);
+    }
+
+    .success-icon-box {
+      width: 88px;
+      height: 88px;
+      background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
+      color: white;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.75rem;
+      margin: 0 auto 1.5rem auto;
+      box-shadow: 0 10px 25px rgba(22, 163, 74, 0.3);
+    }
+
+    .success-title {
+      font-size: 1.8rem;
+      font-weight: 800;
+      color: #0f172a;
+      margin-bottom: 0.5rem;
+    }
+
+    .success-subtitle {
+      font-size: 1rem;
+      color: #475569;
+      margin-bottom: 2rem;
+    }
+
+    .transaction-details-card {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 1rem;
+      padding: 1.25rem 1.5rem;
+      text-align: left;
+      margin-bottom: 2rem;
+      font-size: 0.9rem;
+    }
+
+    .details-row {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 0.6rem;
+    }
+
+    .details-row:last-child { margin-bottom: 0; }
+    .details-label { color: #64748b; font-weight: 500; }
+    .details-value { color: #0f172a; font-weight: 700; }
+
+    .btn-return-home {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.85rem 1.75rem;
+      background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+      color: white;
+      font-weight: 700;
+      border-radius: 0.75rem;
+      text-decoration: none;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+    }
+
+    .btn-return-home:hover {
+      background: linear-gradient(135deg, #1d4ed8 0%, #1e40af 100%);
+    }
+  </style>
+</head>
+<body>
+
+  <header class="header">
+    <div class="header-left">
+      <button class="mobile-menu-btn" id="mobile-menu-btn" aria-label="Mở menu"><i class="fa-solid fa-bars"></i></button>
+      <a href="../index.html" class="logo-container">
+        <div class="logo-icon">M</div>
+        <div class="logo-text-box">
+          <span class="logo-title">MagiMir Support</span>
+          <span class="logo-subtitle">Help Center Docs</span>
+        </div>
+      </a>
+    </div>
+
+    <div class="header-center">
+      <div class="search-input-box">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <input type="text" class="search-input-field" id="search-input-field" placeholder="Tìm kiếm hướng dẫn..." autocomplete="off">
+      </div>
+    </div>
+  </header>
+
+  <div class="layout-container">
+    <aside class="sidebar" id="sidebar">
+      <ul class="sidebar-menu">
+        <li><a href="../index.html" class="sidebar-link"><i class="fa-solid fa-house"></i> <span>Tất cả hướng dẫn</span></a></li>
+        <li><a href="huong-dan-chinh.html" class="sidebar-link"><i class="fa-solid fa-play"></i> <span>Hướng Dẫn Tải, Đăng Ký</span></a></li>
+        <li><a href="kich-hoat-nhanh.html" class="sidebar-link"><i class="fa-solid fa-bolt"></i> <span>Kích hoạt nhanh</span></a></li>
+        <li><a href="cai-dat.html" class="sidebar-link"><i class="fa-solid fa-download"></i> <span>Tải & Cài đặt</span></a></li>
+        <li><a href="thanh-toan.html" class="sidebar-link active"><i class="fa-solid fa-tags"></i> <span>Bảng giá Tùng Mũ Vàng</span></a></li>
+        <li><a href="fix-loi.html" class="sidebar-link fix-link"><i class="fa-solid fa-wrench"></i> <span>Sửa lỗi thường gặp</span></a></li>
+      </ul>
+    </aside>
+
+    <main class="main-content">
+      <div class="success-container">
+        <div class="success-icon-box"><i class="fa-solid fa-check"></i></div>
+        <h1 class="success-title">🎉 XÁC NHẬN THANH TOÁN THÀNH CÔNG!</h1>
+        <p class="success-subtitle">Hệ thống đã ghi nhận giao dịch của bạn. Mã kích hoạt và quà tặng VIP đang được tự động gửi tới Gmail và Telegram của bạn.</p>
+
+        <div class="transaction-details-card">
+          <div class="details-row">
+            <span class="details-label">Gói bản quyền:</span>
+            <span class="details-value" id="val-package">Gói Magimir 01 Năm</span>
+          </div>
+          <div class="details-row">
+            <span class="details-label">Gmail nhận mã:</span>
+            <span class="details-value" id="val-email">khachhang@gmail.com</span>
+          </div>
+          <div class="details-row">
+            <span class="details-label">Mã giao dịch:</span>
+            <span class="details-value" style="color: #2563eb;" id="val-code">MGM1N 4034</span>
+          </div>
+          <div class="details-row">
+            <span class="details-label">Số tiền thanh toán:</span>
+            <span class="details-value" style="color: #16a34a;" id="val-price">1.500.000đ</span>
+          </div>
+        </div>
+
+        <div class="allowed-box" style="margin-bottom: 2rem; text-align: left;">
+          <div class="allowed-title"><i class="fa-solid fa-bolt"></i> 🚀 Bước Tiếp Theo Dành Cho Bạn:</div>
+          <ul class="box-list">
+            <li>Mở Email Gmail của bạn để nhận mã kích hoạt và link tải quà tặng VIP Google Drive.</li>
+            <li>Xem hướng dẫn kích hoạt nhanh tại: <a href="kich-hoat-nhanh.html" style="color: #2563eb; font-weight: bold;">Hướng Dẫn Kích Hoạt Nhanh</a></li>
+            <li>Nếu cần hỗ trợ gấp, vui lòng nhắn Telegram: <a href="https://t.me/tungmuvang" target="_blank" style="color: #2563eb; font-weight: bold;">@tungmuvang</a></li>
+          </ul>
+        </div>
+
+        <a href="../index.html" class="btn-return-home">
+          <i class="fa-solid fa-house"></i> Quay Về Trang Chủ Hướng Dẫn
+        </a>
+      </div>
+    </main>
+  </div>
+
+  <script src="../app.js"></script>
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const email = params.get('email') || localStorage.getItem('magimir_saved_email') || '';
+    const code = params.get('code') || '';
+    const pkg = params.get('package') || '';
+    const price = params.get('price') || '';
+
+    if (email) document.getElementById('val-email').textContent = email;
+    if (code) document.getElementById('val-code').textContent = code;
+    if (pkg) document.getElementById('val-package').textContent = pkg;
+    if (price) document.getElementById('val-price').textContent = parseInt(price).toLocaleString('vi-VN') + 'đ';
+  </script>
+</body>
+</html>

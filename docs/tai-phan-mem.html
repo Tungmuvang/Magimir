@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>📥 Tải Phần Mềm MagiMir (Win & Mac) - MagiMir Support Tùng Mũ Vàng</title>
+  <link rel="icon" href="https://qnm.hunliji.com/camel-605b96a0-aa07-4d3f-8502-f2c2fdb40f30.png">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="../styles.css">
+
+  <style>
+    .os-download-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1.5rem;
+      margin: 2rem 0;
+    }
+
+    @media (max-width: 768px) {
+      .os-download-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .os-card {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 1.25rem;
+      padding: 1.75rem;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: all 0.25s ease;
+    }
+
+    .os-card:hover {
+      border-color: #3b82f6;
+      box-shadow: 0 10px 25px rgba(37, 99, 235, 0.12);
+      transform: translateY(-3px);
+    }
+
+    .os-card-header {
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+      margin-bottom: 1.25rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid #f1f5f9;
+    }
+
+    .os-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 0.85rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+    }
+
+    .os-win .os-icon {
+      background: #eff6ff;
+      color: #2563eb;
+    }
+
+    .os-mac .os-icon {
+      background: #f1f5f9;
+      color: #0f172a;
+    }
+
+    .os-title-box h3 {
+      font-size: 1.2rem;
+      font-weight: 800;
+      color: #0f172a;
+      margin: 0 0 0.2rem 0;
+    }
+
+    .os-title-box p {
+      font-size: 0.85rem;
+      color: #64748b;
+      margin: 0;
+    }
+
+    .version-section-title {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: #334155;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      margin: 1.25rem 0 0.6rem 0;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .btn-download-primary {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.6rem;
+      padding: 0.85rem 1.25rem;
+      background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+      color: white;
+      font-weight: 700;
+      font-size: 0.95rem;
+      border-radius: 0.75rem;
+      text-decoration: none;
+      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.25);
+      transition: all 0.25s ease;
+      margin-bottom: 1.25rem;
+    }
+
+    .btn-download-primary:hover {
+      background: linear-gradient(135deg, #1d4ed8 0%, #1e40af 100%);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.35);
+    }
+
+    .version-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .version-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.65rem 0.85rem;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 0.6rem;
+      font-size: 0.875rem;
+    }
+
+    .version-name {
+      font-weight: 600;
+      color: #334155;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .version-badge {
+      font-size: 0.725rem;
+      padding: 0.15rem 0.45rem;
+      border-radius: 0.35rem;
+      font-weight: 700;
+      background: #e2e8f0;
+      color: #475569;
+    }
+
+    .btn-download-secondary {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.35rem 0.75rem;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      color: #2563eb;
+      font-weight: 700;
+      font-size: 0.8rem;
+      border-radius: 0.45rem;
+      text-decoration: none;
+      transition: all 0.2s ease;
+    }
+
+    .btn-download-secondary:hover {
+      background: #eff6ff;
+      border-color: #3b82f6;
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- Header -->
+  <header class="header">
+    <div class="header-left">
+      <button class="mobile-menu-btn" id="mobile-menu-btn" aria-label="Mở menu"><i
+          class="fa-solid fa-bars"></i></button>
+      <a href="../index.html" class="logo-container">
+        <div class="logo-icon">M</div>
+        <div class="logo-text-box">
+          <span class="logo-title">MagiMir Support Tùng Mũ Vàng</span>
+          <span class="logo-subtitle">Help Center Docs</span>
+        </div>
+      </a>
+    </div>
+
+    <div class="header-center">
+      <div class="search-input-box">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <input type="text" class="search-input-field" id="search-input-field" placeholder="Tìm kiếm hướng dẫn..."
+          autocomplete="off">
+      </div>
+    </div>
+  </header>
+
+  <!-- Layout Container -->
+  <div class="layout-container">
+
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <ul class="sidebar-menu">
+        <li><a href="../index.html" class="sidebar-link"><i class="fa-solid fa-house"></i> <span>Tất cả hướng
+              dẫn</span></a></li>
+        <li><a href="tai-phan-mem.html" class="sidebar-link active"><i class="fa-solid fa-download"></i> <span>Tải phần
+              mềm MagiMir</span></a></li>
+        <li><a href="huong-dan-chinh.html" class="sidebar-link"><i class="fa-solid fa-play"></i> <span>Hướng Dẫn Tải,
+              Đăng Ký</span></a></li>
+        <li><a href="kich-hoat-nhanh.html" class="sidebar-link"><i class="fa-solid fa-bolt"></i> <span>Kích hoạt
+              nhanh</span></a></li>
+        <li><a href="fake-vpn-vietnam.html" class="sidebar-link"><i class="fa-solid fa-globe"></i> <span>Fake IP VPN
+              Việt Nam</span></a></li>
+        <li><a href="dang-xuat-da-thiet-bi.html" class="sidebar-link"><i class="fa-solid fa-right-from-bracket"></i>
+            <span>Đăng xuất & Đá thiết bị</span></a></li>
+        <li><a href="doi-mat-khau.html" class="sidebar-link"><i class="fa-solid fa-key"></i> <span>Đổi & Lấy lại mật
+              khẩu</span></a></li>
+        <li><a href="thanh-toan.html" class="sidebar-link"><i class="fa-solid fa-tags"></i> <span>Bảng giá Tùng Mũ
+              Vàng</span></a></li>
+        <li><a href="fix-loi.html" class="sidebar-link fix-link"><i class="fa-solid fa-wrench"></i> <span>Sửa lỗi thường
+              gặp</span></a></li>
+      </ul>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <div class="back-link-bar">
+        <a href="../index.html" class="back-link-btn"><i class="fa-solid fa-arrow-left"></i> Quay lại danh sách</a>
+      </div>
+
+      <div class="detail-card-container">
+        <span class="detail-tag-pill">KHO BỘ CÀI ĐẶT CHÍNH THỨC</span>
+        <h1 class="detail-main-title">📥 Tải Phần Mềm MagiMir AI (Windows & macOS)</h1>
+        <p class="detail-intro-desc">
+          Tổng hợp liên kết tải bộ cài đặt MagiMir AI chính thức từ Tùng Mũ Vàng. Chọn hệ điều hành của bạn bên dưới để
+          truy cập kho Google Drive chứa các phiên bản Mới Nhất và Phiên Bản Cũ:
+        </p>
+
+        <!-- OS DOWNLOAD GRID (WIN & MAC) -->
+        <div class="os-download-grid">
+
+          <!-- WINDOWS CARD -->
+          <div class="os-card os-win">
+            <div>
+              <div class="os-card-header">
+                <div class="os-icon"><i class="fa-brands fa-windows"></i></div>
+                <div class="os-title-box">
+                  <h3>MagiMir Cho Windows</h3>
+                  <p>Hỗ trợ Windows 10 & Windows 11 (64-bit)</p>
+                </div>
+              </div>
+
+              <!-- LATEST VERSION -->
+              <div class="version-section-title"><i class="fa-solid fa-star" style="color: #f59e0b;"></i> Phiên bản mới
+                nhất (Khuyên dùng):</div>
+              <a href="https://drive.google.com/drive/folders/1fII-yoQzLz1awzN7yhNdBnn2yRsUCeVb?usp=sharing"
+                target="_blank" class="btn-download-primary">
+                <i class="fa-solid fa-cloud-arrow-down"></i> Tải MagiMir Windows (Mới Nhất)
+              </a>
+
+              <!-- OLD VERSIONS LIST -->
+              <div class="version-section-title"><i class="fa-solid fa-clock-rotate-left"></i> Danh sách các phiên bản:
+              </div>
+              <ul class="version-list">
+                <li class="version-item">
+                  <span class="version-name"><i class="fa-solid fa-folder"></i> Kho File Google Drive Windows <span
+                      class="version-badge">Tất cả bản</span></span>
+                  <a href="https://drive.google.com/drive/folders/1fII-yoQzLz1awzN7yhNdBnn2yRsUCeVb?usp=sharing"
+                    target="_blank" class="btn-download-secondary"><i
+                      class="fa-solid fa-arrow-up-right-from-square"></i> Mở Drive</a>
+                </li>
+              </ul>
+            </div>
+          </div>
+
+          <!-- MACOS CARD -->
+          <div class="os-card os-mac">
+            <div>
+              <div class="os-card-header">
+                <div class="os-icon"><i class="fa-brands fa-apple"></i></div>
+                <div class="os-title-box">
+                  <h3>MagiMir Cho macOS (Macbook)</h3>
+                  <p>Hỗ trợ Apple Silicon (M1/M2/M3) & Intel</p>
+                </div>
+              </div>
+
+              <!-- LATEST VERSION -->
+              <div class="version-section-title"><i class="fa-solid fa-star" style="color: #f59e0b;"></i> Phiên bản mới
+                nhất (Khuyên dùng):</div>
+              <a href="https://drive.google.com/drive/folders/1fII-yoQzLz1awzN7yhNdBnn2yRsUCeVb?usp=sharing"
+                target="_blank" class="btn-download-primary"
+                style="background: linear-gradient(135deg, #0f172a 0%, #334155 100%);">
+                <i class="fa-solid fa-cloud-arrow-down"></i> Tải MagiMir macOS (Mới Nhất)
+              </a>
+
+              <!-- OLD VERSIONS LIST -->
+              <div class="version-section-title"><i class="fa-solid fa-clock-rotate-left"></i> Danh sách các phiên bản:
+              </div>
+              <ul class="version-list">
+                <li class="version-item">
+                  <span class="version-name"><i class="fa-solid fa-folder"></i> Kho File Google Drive macOS <span
+                      class="version-badge">Tất cả bản</span></span>
+                  <a href="https://drive.google.com/drive/folders/1fII-yoQzLz1awzN7yhNdBnn2yRsUCeVb?usp=sharing"
+                    target="_blank" class="btn-download-secondary"><i
+                      class="fa-solid fa-arrow-up-right-from-square"></i> Mở Drive</a>
+                </li>
+              </ul>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- INSTALLATION NOTES BOX -->
+        <div class="allowed-box" style="margin-top: 1.5rem;">
+          <div class="allowed-title"><i class="fa-solid fa-circle-info"></i> 💡 Hướng dẫn cài đặt quan trọng:</div>
+          <ul class="box-list">
+            <li><strong>Dành cho Windows:</strong> Sau khi tải file nén <code>.zip</code>, giải nén và click chuột phải
+              chọn <strong>Run as Administrator</strong> để cài đặt.</li>
+            <li><strong>Dành cho Mac:</strong> Kéo ứng dụng vào thư mục <code>Applications</code>. Nếu gặp thông báo
+              "App từ nhà phát triển không xác định", hãy mở <strong>System Settings ➔ Privacy & Security ➔ Bấm Open
+                Anyway</strong>.</li>
+          </ul>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <script src="../app.js"></script>
+</body>
+
+</html>
