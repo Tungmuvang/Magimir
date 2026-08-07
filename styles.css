@@ -28,7 +28,7 @@
   --accent-blue: #2563eb;  /* Soft Royal Blue */
   --accent-cyan-glow: rgba(2, 132, 199, 0.12);
 
-  --sidebar-width: 240px;
+  --sidebar-width: 285px;
   --header-height: 64px;
 
   /* Callout Colors for Light Theme */
@@ -237,6 +237,7 @@ body {
   border: 1px solid #e2e8f0;
   box-shadow: 0 2px 5px rgba(0, 0, 0, 0.03);
   transition: all 0.2s ease;
+  white-space: nowrap;
 }
 
 .sidebar-link i {
