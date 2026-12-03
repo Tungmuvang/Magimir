@@ -92,6 +92,7 @@
     },
     "portable": {
       "artifactName": "TMV-PhotoCull-Portable-${version}.${ext}"
-    }
+    },
+    "publish": null
   }
 }
