@@ -1642,7 +1642,7 @@
     renderTemplateSelects();
     renderSidebar();
     renderVolumes();
-    fillIptcForm();
+    renderInfo();
     layout();
     if (S.settings.lastDir) openFolder(S.settings.lastDir);
     gridwrap.focus();
