@@ -1,0 +1,78 @@
+'use strict';
+const fs = require('fs');
+const path = require('path');
+
+const DEFAULTS = {
+  recent: [],
+  lastDir: '',
+  thumbSize: 180,
+  autoAdvance: true,
+  sort: 'date',
+  showInfoPanel: true,
+  forceSidecar: false,
+  codeFile: '',
+  codeDelim: '\\',
+  editorPath: '',
+  templates: {},
+  ingest: {
+    dest: '',
+    backup: '',
+    folderTemplate: '{YYYY}/{date}',
+    renameTemplate: '',
+    startSeq: 1,
+    skipDuplicates: true,
+    lowercaseExt: false,
+    template: '',
+    openAfter: true,
+  },
+};
+
+class Settings {
+  constructor(dir) {
+    this.file = path.join(dir, 'settings.json');
+    this.data = structuredClone(DEFAULTS);
+    try {
+      const saved = JSON.parse(fs.readFileSync(this.file, 'utf8'));
+      this.data = { ...this.data, ...saved, ingest: { ...DEFAULTS.ingest, ...(saved.ingest || {}) } };
+    } catch {
+      /* lần đầu chạy */
+    }
+    this._timer = null;
+  }
+
+  get() {
+    return this.data;
+  }
+
+  set(patch) {
+    for (const [k, v] of Object.entries(patch || {})) {
+      if (k === 'ingest') this.data.ingest = { ...this.data.ingest, ...v };
+      else this.data[k] = v;
+    }
+    this.save();
+    return this.data;
+  }
+
+  addRecent(dir) {
+    this.data.recent = [dir, ...this.data.recent.filter((d) => d !== dir)].slice(0, 15);
+    this.data.lastDir = dir;
+    this.save();
+  }
+
+  save() {
+    clearTimeout(this._timer);
+    this._timer = setTimeout(() => this.flush(), 300);
+  }
+
+  flush() {
+    clearTimeout(this._timer);
+    try {
+      fs.mkdirSync(path.dirname(this.file), { recursive: true });
+      fs.writeFileSync(this.file, JSON.stringify(this.data, null, 2));
+    } catch (err) {
+      console.error('Không lưu được cài đặt', err);
+    }
+  }
+}
+
+module.exports = { Settings, DEFAULTS };
