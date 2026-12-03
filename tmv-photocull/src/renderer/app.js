@@ -191,7 +191,7 @@
     renderSidebar();
     applyView({ keepFocus: sameDir });
     $('#empty').hidden = items.length > 0;
-    document.title = `RapidCull — ${listing.dir}`;
+    document.title = `TMV PhotoCull — ${listing.dir}`;
     if (!sameDir && S.view.length) setFocus(0, { select: true });
     loadMeta();
   }
@@ -512,6 +512,15 @@
       renderInfo();
       updateCount();
     }
+  });
+  grid.addEventListener('contextmenu', (e) => {
+    const el = e.target.closest('.cell');
+    if (!el) return;
+    e.preventDefault();
+    const i = Number(el.dataset.index);
+    if (!S.selected.has(S.view[i].path)) setFocus(i);
+    const list = targets();
+    rc.contextMenu({ count: list.length, tagged: list.length > 0 && list.every((it) => it.meta && it.meta.tagged) });
   });
   grid.addEventListener('dragstart', (e) => {
     const el = e.target.closest('.cell');
@@ -949,7 +958,7 @@
   document.addEventListener('keydown', (e) => {
     const inField = e.target.matches('input, textarea, select') && !e.target.matches('[type=range], [type=checkbox]');
     const mod = isMac ? e.metaKey : e.ctrlKey;
-    if (mod && (e.key === 's' || e.key === 'S')) {
+    if (mod && !e.shiftKey && (e.key === 's' || e.key === 'S')) {
       e.preventDefault();
       saveIptc();
       return;
@@ -1104,6 +1113,114 @@
     else toast(`Xong: ${ok.length} ảnh`);
     if (mode === 'move') removeItems(ok.map((r) => r.from));
     if (mode === 'rename') await openFolder(S.dir, { keepSelection: false });
+  }
+
+  // ------------------------- Xuất JPEG -------------------------
+  const EX = { running: false, cancel: false, workers: [] };
+  function exportWorker() {
+    if (!EX.workers.length) {
+      const n = Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 4) >> 1));
+      for (let i = 0; i < n; i++) EX.workers.push(new Worker('thumbworker.js'));
+    }
+    return EX.workers;
+  }
+  function encodeWith(w, url, max, quality) {
+    return new Promise((resolve) => {
+      const id = Math.random();
+      const fn = (e) => {
+        if (e.data.id !== id) return;
+        w.removeEventListener('message', fn);
+        resolve(e.data);
+      };
+      w.addEventListener('message', fn);
+      w.postMessage({ id, url, max, quality });
+    });
+  }
+  async function exportDialog() {
+    const list = targets();
+    if (!list.length) return toast('Chưa chọn ảnh nào');
+    const d = $('#dlg-export');
+    const saved = S.settings.export || {};
+    $('#ex-desc').textContent = `${list.length} ảnh sẽ được xuất thành JPEG.`;
+    $('#ex-dest').value = saved.dest || '';
+    $('#ex-size').value = String(saved.size || 2048);
+    $('#ex-quality').value = saved.quality || 85;
+    $('#ex-q-val').textContent = `(${$('#ex-quality').value})`;
+    $('#ex-template').value = saved.template || '';
+    $('#ex-seq').value = saved.seq || 1;
+    $('#ex-meta').checked = saved.keepMeta !== false;
+    $('#ex-progress').hidden = true;
+    $('#ex-start').disabled = false;
+    $('#ex-quality').oninput = () => ($('#ex-q-val').textContent = `(${$('#ex-quality').value})`);
+    $('#ex-pick').onclick = async () => {
+      const p = await rc.pickFolder({ title: 'Chọn thư mục xuất ảnh', defaultPath: $('#ex-dest').value || S.dir });
+      if (p) $('#ex-dest').value = p;
+    };
+    $('#ex-cancel').onclick = () => {
+      if (EX.running) EX.cancel = true;
+      else d.close();
+    };
+    $('#ex-start').onclick = async () => {
+      const opts = {
+        dest: $('#ex-dest').value,
+        size: Number($('#ex-size').value),
+        quality: Number($('#ex-quality').value),
+        template: $('#ex-template').value,
+        seq: Number($('#ex-seq').value) || 1,
+        keepMeta: $('#ex-meta').checked,
+      };
+      if (!opts.dest) return toast('Chưa chọn thư mục đích', { error: true });
+      S.settings = await rc.setSettings({ export: opts });
+      EX.running = true;
+      EX.cancel = false;
+      $('#ex-start').disabled = true;
+      $('#ex-progress').hidden = false;
+      const bar = $('#ex-bar');
+      bar.max = list.length;
+      bar.value = 0;
+      const workers = exportWorker();
+      let next = 0;
+      let done = 0;
+      const errors = [];
+      let saveChain = Promise.resolve();
+      const outputs = new Array(list.length);
+      async function loop(w) {
+        while (!EX.cancel && next < list.length) {
+          const idx = next++;
+          const it = list[idx];
+          const r = await encodeWith(w, previewUrl(it.path), opts.size, opts.quality / 100);
+          // lưu tuần tự để đặt tên file không trùng
+          saveChain = saveChain.then(async () => {
+            if (!r.ok) {
+              errors.push(`${it.name}: ${r.error}`);
+            } else {
+              try {
+                outputs[idx] = await rc.exportSave(it.path, r.buf, { destDir: opts.dest, template: opts.template, seq: opts.seq + idx, keepMeta: opts.keepMeta });
+              } catch (err) {
+                errors.push(`${it.name}: ${err.message}`);
+              }
+            }
+            done++;
+            bar.value = done;
+            $('#ex-text').textContent = `${done}/${list.length} — ${it.name}`;
+          });
+        }
+      }
+      await Promise.all(workers.map(loop));
+      await saveChain;
+      EX.running = false;
+      $('#ex-start').disabled = false;
+      const ok = outputs.filter(Boolean);
+      $('#ex-text').textContent = `${EX.cancel ? 'Đã huỷ. ' : 'Xong! '}Đã xuất ${ok.length} ảnh${errors.length ? `, lỗi ${errors.length}` : ''}.`;
+      if (errors.length) toast(errors[0], { error: true, ms: 6000 });
+      if (ok.length && !EX.cancel) {
+        d.close();
+        toast(`Đã xuất ${ok.length} ảnh JPEG`);
+        rc.reveal(ok[0]);
+      }
+    };
+    d.addEventListener('cancel', (e) => { if (EX.running) e.preventDefault(); }, { once: true });
+    d.showModal();
   }
 
   /** Thư mục cha chung sâu nhất của danh sách file. */
@@ -1477,6 +1594,17 @@
       case 'loupe': openLoupe(); break;
       case 'compare': openCompare(); break;
       case 'toggleInfo': toggleInfo(); break;
+      case 'export': exportDialog(); break;
+      case 'tag': toggleTag(); break;
+      case 'trash': trashSelected(); break;
+      case 'copyPath': {
+        const list = targets();
+        if (list.length) rc.copyText(list.map((i) => i.path).join('\n')).then(() => toast('Đã copy đường dẫn'));
+        break;
+      }
+      default:
+        if (id.startsWith('rate:')) writeMeta(targets(), { rating: Number(id.slice(5)) });
+        else if (id.startsWith('label:')) writeMeta(targets(), { label: id.slice(6) || null });
     }
   });
 

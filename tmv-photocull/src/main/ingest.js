@@ -19,7 +19,7 @@ async function listVolumes() {
     }
   };
   if (process.platform === 'win32') {
-    const letters = 'DEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+    const letters = 'CDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
     await Promise.all(letters.map((l) => add(`${l}:\\`, `${l}:`)));
     vols.sort((a, b) => a.path.localeCompare(b.path));
   } else if (process.platform === 'darwin') {

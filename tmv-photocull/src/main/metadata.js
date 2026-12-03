@@ -210,6 +210,16 @@ class MetadataService {
     return this.et.extractBinaryTagToBuffer(tag, file);
   }
 
+  /** Chép metadata (EXIF/IPTC/XMP, kể cả sidecar) từ ảnh gốc sang ảnh JPEG đã xuất. */
+  async copyMetadata(src, target) {
+    const args = ['-overwrite_original', '-m', '-charset', 'iptc=UTF8',
+      '-tagsFromFile', src, '-all:all', '--Orientation', '--ThumbnailImage', '--PreviewImage', '--JpgFromRaw', '--OtherImage', '--MakerNotes'];
+    const sc = sidecarPath(src);
+    if (usesSidecar(src, this.forceSidecar) && sc !== src && fs.existsSync(sc)) args.push('-tagsFromFile', sc, '-xmp:all');
+    args.push('-IPTC:CodedCharacterSet=UTF8', '-Orientation#=1');
+    await this.et.write(target, {}, { writeArgs: args });
+  }
+
   _serialize(key, fn) {
     const prev = this.chains.get(key) || Promise.resolve();
     const next = prev.catch(() => {}).then(fn);

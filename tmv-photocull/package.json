@@ -1,12 +1,12 @@
 {
-  "name": "rapidcull",
-  "productName": "RapidCull",
+  "name": "tmv-photocull",
+  "productName": "TMV PhotoCull",
   "version": "1.0.0",
   "description": "Trình xem, lọc (cull) và gắn metadata ảnh siêu nhanh cho Windows và macOS",
   "main": "src/main/main.js",
   "private": true,
   "license": "MIT",
-  "author": "Magimir",
+  "author": "TMV",
   "scripts": {
     "start": "electron .",
     "test": "node --test test/*.test.js",
@@ -22,9 +22,9 @@
     "electron-builder": "^26.18.0"
   },
   "build": {
-    "appId": "vn.magimir.rapidcull",
-    "productName": "RapidCull",
-    "copyright": "Magimir",
+    "appId": "vn.tmv.photocull",
+    "productName": "TMV PhotoCull",
+    "copyright": "© TMV",
     "directories": {
       "output": "dist",
       "buildResources": "build"
@@ -44,10 +44,22 @@
       "hardenedRuntime": false,
       "gatekeeperAssess": false,
       "target": [
-        { "target": "dmg", "arch": ["arm64", "x64"] },
-        { "target": "zip", "arch": ["arm64", "x64"] }
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
       ],
-      "artifactName": "${productName}-${version}-mac-${arch}.${ext}"
+      "artifactName": "TMV-PhotoCull-${version}-mac-${arch}.${ext}"
     },
     "dmg": {
       "title": "${productName} ${version}"
@@ -55,19 +67,31 @@
     "win": {
       "icon": "build/icon.png",
       "target": [
-        { "target": "nsis", "arch": ["x64"] },
-        { "target": "portable", "arch": ["x64"] }
-      ]
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "executableName": "TMV PhotoCull"
     },
     "nsis": {
       "oneClick": false,
       "perMachine": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
-      "artifactName": "${productName}-Setup-${version}.${ext}"
+      "artifactName": "TMV-PhotoCull-Setup-${version}.${ext}",
+      "shortcutName": "TMV PhotoCull"
     },
     "portable": {
-      "artifactName": "${productName}-Portable-${version}.${ext}"
+      "artifactName": "TMV-PhotoCull-Portable-${version}.${ext}"
     }
   }
 }

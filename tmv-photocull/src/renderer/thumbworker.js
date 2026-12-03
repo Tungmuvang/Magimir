@@ -1,10 +1,10 @@
 'use strict';
 // Worker tạo thumbnail: giải mã ảnh ngoài luồng giao diện, thu nhỏ và mã hoá lại JPEG.
 // createImageBitmap tự áp dụng EXIF Orientation nên thumbnail luôn đúng chiều.
-const MAX = 400;
-
 self.onmessage = async (e) => {
   const { id, url } = e.data;
+  const MAX = e.data.max || 400; // cạnh dài tối đa (px)
+  const QUALITY = e.data.quality || 0.82;
   try {
     const res = await fetch(url);
     if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -26,7 +26,7 @@ self.onmessage = async (e) => {
     ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(src, 0, 0, w, h);
     src.close();
-    out = await canvas.convertToBlob({ type: 'image/jpeg', quality: 0.82 });
+    out = await canvas.convertToBlob({ type: 'image/jpeg', quality: QUALITY });
     const buf = await out.arrayBuffer();
     self.postMessage({ id, ok: true, buf, w, h }, [buf]);
   } catch (err) {

@@ -1,5 +1,5 @@
 'use strict';
-const { app, BrowserWindow, ipcMain, dialog, protocol, shell, nativeImage, Menu, net } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, protocol, shell, nativeImage, Menu, net, clipboard } = require('electron');
 const fs = require('fs');
 const path = require('path');
 const { spawn } = require('child_process');
@@ -8,9 +8,9 @@ const { pathToFileURL } = require('url');
 const { MetadataService } = require('./metadata');
 const { PreviewService } = require('./previews');
 const { Settings } = require('./settings');
-const { listFolder, transfer, companionsOf } = require('./fileops');
+const { listFolder, transfer, companionsOf, uniqueTarget } = require('./fileops');
 const { IngestJob, listVolumes, scanSources } = require('./ingest');
-const { parseCodeFile, applyCodes, expand } = require('./template');
+const { parseCodeFile, applyCodes, expand, sanitize } = require('./template');
 const { isImage, isRaw, extOf } = require('./formats');
 
 const RENDERER_DIR = path.join(__dirname, '..', 'renderer');
@@ -82,13 +82,13 @@ function buildMenu() {
   const template = [
     ...(isMac
       ? [{ label: app.name, submenu: [
-        { role: 'about', label: 'Giới thiệu RapidCull' },
+        { role: 'about', label: 'Giới thiệu TMV PhotoCull' },
         { type: 'separator' },
         { label: 'Cài đặt…', accelerator: 'Cmd+,', click: cmd('settings') },
         { type: 'separator' },
-        { role: 'hide', label: 'Ẩn RapidCull' }, { role: 'hideOthers' }, { role: 'unhide' },
+        { role: 'hide', label: 'Ẩn TMV PhotoCull' }, { role: 'hideOthers' }, { role: 'unhide' },
         { type: 'separator' },
-        { role: 'quit', label: 'Thoát RapidCull' },
+        { role: 'quit', label: 'Thoát TMV PhotoCull' },
       ] }]
       : []),
     { label: 'Tệp', submenu: [
@@ -99,6 +99,7 @@ function buildMenu() {
       { label: 'Copy ảnh đã chọn tới…', accelerator: 'CmdOrCtrl+Shift+Y', click: cmd('copyTo') },
       { label: 'Di chuyển ảnh đã chọn tới…', accelerator: 'CmdOrCtrl+Shift+M', click: cmd('moveTo') },
       { label: 'Đổi tên hàng loạt…', accelerator: 'CmdOrCtrl+Shift+R', click: cmd('rename') },
+      { label: 'Xuất JPEG (thu nhỏ để gửi)…', accelerator: 'CmdOrCtrl+Shift+S', click: cmd('export') },
       { label: 'Mở bằng ứng dụng chỉnh sửa', accelerator: 'CmdOrCtrl+E', click: cmd('editIn') },
       { label: isMac ? 'Hiện trong Finder' : 'Hiện trong Explorer', accelerator: 'CmdOrCtrl+Shift+E', click: cmd('reveal') },
       { type: 'separator' },
@@ -136,10 +137,10 @@ function createWindow() {
     minWidth: 900,
     minHeight: 600,
     backgroundColor: '#1b1c1f',
-    title: 'RapidCull',
+    title: 'TMV PhotoCull',
     autoHideMenuBar: process.platform !== 'darwin',
     ...(process.platform === 'darwin' ? { titleBarStyle: 'hiddenInset' } : {}),
-    icon: path.join(__dirname, '..', '..', 'build', 'icon.png'),
+    icon: path.join(RENDERER_DIR, 'icon.png'),
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -318,6 +319,52 @@ function registerIpc() {
     e.sender.startDrag({ files, file: files[0], icon });
   });
 
+  ipcMain.handle('export:save', async (e, src, data, opts) => {
+    await fs.promises.mkdir(opts.destDir, { recursive: true });
+    let base = path.basename(src, path.extname(src));
+    if (opts.template && opts.template.trim()) {
+      base = sanitize(expand(opts.template, await infoOf(src), opts.seq || 1, { forFilename: true })) || base;
+    }
+    const target = await uniqueTarget(opts.destDir, base, '.jpg');
+    await fs.promises.writeFile(target, Buffer.from(data));
+    if (opts.keepMeta) {
+      await meta.copyMetadata(src, target).catch((err) => console.warn('copyMetadata', err.message));
+    }
+    return target;
+  });
+
+  ipcMain.on('context-menu', (e, ctx) => {
+    const cmd = (id) => () => send('menu-command', id);
+    const isMac = process.platform === 'darwin';
+    const n = ctx.count || 0;
+    const stars = [0, 1, 2, 3, 4, 5].map((r) => ({ label: r ? '★'.repeat(r) : 'Xoá sao', click: cmd('rate:' + r) }));
+    const labels = [['Red', 'Đỏ'], ['Yellow', 'Vàng'], ['Green', 'Xanh lá'], ['Blue', 'Xanh dương'], ['Purple', 'Tím']]
+      .map(([v, l]) => ({ label: l, click: cmd('label:' + v) }));
+    labels.push({ type: 'separator' }, { label: 'Bỏ nhãn', click: cmd('label:') });
+    const tpl = [
+      { label: 'Xem ảnh lớn', click: cmd('loupe') },
+      { label: 'So sánh ảnh đã chọn', enabled: n >= 2, click: cmd('compare') },
+      { type: 'separator' },
+      { label: ctx.tagged ? 'Bỏ tag' : 'Tag', click: cmd('tag') },
+      { label: 'Chấm sao', submenu: stars },
+      { label: 'Nhãn màu', submenu: labels },
+      { label: 'Áp dụng mẫu IPTC…', click: cmd('applyTemplate') },
+      { type: 'separator' },
+      { label: 'Xuất JPEG…', click: cmd('export') },
+      { label: 'Copy tới…', click: cmd('copyTo') },
+      { label: 'Di chuyển tới…', click: cmd('moveTo') },
+      { label: 'Đổi tên…', click: cmd('rename') },
+      { type: 'separator' },
+      { label: 'Mở bằng ứng dụng chỉnh sửa', click: cmd('editIn') },
+      { label: isMac ? 'Hiện trong Finder' : 'Hiện trong Explorer', click: cmd('reveal') },
+      { label: 'Copy đường dẫn file', click: cmd('copyPath') },
+      { type: 'separator' },
+      { label: n > 1 ? `Chuyển ${n} ảnh vào Thùng rác` : 'Chuyển vào Thùng rác', click: cmd('trash') },
+    ];
+    Menu.buildFromTemplate(tpl).popup({ window: BrowserWindow.fromWebContents(e.sender) });
+  });
+  ipcMain.handle('clipboard:write', (e, text) => clipboard.writeText(String(text)));
+
   ipcMain.handle('ingest:volumes', () => listVolumes());
   ipcMain.handle('ingest:scan', async (e, sources) => {
     const files = await scanSources(sources);
@@ -357,6 +404,13 @@ if (!gotLock) {
   app.whenReady().then(() => {
     const userData = app.getPath('userData');
     settings = new Settings(userData);
+    app.setAboutPanelOptions({
+      applicationName: 'TMV PhotoCull',
+      applicationVersion: app.getVersion(),
+      copyright: '© TMV',
+      credits: 'Xem, lọc và gắn metadata ảnh siêu nhanh. Sử dụng ExifTool của Phil Harvey.',
+      iconPath: path.join(RENDERER_DIR, 'icon.png'),
+    });
     meta = new MetadataService();
     meta.forceSidecar = !!settings.get().forceSidecar;
     previews = new PreviewService({ meta, cacheDir: path.join(userData, 'cache'), nativeImage });

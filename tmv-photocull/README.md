@@ -1,6 +1,8 @@
-# RapidCull: xem, lọc và gắn metadata ảnh siêu nhanh (Windows + macOS)
+# TMV PhotoCull: xem, lọc và gắn metadata ảnh siêu nhanh (Windows + macOS)
 
-RapidCull là phần mềm lọc ảnh (culling) và gắn metadata IPTC cho phóng viên ảnh, thợ chụp sự kiện, cưới và thể thao, theo kiểu quy trình của các phần mềm "photo culling" chuyên nghiệp:
+<img src="build/icon.png" width="128" alt="TMV PhotoCull">
+
+**TMV PhotoCull** là phần mềm lọc ảnh (culling) và gắn metadata IPTC cho phóng viên ảnh, thợ chụp sự kiện, cưới và thể thao, theo kiểu quy trình của các phần mềm "photo culling" chuyên nghiệp:
 
 **Nhập ảnh từ thẻ nhớ → Lướt & chọn ảnh → Gắn caption/keyword → Copy / mở bằng Lightroom, Photoshop**
 
@@ -16,6 +18,8 @@ RapidCull là phần mềm lọc ảnh (culling) và gắn metadata IPTC cho ph�
 | **Code Replacement** | Gõ `\23\` → tự thay bằng "Nguyễn Văn A". Dùng `\23#2\` cho cột thứ 2. File text phân tách bằng Tab (xem `examples/code-replacement-mau.txt`). |
 | **Biến trong caption** | `{date}`, `{camera}`, `{lens}`, `{iso}`, `{name}`, `{seq:3}`… |
 | **Nhập ảnh (Ingest)** | Tự nhận thẻ nhớ (thư mục DCIM), copy sang **thư mục chính + backup cùng lúc**, tạo thư mục con theo ngày chụp (`{YYYY}/{date}`), đổi tên theo mẫu (`{date}_{seq:4}`), bỏ qua ảnh đã nhập, gắn mẫu IPTC ngay khi nhập, kiểm tra dung lượng sau khi copy. |
+| **Xuất JPEG** | Thu nhỏ ảnh (1024–4096 px hoặc giữ nguyên), chọn chất lượng, đổi tên theo mẫu, giữ nguyên caption/keyword/EXIF, để gửi tòa soạn hoặc đăng mạng xã hội (`Ctrl/Cmd+Shift+S`). |
+| **Menu chuột phải** | Tag, chấm sao, nhãn màu, áp mẫu, xuất, copy, đổi tên, mở bằng app khác, copy đường dẫn, xoá. |
 | **Thao tác file** | Copy / Di chuyển / Đổi tên hàng loạt theo mẫu (kèm file `.xmp`, `.wav` đi kèm), chuyển vào Thùng rác, kéo ảnh thả sang ứng dụng khác, mở bằng Photoshop/Lightroom (`Ctrl/Cmd+E`). |
 | **Tethering** | Thư mục đang mở được theo dõi: ảnh mới chụp đổ về sẽ tự hiện ra. |
 
@@ -28,18 +32,19 @@ RapidCull là phần mềm lọc ảnh (culling) và gắn metadata IPTC cho ph�
 
 ## Tải về & cài đặt
 
-Bộ cài được GitHub Actions build tự động (workflow `.github/workflows/rapidcull-build.yml`):
+Bộ cài được GitHub Actions build tự động (workflow `.github/workflows/tmv-photocull-build.yml`):
 
-1. Vào tab **Actions** của repo → chọn **Build RapidCull (Windows + macOS)** → chọn lần chạy mới nhất.
+1. Vào tab **Actions** của repo → chọn **Build TMV PhotoCull (Windows + macOS)** → chọn lần chạy mới nhất.
 2. Tải mục **Artifacts**:
-   * `RapidCull-Windows`: `RapidCull-Setup-x.y.z.exe` (bộ cài) hoặc `RapidCull-Portable-x.y.z.exe` (chạy luôn, không cần cài).
-   * `RapidCull-macOS`: `RapidCull-x.y.z-mac-arm64.dmg` (Mac chip M1/M2/M3/M4) hoặc `…-mac-x64.dmg` (Mac Intel).
-3. Muốn tạo bản phát hành chính thức: tạo tag `rapidcull-v1.0.0` rồi push, file cài đặt sẽ được đính kèm vào trang **Releases**.
+   * `TMV-PhotoCull-Windows`: `TMV-PhotoCull-Setup-x.y.z.exe` (bộ cài) hoặc `TMV-PhotoCull-Portable-x.y.z.exe` (chạy luôn, không cần cài).
+   * `TMV-PhotoCull-macOS`: `TMV-PhotoCull-x.y.z-mac-arm64.dmg` (Mac chip M1/M2/M3/M4) hoặc `…-mac-x64.dmg` (Mac Intel).
+3. Muốn tạo bản phát hành chính thức: tạo tag `tmv-photocull-v1.0.0` rồi push, file cài đặt sẽ được đính kèm vào trang **Releases**.
 
 > **Lưu ý macOS:** bản build chưa được ký bằng chứng chỉ Apple Developer, nên lần đầu mở macOS sẽ báo "không thể xác minh nhà phát triển". Cách mở:
-> chuột phải vào RapidCull trong thư mục Applications → **Open** → **Open**. Nếu macOS báo "app bị hỏng", chạy trong Terminal:
+> chuột phải vào TMV PhotoCull trong thư mục Applications → **Open** → **Open**. Nếu macOS báo "app bị hỏng" hoặc không mở được, chạy 2 lệnh sau trong Terminal:
 > ```
-> xattr -cr /Applications/RapidCull.app
+> xattr -cr "/Applications/TMV PhotoCull.app"
+> codesign --force --deep -s - "/Applications/TMV PhotoCull.app"
 > ```
 >
 > **Lưu ý Windows:** SmartScreen có thể cảnh báo vì file chưa ký số → bấm **More info → Run anyway**.
@@ -60,6 +65,7 @@ Bộ cài được GitHub Actions build tự động (workflow `.github/workflow
 | `Ctrl/Cmd+G` | Nhập ảnh từ thẻ nhớ |
 | `Ctrl/Cmd+Shift+T` | Chọn tất cả ảnh đã tag |
 | `Ctrl/Cmd+Shift+Y` / `M` / `R` | Copy / Di chuyển / Đổi tên |
+| `Ctrl/Cmd+Shift+S` | Xuất JPEG thu nhỏ |
 | `Ctrl/Cmd+E` | Mở bằng ứng dụng chỉnh sửa |
 | `F1` | Bảng phím tắt |
 
@@ -68,7 +74,7 @@ Bộ cài được GitHub Actions build tự động (workflow `.github/workflow
 Cần Node.js 20 trở lên.
 
 ```bash
-cd rapidcull
+cd tmv-photocull
 npm install
 npm start          # chạy app
 npm test           # chạy test
@@ -86,6 +92,7 @@ src/main/      Tiến trình chính (Electron + Node)
   ingest.js      nhập ảnh từ thẻ nhớ
   fileops.js     copy / di chuyển / đổi tên
   template.js    biến tên file, Code Replacement
+build/make_icon.py  vẽ icon (mũ bucket vàng + máy ảnh)
 src/renderer/  Giao diện (HTML/CSS/JS thuần, lưới ảnh ảo hoá + Web Worker tạo thumbnail)
 test/          Unit test
 ```
