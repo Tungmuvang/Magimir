@@ -461,3 +461,8 @@ body.locked #update-card, body.locked #update-backdrop { visibility: hidden; }
 .cert-avatar img, .acc-av img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .av-gen { width: 100%; height: 100%; display: grid; place-items: center; color: #fff; font-weight: 800; letter-spacing: .02em; text-shadow: 0 1px 2px rgba(0,0,0,.25); }
 .acc-av .av-gen { font-size: 10px; }
+
+/* Link hướng dẫn trong bảng phím tắt */
+.guide-link { display: block; margin: 4px 0 12px; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--line); color: var(--accent); text-decoration: none; font-weight: 600; }
+.guide-link:hover { background: rgba(255,255,255,.04); }
+.guide-link.inline { display: inline-block; margin: 0; }
