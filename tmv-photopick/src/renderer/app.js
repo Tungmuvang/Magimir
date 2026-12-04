@@ -576,6 +576,7 @@
   async function writeMeta(list, changes, { advance = false, flash = false } = {}) {
     list = list.filter(Boolean);
     if (!list.length) return;
+    const before = list.map((it) => [it, it.meta && { ...it.meta }]);
     if (flash) flashMark(changes, list.length);
     // cập nhật lạc quan để giao diện phản hồi tức thì
     for (const it of list) {
@@ -591,6 +592,24 @@
     if (S.compareOpen) renderCompare();
     if (advance && S.settings.autoNext && list.length === 1 && S.focus < S.view.length - 1) setFocus(S.focus + 1);
     const res = await rc.writeMeta(list.map((i) => i.path), changes);
+    if (res.some((r) => r && r.guestLimit)) {
+      for (const [it, m] of before) {
+        it.meta = m;
+        updateCell(it);
+      }
+      renderInfo({ keepForm: true });
+      if (S.loupeOpen) updateLoupeBar();
+      if (S.compareOpen) renderCompare();
+      await refreshGuest();
+      setLocked(true, { limit: true });
+      return res;
+    }
+    if (isGuest() && changes.rating > 0) {
+      const prevLeft = AUTH.guest.left;
+      await refreshGuest();
+      const left = AUTH.guest.left;
+      if (left <= 100 && prevLeft > 100) toast(`Bản dùng thử còn chấm sao được ${left} ảnh. Đăng nhập Google để dùng không giới hạn (Trợ giúp → Thông tin bản quyền).`, { ms: 7000 });
+    }
     const errs = res.filter((r) => r && r.error);
     for (const r of res) {
       if (!r || r.error) continue;
@@ -2182,22 +2201,47 @@
   };
 
   // ------------------------- Đăng nhập / bản quyền -------------------------
-  const AUTH = { required: false, license: null };
+  const AUTH = { required: false, license: null, guest: { used: 0, limit: 2000, left: 2000 } };
   const locked = () => document.body.classList.contains('locked');
+  const isGuest = () => AUTH.required && !AUTH.license;
 
-  function setLocked(on) {
+  function setLocked(on, { limit = false } = {}) {
     document.body.classList.toggle('locked', on);
     $('#login-screen').hidden = !on;
     if (on) {
+      const g = AUTH.guest;
+      $('#login-limit').hidden = !limit;
+      $('#login-limit-n').textContent = g.limit.toLocaleString('vi-VN');
+      $('#login-later').textContent = limit ? 'Để sau (chưa chấm sao thêm được)' : 'Để sau, dùng thử trước';
+      $('#login-guest').textContent = limit
+        ? ''
+        : `Dùng thử: chấm sao tối đa ${g.limit.toLocaleString('vi-VN')} ảnh` + (g.used ? ` · đã dùng ${g.used.toLocaleString('vi-VN')}` : '');
+      $('#login-error').hidden = true;
       $('#login-go').disabled = false;
       $('#login-wait').hidden = true;
       $('#login-go').focus();
     }
   }
+  $('#login-later').onclick = () => {
+    rc.cancelLogin();
+    setLocked(false);
+    gridwrap.focus();
+  };
+
+  async function refreshGuest() {
+    try {
+      const st = await rc.authStatus();
+      AUTH.license = st.license;
+      if (st.guest) AUTH.guest = st.guest;
+    } catch {
+      /* bỏ qua */
+    }
+  }
 
   function showLicense(lic, { first = false } = {}) {
     if (!lic) {
-      toast(AUTH.required ? 'Chưa đăng nhập' : 'Bản này không cần đăng nhập');
+      if (AUTH.required) setLocked(true);
+      else toast('Bản này không cần đăng nhập');
       return;
     }
     const name = lic.name || lic.email.split('@')[0];
@@ -2264,6 +2308,7 @@
       const st = await rc.authStatus();
       AUTH.required = st.required;
       AUTH.license = st.license;
+      if (st.guest) AUTH.guest = st.guest;
     } catch {
       AUTH.required = false;
     }

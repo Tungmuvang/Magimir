@@ -50,7 +50,7 @@ Kiểm tra: mở Web app URL trên trình duyệt, thấy `{"ok":true,"service":
 - Client ID
 - Web app URL
 
-Claude sẽ điền vào app (`package.json` → `tmvAuth`), phát hành bản mới. Từ bản đó, lần đầu mở app khách phải đăng nhập Google,
-nhận thẻ **Bản quyền vĩnh viễn**, và tên + email hiện ngay trong Sheet của bạn.
+Claude sẽ điền vào app (`package.json` → `tmvAuth`), phát hành bản mới. Từ bản đó, khi mở app mà chưa đăng nhập sẽ hiện màn hình đăng nhập Google.
+Khách có thể bấm **Để sau** để dùng thử (chấm sao tối đa 2000 ảnh). Khi đăng nhập, khách nhận thẻ **Bản quyền vĩnh viễn**, và tên + email hiện ngay trong Sheet của bạn.
 
 > Sửa mã Apps Script sau này: **Deploy → Manage deployments → ✏ → Version: New version → Deploy** (giữ nguyên URL).

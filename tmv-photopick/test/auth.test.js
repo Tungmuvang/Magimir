@@ -188,3 +188,19 @@ test('Apps Script: từ chối token sai ứng dụng, tài khoản bị khoá, 
   gs.rows[1][9] = 'Khoá';
   assert.match(gs.post(REQ).error, /bị khoá/);
 });
+
+test('dùng thử: tối đa N ảnh được chấm sao, chấm lại ảnh cũ không tính thêm, lưu qua lần mở sau', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'guest-'));
+  const q = new AUTH.GuestQuota(dir, 3);
+  assert.deepStrictEqual(q.info(), { used: 0, limit: 3, left: 3 });
+  assert.ok(q.allows(['/a', '/b']));
+  q.add(['/a', '/b']);
+  assert.ok(q.allows(['/a', '/B', '/c']), 'ảnh đã chấm + 1 ảnh mới vẫn trong hạn');
+  assert.ok(!q.allows(['/c', '/d']));
+  q.add(['/c']);
+  assert.ok(!q.allows(['/d']));
+  assert.ok(q.allows(['/a']), 'chấm lại ảnh cũ vẫn được');
+  const q2 = new AUTH.GuestQuota(dir, 3);
+  assert.deepStrictEqual(q2.info(), { used: 3, limit: 3, left: 0 });
+  assert.strictEqual(AUTH.GUEST_STAR_LIMIT, 2000);
+});

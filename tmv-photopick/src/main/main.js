@@ -39,6 +39,8 @@ let win = null;
 let meta = null;
 let previews = null;
 let settings = null;
+let _guestQuota = null;
+const guestQuota = () => _guestQuota || (_guestQuota = new AUTH.GuestQuota(app.getPath('userData'), authConfig.guestLimit || AUTH.GUEST_STAR_LIMIT));
 const authConfig = AUTH.loadConfig({ pkg: require('../../package.json'), packaged: app.isPackaged });
 let codes = new Map();
 let watcher = null;
@@ -310,6 +312,18 @@ function registerIpc() {
 
   ipcMain.handle('meta:read', async (e, files) => meta.readMany(files));
   ipcMain.handle('meta:write', async (e, files, changes) => {
+    // dùng thử chưa đăng nhập: giới hạn số ảnh được chấm sao
+    const guestRating = authConfig.enabled && changes && changes.rating > 0 && !AUTH.readLicense(app.getPath('userData'));
+    if (guestRating && !guestQuota().allows(files)) {
+      const q = guestQuota().info();
+      return files.map((p) => ({ path: p, error: `Bản dùng thử chỉ chấm sao được ${q.limit} ảnh.`, guestLimit: true }));
+    }
+    const out = await writeMetaFiles(files, changes);
+    if (guestRating) guestQuota().add(out.filter((r) => r && !r.error).map((r) => r.path));
+    return out;
+  });
+
+  async function writeMetaFiles(files, changes) {
     const out = [];
     let seq = 1;
     // giới hạn song song để không làm nghẽn exiftool
@@ -325,7 +339,7 @@ function registerIpc() {
       send('meta-progress', { done: Math.min(i + CONC, files.length), total: files.length });
     }
     return out;
-  });
+  }
   ipcMain.handle('codes:load', async () => {
     const f = await dialog.showOpenDialog(win, { title: 'Chọn file Code Replacement (.txt, phân tách bằng Tab)', properties: ['openFile'], filters: [{ name: 'Text', extensions: ['txt', 'tsv', 'csv'] }] });
     if (f.canceled) return null;
@@ -495,7 +509,7 @@ function registerIpc() {
 
   // ---- đăng nhập Google / bản quyền ----
   let loginCancel = null;
-  const authStatus = () => ({ required: authConfig.enabled, license: AUTH.readLicense(app.getPath('userData')) });
+  const authStatus = () => ({ required: authConfig.enabled, license: AUTH.readLicense(app.getPath('userData')), guest: guestQuota().info() });
   ipcMain.handle('auth:status', () => authStatus());
   ipcMain.handle('auth:login', async () => {
     if (!authConfig.enabled) return { ok: false, error: 'Chưa cấu hình đăng nhập.' };

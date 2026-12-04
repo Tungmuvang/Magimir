@@ -182,7 +182,49 @@ async function login({ config, openUrl, fetchFn, info, onStart }) {
   return register({ fetchFn, licenseUrl: config.licenseUrl, code: r.code, verifier, redirectUri: lb.redirectUri, info });
 }
 
+// ---- chế độ dùng thử (chưa đăng nhập): chấm sao tối đa GUEST_STAR_LIMIT ảnh ----
+const GUEST_STAR_LIMIT = 2000;
+const pathKey = (p) => crypto.createHash('sha1').update(String(p).toLowerCase()).digest('base64').slice(0, 12);
+
+class GuestQuota {
+  constructor(dir, limit = GUEST_STAR_LIMIT) {
+    this.file = path.join(dir, 'guest.json');
+    this.limit = limit;
+    this.keys = new Set();
+    try {
+      const d = JSON.parse(fs.readFileSync(this.file, 'utf8'));
+      if (Array.isArray(d.starred)) this.keys = new Set(d.starred);
+    } catch {
+      /* chưa dùng thử */
+    }
+  }
+  get used() {
+    return Math.min(this.keys.size, this.limit);
+  }
+  info() {
+    return { used: this.used, limit: this.limit, left: Math.max(0, this.limit - this.keys.size) };
+  }
+  // số ảnh MỚI (chưa từng chấm) trong danh sách
+  newCount(files) {
+    return new Set(files.map(pathKey).filter((k) => !this.keys.has(k))).size;
+  }
+  allows(files) {
+    return this.keys.size + this.newCount(files) <= this.limit;
+  }
+  add(files) {
+    for (const f of files) this.keys.add(pathKey(f));
+    try {
+      fs.mkdirSync(path.dirname(this.file), { recursive: true });
+      fs.writeFileSync(this.file, JSON.stringify({ starred: [...this.keys] }));
+    } catch {
+      /* bỏ qua */
+    }
+  }
+}
+
 module.exports = {
+  GUEST_STAR_LIMIT,
+  GuestQuota,
   makePkce,
   buildAuthUrl,
   parseCallback,
