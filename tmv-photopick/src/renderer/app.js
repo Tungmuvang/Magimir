@@ -1613,6 +1613,18 @@
     return parts.join(sep) || sep;
   }
 
+  async function openCameraRaw() {
+    const list = targets();
+    if (!list.length) return;
+    const r = await rc.openInCameraRaw(list.map((i) => i.path));
+    if (!r.ok) {
+      toast(r.error, { error: true, ms: 5000 });
+      if (r.notFound) openSettings();
+      return;
+    }
+    toast(list.length > 1 ? `Đang mở ${list.length} ảnh bằng Camera Raw…` : 'Đang mở bằng Camera Raw…');
+  }
+
   async function editInApp() {
     const list = targets();
     if (!list.length) return;
@@ -2085,6 +2097,7 @@
     const d = $('#dlg-settings');
     const s = S.settings;
     $('#set-editor').value = s.editorPath || '';
+    showPhotoshop();
     $('#set-codes').value = s.codeFile ? `${s.codeFile}` : '';
     $('#set-delim').value = s.codeDelim || '\\';
     $('#set-auto').checked = !!s.autoNext;
@@ -2103,6 +2116,22 @@
       $('#set-editor').value = p;
       S.settings = await rc.setSettings({ editorPath: p });
     }
+  };
+  async function showPhotoshop() {
+    const r = await rc.findPhotoshop();
+    $('#set-ps').value = r.path && !r.auto ? r.path : '';
+    $('#set-ps').placeholder = r.path ? 'Tự tìm thấy: ' + r.path : 'Chưa tìm thấy Photoshop – bấm Chọn…';
+  }
+  $('#set-ps-pick').onclick = async () => {
+    const p = await rc.pickFile({ title: 'Chọn Adobe Photoshop', filters: isMac ? [{ name: 'Ứng dụng', extensions: ['app'] }] : [{ name: 'Photoshop', extensions: ['exe'] }] });
+    if (p) {
+      S.settings = await rc.setSettings({ photoshopPath: p });
+      showPhotoshop();
+    }
+  };
+  $('#set-ps-clear').onclick = async () => {
+    S.settings = await rc.setSettings({ photoshopPath: '' });
+    showPhotoshop();
   };
   $('#set-editor-clear').onclick = async () => {
     $('#set-editor').value = '';
@@ -2165,6 +2194,7 @@
       case 'moveTo': transferDialog('move'); break;
       case 'rename': transferDialog('rename'); break;
       case 'editIn': editInApp(); break;
+      case 'cameraRaw': openCameraRaw(); break;
       case 'reveal': if (S.focus >= 0) rc.reveal(S.view[S.focus].path); break;
       case 'applyTemplate': applyTemplateDialog(); break;
       case 'loadCodes': rc.loadCodes().then((r) => r && toast(`Đã nạp ${r.count} code`)); break;

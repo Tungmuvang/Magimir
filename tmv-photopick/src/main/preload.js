@@ -26,6 +26,8 @@ contextBridge.exposeInMainWorld('rc', {
   trash: (files) => ipcRenderer.invoke('files:trash', files),
   reveal: (file) => ipcRenderer.invoke('files:reveal', file),
   openInEditor: (files) => ipcRenderer.invoke('files:open-editor', files),
+  openInCameraRaw: (files) => ipcRenderer.invoke('files:open-camera-raw', files),
+  findPhotoshop: () => ipcRenderer.invoke('photoshop:find'),
   startDrag: (files) => ipcRenderer.send('files:drag', files),
   exportSave: (src, data, opts) => ipcRenderer.invoke('export:save', src, data, opts),
   contextMenu: (ctx) => ipcRenderer.send('context-menu', ctx),

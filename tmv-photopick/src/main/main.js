@@ -14,6 +14,7 @@ const { parseCodeFile, applyCodes, expand, sanitize } = require('./template');
 const { isImage, isRaw, extOf } = require('./formats');
 const { checkForUpdate } = require('./updater');
 const AU = require('./autoupdate');
+const ACR = require('./cameraraw');
 
 // Kho GitHub chứa bản phát hành (đổi trong package.json > "tmvUpdateRepo")
 const UPDATE_REPO = (() => {
@@ -146,6 +147,7 @@ function buildMenu() {
       { label: 'Đổi tên hàng loạt…', accelerator: 'CmdOrCtrl+Shift+R', click: cmd('rename') },
       { label: 'Xuất JPEG (thu nhỏ để gửi)…', accelerator: 'CmdOrCtrl+Shift+S', click: cmd('export') },
       { label: 'Mở bằng ứng dụng chỉnh sửa', accelerator: 'CmdOrCtrl+E', click: cmd('editIn') },
+      { label: 'Mở bằng Camera Raw', accelerator: 'CmdOrCtrl+R', click: cmd('cameraRaw') },
       { label: isMac ? 'Hiện trong Finder' : 'Hiện trong Explorer', accelerator: 'CmdOrCtrl+Shift+E', click: cmd('reveal') },
       { type: 'separator' },
       ...(isMac ? [] : [{ label: 'Cài đặt…', accelerator: 'Ctrl+,', click: cmd('settings') }, { type: 'separator' }, { role: 'quit', label: 'Thoát' }]),
@@ -349,6 +351,36 @@ function registerIpc() {
     return res;
   });
   ipcMain.handle('files:reveal', (e, file) => shell.showItemInFolder(file));
+  ipcMain.handle('photoshop:find', () => {
+    const s = settings.get();
+    if (s.photoshopPath) return { path: s.photoshopPath, auto: false };
+    const p = ACR.findPhotoshop() || (ACR.isPhotoshopPath(s.editorPath) ? s.editorPath : null);
+    return { path: p, auto: true };
+  });
+  ipcMain.handle('files:open-camera-raw', async (e, files) => {
+    files = (files || []).filter((f) => typeof f === 'string' && path.isAbsolute(f)).slice(0, 200);
+    if (!files.length) return { ok: false, error: 'Chưa chọn ảnh' };
+    const s = settings.get();
+    const ps = (s.photoshopPath && fs.existsSync(s.photoshopPath) && s.photoshopPath) ||
+      ACR.findPhotoshop() || (ACR.isPhotoshopPath(s.editorPath) && fs.existsSync(s.editorPath) ? s.editorPath : null);
+    if (!ps) return { ok: false, notFound: true, error: 'Không tìm thấy Photoshop. Vào Cài đặt để chọn Photoshop.' };
+    const { raw, other } = ACR.splitForCameraRaw(files);
+    let jsxFile = null;
+    if (other.length) {
+      const dir = path.join(app.getPath('temp'), 'tmv-photopick');
+      fs.mkdirSync(dir, { recursive: true });
+      jsxFile = path.join(dir, `camera-raw-${Date.now()}.jsx`);
+      fs.writeFileSync(jsxFile, '\ufeff' + ACR.buildJsx(other), 'utf8');
+    }
+    try {
+      for (const c of ACR.cameraRawCommands({ platform: process.platform, photoshop: ps, files, jsxFile })) {
+        spawn(c.cmd, c.args, { detached: true, stdio: 'ignore' }).on('error', () => {}).unref();
+      }
+    } catch (err) {
+      return { ok: false, error: 'Không mở được Photoshop: ' + err.message };
+    }
+    return { ok: true, photoshop: ps, raw: raw.length, other: other.length };
+  });
   ipcMain.handle('files:open-editor', async (e, files) => {
     const editor = settings.get().editorPath;
     if (!editor) {
@@ -402,7 +434,8 @@ function registerIpc() {
       { label: 'Di chuyển tới…', click: cmd('moveTo') },
       { label: 'Đổi tên…', click: cmd('rename') },
       { type: 'separator' },
-      { label: 'Mở bằng ứng dụng chỉnh sửa', click: cmd('editIn') },
+      { label: 'Mở bằng Camera Raw…', accelerator: 'CmdOrCtrl+R', click: cmd('cameraRaw') },
+      { label: 'Mở bằng ứng dụng chỉnh sửa', accelerator: 'CmdOrCtrl+E', click: cmd('editIn') },
       { label: isMac ? 'Hiện trong Finder' : 'Hiện trong Explorer', click: cmd('reveal') },
       { label: 'Copy đường dẫn file', click: cmd('copyPath') },
       { type: 'separator' },
