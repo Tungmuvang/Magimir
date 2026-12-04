@@ -8,6 +8,13 @@ on:
     tags:
       - 'tmv-photopick-v*'
   workflow_dispatch:
+    inputs:
+      platform:
+        description: 'Build cho: all | win | mac'
+        default: 'all'
+      release_tag:
+        description: 'Gắn file vào Release có sẵn (vd tmv-photopick-v1.2.0); bỏ trống = không gắn'
+        default: ''
 
 permissions:
   contents: write
@@ -17,11 +24,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - os: windows-latest
-            target: --win
-          - os: macos-latest
-            target: --mac
+        include: ${{ fromJSON(
+          (inputs.platform == 'win' && '[{"os":"windows-latest","target":"--win"}]') ||
+          (inputs.platform == 'mac' && '[{"os":"macos-latest","target":"--mac"}]') ||
+          '[{"os":"windows-latest","target":"--win"},{"os":"macos-latest","target":"--mac"}]') }}
     runs-on: ${{ matrix.os }}
     defaults:
       run:
@@ -57,9 +63,10 @@ jobs:
           if-no-files-found: error
 
       - name: Đăng lên GitHub Release (khi gắn tag tmv-photopick-v*)
-        if: startsWith(github.ref, 'refs/tags/tmv-photopick-v')
+        if: startsWith(github.ref, 'refs/tags/tmv-photopick-v') || startsWith(inputs.release_tag, 'tmv-photopick-v')
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ inputs.release_tag || github.ref_name }}
           files: |
             tmv-photopick/dist/*.exe
             tmv-photopick/dist/*.dmg
