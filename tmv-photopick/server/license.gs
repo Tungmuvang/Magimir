@@ -6,7 +6,7 @@
  *  - Deploy > New deployment > Web app: Execute as "Me", Who has access "Anyone"
  *
  * App gửi: { action:'register', code, verifier, redirectUri, version, platform, machine }
- * Trả về:  { ok:true, license:{ id, email, name, issuedAt, firstTime } } hoặc { ok:false, error }
+ * Trả về:  { ok:true, license:{ id, email, name, issuedAt, firstTime, picture } } hoặc { ok:false, error }
  */
 
 var SHEET_NAME = 'Khách hàng';
@@ -70,12 +70,12 @@ function register_(req) {
         if (String(data[i][9]) === 'Khoá') return { ok: false, error: 'Tài khoản này đã bị khoá. Liên hệ Tùng Mũ Vàng để được hỗ trợ.' };
         sh.getRange(row, 2).setValue(name || data[i][1]);
         sh.getRange(row, 5, 1, 5).setValues([[now, (Number(data[i][5]) || 0) + 1, req.version || '', req.platform || '', req.machine || '']]);
-        return { ok: true, license: { id: String(data[i][2]), email: email, name: name || String(data[i][1]), issuedAt: toIso_(data[i][3]), firstTime: false } };
+        return { ok: true, license: { id: String(data[i][2]), email: email, name: name || String(data[i][1]), issuedAt: toIso_(data[i][3]), firstTime: false, picture: p.picture || '' } };
       }
     }
     var id = newId_(data);
     sh.appendRow([email, name, id, now, now, 1, req.version || '', req.platform || '', req.machine || '', 'Hoạt động']);
-    return { ok: true, license: { id: id, email: email, name: name, issuedAt: now.toISOString(), firstTime: true } };
+    return { ok: true, license: { id: id, email: email, name: name, issuedAt: now.toISOString(), firstTime: true, picture: p.picture || '' } };
   } finally {
     lock.releaseLock();
   }

@@ -204,3 +204,22 @@ test('dùng thử: tối đa N ảnh được chấm sao, chấm lại ảnh cũ
   assert.deepStrictEqual(q2.info(), { used: 3, limit: 3, left: 0 });
   assert.strictEqual(AUTH.GUEST_STAR_LIMIT, 2000);
 });
+
+test('ảnh đại diện Google: chỉ tải từ googleusercontent, lưu dạng data URL, bỏ qua lỗi', async () => {
+  const png = Buffer.from('89504e470d0a1a0a', 'hex');
+  let asked = '';
+  const ok = async (url) => ((asked = url), { ok: true, headers: { get: () => 'image/png' }, arrayBuffer: async () => png });
+  const a = await AUTH.fetchAvatar('https://lh3.googleusercontent.com/a/ABC=s96-c', ok);
+  assert.strictEqual(a, 'data:image/png;base64,' + png.toString('base64'));
+  assert.strictEqual(asked, 'https://lh3.googleusercontent.com/a/ABC=s128-c');
+  assert.strictEqual(await AUTH.fetchAvatar('https://evil.com/x.png', ok), '');
+  assert.strictEqual(await AUTH.fetchAvatar('', ok), '');
+  assert.strictEqual(await AUTH.fetchAvatar('https://lh3.googleusercontent.com/a/X', async () => ({ ok: true, headers: { get: () => 'text/html' }, arrayBuffer: async () => png })), '');
+  assert.strictEqual(await AUTH.fetchAvatar('https://lh3.googleusercontent.com/a/X', async () => { throw new Error('offline'); }), '');
+});
+
+test('Apps Script trả về link ảnh đại diện', () => {
+  const gs = loadGs({ tokenResponse: { id_token: jwt({ aud: 'cid', email: 'a@b.c', email_verified: true, name: 'A', picture: 'https://lh3.googleusercontent.com/a/P=s96-c' }) } });
+  assert.strictEqual(gs.post(REQ).license.picture, 'https://lh3.googleusercontent.com/a/P=s96-c');
+  assert.strictEqual(gs.post(REQ).license.picture, 'https://lh3.googleusercontent.com/a/P=s96-c');
+});
