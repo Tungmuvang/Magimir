@@ -1984,20 +1984,20 @@
     const skip = $('#uc-skip');
     get.hidden = false;
     skip.hidden = false;
-    later.textContent = 'Để sau';
-    skip.textContent = 'Bỏ qua bản này';
+    later.textContent = card.classList.contains('bottom') ? 'Đóng' : 'Để sau';
+    skip.textContent = 'Không hiện lại';
     let head = 'Có bản mới:';
     let sub = st.current ? `Bạn đang dùng bản ${st.current}` : '';
     if (status === 'ready') {
       head = 'Đã tải xong bản mới:';
       get.textContent = 'Khởi động lại để cập nhật';
-      sub = 'Bấm "Để sau" thì bản mới sẽ tự cài khi bạn tắt app.';
-      skip.hidden = true;
+      sub = `Bấm "${later.textContent}" thì bản mới sẽ tự cài khi bạn tắt app.`;
+      skip.hidden = !card.classList.contains('bottom');
     } else if (status === 'downloading') {
       head = 'Đang tải bản mới:';
       get.hidden = true;
       later.textContent = 'Ẩn';
-      skip.textContent = 'Huỷ, bỏ qua bản này';
+      skip.textContent = 'Huỷ, không hiện lại';
       const total = st.total || 0;
       $('#uc-bar').value = total ? st.received / total : 0;
       $('#uc-ptext').textContent = total ? `${mb(st.received)} / ${mb(total)} · ${Math.floor((100 * st.received) / total)}%` : mb(st.received || 0);
@@ -2018,11 +2018,29 @@
     updState = { ...st, current: info.version };
     renderUpdateCard();
   }
-  async function showUpdate(u) {
+  // Lần đầu gặp một bản mới: hiện giữa màn hình. Những lần mở app sau (vẫn chưa cập nhật):
+  // hiện thanh nhỏ phía dưới, có nút Đóng và Không hiện lại.
+  function setUpdateMode(mode) {
+    const card = $('#update-card');
+    card.classList.toggle('center', mode === 'center');
+    card.classList.toggle('bottom', mode !== 'center');
+  }
+  function hideUpdate() {
+    $('#update-card').hidden = true;
+    $('#update-backdrop').hidden = true;
+  }
+  function revealUpdate() {
+    $('#update-card').hidden = false;
+    $('#update-backdrop').hidden = !$('#update-card').classList.contains('center');
+  }
+  async function showUpdate(u, { manual = false } = {}) {
     if (!u) return;
     pendingUpdate = u;
+    const firstTime = (S.settings && S.settings.updatePromptShown) !== u.version;
+    setUpdateMode(manual || firstTime ? 'center' : 'bottom');
+    if (firstTime) S.settings = await rc.setSettings({ updatePromptShown: u.version });
     await refreshUpdateState();
-    $('#update-card').hidden = false;
+    revealUpdate();
   }
   rc.onUpdateAvailable(showUpdate);
   rc.onUpdateProgress((p) => {
@@ -2033,7 +2051,7 @@
     Object.assign(updState, { status: 'ready', version: p.version });
     if (!pendingUpdate || pendingUpdate.version !== p.version) pendingUpdate = { version: p.version };
     renderUpdateCard();
-    $('#update-card').hidden = false; // tải xong thì hiện lại dù trước đó bấm "Ẩn"
+    revealUpdate(); // tải xong thì hiện lại dù trước đó bấm "Ẩn"
   });
   rc.onUpdateError((p) => {
     Object.assign(updState, { status: 'error', version: p.version, error: p.error });
@@ -2042,7 +2060,7 @@
       pendingUpdate.asset = pendingUpdate.asset || p.asset;
     }
     renderUpdateCard();
-    $('#update-card').hidden = false;
+    revealUpdate();
   });
   $('#uc-get').onclick = async () => {
     const u = pendingUpdate;
@@ -2060,11 +2078,11 @@
       return;
     }
     rc.openUpdate(u.asset ? u.asset.url : u.page);
-    $('#update-card').hidden = true;
+    hideUpdate();
     toast('Đang tải bản mới bằng trình duyệt. Tải xong, mở file để cài đè lên bản cũ (dữ liệu và cài đặt được giữ nguyên).', { ms: 8000 });
   };
   $('#uc-later').onclick = () => {
-    $('#update-card').hidden = true;
+    hideUpdate();
     if (updState.status === 'ready') toast('Bản mới sẽ được cài khi bạn tắt app.', { ms: 5000 });
     else if (updState.status === 'downloading') toast('Đang tải bản mới ở nền. Tải xong sẽ báo bạn.', { ms: 4000 });
   };
@@ -2073,7 +2091,8 @@
     if (['downloading', 'ready'].includes(updState.status)) await rc.cancelUpdate();
     updState = { ...updState, status: 'idle' };
     S.settings = await rc.setSettings({ skipVersion: pendingUpdate.version });
-    $('#update-card').hidden = true;
+    hideUpdate();
+    toast(`Sẽ không nhắc bản ${pendingUpdate.version} nữa. Muốn cập nhật: menu Trợ giúp → Kiểm tra cập nhật.`, { ms: 6000 });
   };
   async function manualUpdateCheck() {
     const msg = $('#set-update-msg');
@@ -2082,7 +2101,7 @@
     let text;
     if (!r.ok) text = 'Không kiểm tra được (cần kết nối Internet): ' + r.error;
     else if (r.update) {
-      await showUpdate(r.update);
+      await showUpdate(r.update, { manual: true });
       text = updState.status === 'downloading' || updState.status === 'ready'
         ? `Có bản mới ${r.update.version}: đang tải về, xong sẽ báo bạn khởi động lại.`
         : `Có bản mới ${r.update.version}!`;

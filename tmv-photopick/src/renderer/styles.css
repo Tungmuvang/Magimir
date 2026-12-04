@@ -302,3 +302,17 @@ html[data-theme="light"] .cell .badge.raw { background: #ffe6b8; color: #7a4a00;
 #update-card #uc-progress { margin-top: 10px; }
 #update-card #uc-progress progress { width: 100%; height: 8px; accent-color: var(--accent); }
 #update-card.ready { border-width: 2px; }
+/* lần đầu: giữa màn hình */
+#update-backdrop { position: fixed; inset: 0; z-index: 249; background: rgba(0,0,0,.55); }
+#update-backdrop[hidden] { display: none; }
+#update-card.center { top: 50%; left: 50%; right: auto; transform: translate(-50%, -50%); width: 460px; padding: 22px; animation: ucPop .22s ease-out; }
+#update-card.center .uc-icon { width: 72px; height: 72px; }
+#update-card.center .uc-title { font-size: 17px; }
+#update-card.center .uc-notes { max-height: 200px; font-size: 13px; }
+/* những lần sau: thanh nhỏ phía dưới */
+#update-card.bottom { top: auto; bottom: 18px; left: 50%; right: auto; transform: translateX(-50%); width: 560px; align-items: center; animation: ucUp .25s ease-out; }
+#update-card.bottom .uc-icon { width: 40px; height: 40px; }
+#update-card.bottom .uc-notes { display: none; }
+#update-card.bottom .uc-actions { margin-top: 6px; }
+@keyframes ucPop { from { opacity: 0; transform: translate(-50%, -46%) scale(.97); } to { opacity: 1; transform: translate(-50%, -50%); } }
+@keyframes ucUp { from { opacity: 0; transform: translate(-50%, 12px); } to { opacity: 1; transform: translateX(-50%); } }

@@ -10,7 +10,8 @@ const DEFAULTS = {
   accent: '', // màu nhấn riêng (#rrggbb), rỗng = theo giao diện
   autoNext: false, // tự chuyển ảnh sau khi chấm sao/tag (mặc định: đứng yên)
   autoUpdateCheck: true, // tự kiểm tra bản mới
-  skipVersion: '', // bản mà người dùng bấm Bỏ qua
+  skipVersion: '', // bản mà người dùng bấm Không hiện lại
+  updatePromptShown: '', // bản đã hiện thông báo giữa màn hình (lần sau hiện thanh nhỏ phía dưới)
   lastUpdateCheck: 0,
   sort: 'date',
   showInfoPanel: true,
