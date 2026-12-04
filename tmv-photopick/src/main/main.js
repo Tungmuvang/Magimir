@@ -515,21 +515,22 @@ async function runUpdateCheck() {
   }
 }
 
-function scheduleUpdateCheck() {
+function scheduleUpdateCheck(first = true) {
   const s = settings.get();
   if (s.autoUpdateCheck === false) return;
   const SIX_HOURS = 6 * 3600 * 1000;
-  const wait = Math.max(8000, (s.lastUpdateCheck || 0) + SIX_HOURS - Date.now());
+  // mỗi lần mở app đều kiểm tra (sau vài giây), sau đó cứ 6 tiếng kiểm tra lại
+  const wait = first ? 4000 : SIX_HOURS;
   setTimeout(async () => {
     if (settings.get().autoUpdateCheck !== false) {
       const r = await runUpdateCheck();
       if (r.ok && r.update && r.update.version !== settings.get().skipVersion) {
         startUpdateDownload(r.update);
-        send('update-available', { ...r.update, ...publicUpdateState() });
+        send('update-available', { ...publicUpdateState(), ...r.update });
       }
     }
-    scheduleUpdateCheck(); // app để mở lâu ngày vẫn được báo
-  }, Math.min(wait, SIX_HOURS));
+    scheduleUpdateCheck(false); // app để mở lâu ngày vẫn được báo
+  }, wait);
 }
 
 // ---- Tự tải & cài bản mới ----
