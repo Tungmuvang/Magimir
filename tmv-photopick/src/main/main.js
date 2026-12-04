@@ -15,6 +15,9 @@ const { isImage, isRaw, extOf } = require('./formats');
 
 const RENDERER_DIR = path.join(__dirname, '..', 'renderer');
 
+// Cho phép WebGL bằng phần mềm khi máy không có GPU phù hợp (cần cho AI nhận diện khuôn mặt)
+app.commandLine.appendSwitch('enable-unsafe-swiftshader');
+
 protocol.registerSchemesAsPrivileged([
   { scheme: 'rc', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, corsEnabled: true } },
 ]);
@@ -39,7 +42,38 @@ function loadCodes() {
   return codes.size;
 }
 
-const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml' };
+const MIME = {
+  '.html': 'text/html', '.js': 'text/javascript', '.cjs': 'text/javascript', '.css': 'text/css', '.png': 'image/png',
+  '.svg': 'image/svg+xml', '.wasm': 'application/wasm', '.task': 'application/octet-stream',
+};
+
+// Cache kết quả phân tích ảnh (độ nét, trùng lặp, nhắm mắt…) theo khoá thumbnail
+const analysisCache = {
+  file: null,
+  data: {},
+  timer: null,
+  load(dir) {
+    this.file = path.join(dir, 'analysis.json');
+    try {
+      this.data = JSON.parse(fs.readFileSync(this.file, 'utf8'));
+    } catch {
+      this.data = {};
+    }
+  },
+  save() {
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => this.flush(), 2000);
+  },
+  flush() {
+    clearTimeout(this.timer);
+    if (!this.file) return;
+    try {
+      fs.writeFileSync(this.file, JSON.stringify(this.data));
+    } catch (err) {
+      console.warn('analysis cache', err.message);
+    }
+  },
+};
 
 function registerProtocol() {
   protocol.handle('rc', async (req) => {
@@ -82,13 +116,13 @@ function buildMenu() {
   const template = [
     ...(isMac
       ? [{ label: app.name, submenu: [
-        { role: 'about', label: 'Giới thiệu TMV PhotoCull' },
+        { role: 'about', label: 'Giới thiệu TMV PhotoPick' },
         { type: 'separator' },
         { label: 'Cài đặt…', accelerator: 'Cmd+,', click: cmd('settings') },
         { type: 'separator' },
-        { role: 'hide', label: 'Ẩn TMV PhotoCull' }, { role: 'hideOthers' }, { role: 'unhide' },
+        { role: 'hide', label: 'Ẩn TMV PhotoPick' }, { role: 'hideOthers' }, { role: 'unhide' },
         { type: 'separator' },
-        { role: 'quit', label: 'Thoát TMV PhotoCull' },
+        { role: 'quit', label: 'Thoát TMV PhotoPick' },
       ] }]
       : []),
     { label: 'Tệp', submenu: [
@@ -116,6 +150,8 @@ function buildMenu() {
     { label: 'Metadata', submenu: [
       { label: 'Áp dụng mẫu IPTC cho ảnh đã chọn…', accelerator: 'CmdOrCtrl+T', click: cmd('applyTemplate') },
       { label: 'Tải file Code Replacement…', click: cmd('loadCodes') },
+      { type: 'separator' },
+      { label: '✨ Phân tích ảnh trùng, mờ, nhắm mắt…', accelerator: 'CmdOrCtrl+J', click: cmd('analyze') },
     ] },
     { label: 'Xem', submenu: [
       { label: 'Xem ảnh lớn (Loupe)', click: cmd('loupe') },
@@ -137,7 +173,7 @@ function createWindow() {
     minWidth: 900,
     minHeight: 600,
     backgroundColor: '#1b1c1f',
-    title: 'TMV PhotoCull',
+    title: 'TMV PhotoPick',
     autoHideMenuBar: process.platform !== 'darwin',
     ...(process.platform === 'darwin' ? { titleBarStyle: 'hiddenInset' } : {}),
     icon: path.join(RENDERER_DIR, 'icon.png'),
@@ -365,6 +401,22 @@ function registerIpc() {
   });
   ipcMain.handle('clipboard:write', (e, text) => clipboard.writeText(String(text)));
 
+  ipcMain.handle('analysis:get', (e, keys) => {
+    const out = {};
+    for (const k of keys) if (analysisCache.data[k]) out[k] = analysisCache.data[k];
+    return out;
+  });
+  ipcMain.handle('analysis:put', (e, map) => {
+    Object.assign(analysisCache.data, map);
+    analysisCache.save();
+    return true;
+  });
+  ipcMain.handle('analysis:clear', () => {
+    analysisCache.data = {};
+    analysisCache.flush();
+    return true;
+  });
+
   ipcMain.handle('ingest:volumes', () => listVolumes());
   ipcMain.handle('ingest:scan', async (e, sources) => {
     const files = await scanSources(sources);
@@ -404,8 +456,9 @@ if (!gotLock) {
   app.whenReady().then(() => {
     const userData = app.getPath('userData');
     settings = new Settings(userData);
+    analysisCache.load(userData);
     app.setAboutPanelOptions({
-      applicationName: 'TMV PhotoCull',
+      applicationName: 'TMV PhotoPick',
       applicationVersion: app.getVersion(),
       copyright: '© TMV',
       credits: 'Xem, lọc và gắn metadata ảnh siêu nhanh. Sử dụng ExifTool của Phil Harvey.',
@@ -435,6 +488,7 @@ if (!gotLock) {
     e.preventDefault();
     ending = true;
     settings.flush();
+    analysisCache.flush();
     Promise.race([meta.end(), new Promise((r) => setTimeout(r, 2000))]).finally(() => app.quit());
   });
 }

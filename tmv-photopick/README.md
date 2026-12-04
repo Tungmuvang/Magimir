@@ -1,8 +1,8 @@
-# TMV PhotoCull: xem, lọc và gắn metadata ảnh siêu nhanh (Windows + macOS)
+# TMV PhotoPick: xem, lọc và gắn metadata ảnh siêu nhanh (Windows + macOS)
 
-<img src="build/icon.png" width="128" alt="TMV PhotoCull">
+<img src="build/icon.png" width="128" alt="TMV PhotoPick">
 
-**TMV PhotoCull** là phần mềm lọc ảnh (culling) và gắn metadata IPTC cho phóng viên ảnh, thợ chụp sự kiện, cưới và thể thao, theo kiểu quy trình của các phần mềm "photo culling" chuyên nghiệp:
+**TMV PhotoPick** là phần mềm lọc ảnh (culling) và gắn metadata IPTC cho phóng viên ảnh, thợ chụp sự kiện, cưới và thể thao, theo kiểu quy trình của các phần mềm "photo culling" chuyên nghiệp:
 
 **Nhập ảnh từ thẻ nhớ → Lướt & chọn ảnh → Gắn caption/keyword → Copy / mở bằng Lightroom, Photoshop**
 
@@ -12,6 +12,7 @@
 |---|---|
 | **Xem ảnh RAW tức thì** | Không giải mã RAW mà lấy ảnh JPEG preview nhúng sẵn trong file → lướt hàng nghìn ảnh rất nhanh. Tự xoay đúng chiều ảnh dọc. Thumbnail được tạo song song ở nền và lưu cache. |
 | **Định dạng** | JPEG, PNG, WebP, HEIC, TIFF, DNG, và RAW: Canon (CR2, CR3, CRW), Nikon (NEF, NRW), Sony (ARW, SR2), Fujifilm (RAF), Olympus/OM (ORF), Panasonic (RW2), Pentax (PEF), Leica, Hasselblad (3FR), Phase One (IIQ), Samsung (SRW)… |
+| **✨ Phân tích tự động (AI)** | Bấm **Phân tích** (`Ctrl/Cmd+J`): tìm **ảnh trùng / chụp liên tiếp gần giống** và gợi ý tấm **đẹp nhất** mỗi nhóm, phát hiện **ảnh mờ / rung**, **quá tối / cháy sáng**, và **nhắm mắt** (nhận diện khuôn mặt chạy offline ngay trên máy, không gửi ảnh đi đâu). Lọc nhanh "Ảnh xấu / Ảnh tốt / Trùng / Đẹp nhất…", rồi một cú bấm để chọn hết ảnh xấu, gắn nhãn đỏ hoặc tag ảnh tốt. Kết quả được lưu lại, mở lại thư mục không phải phân tích lại. |
 | **Lọc ảnh (cull)** | Tag (`T`), chấm 0–5 sao (`0`–`5`), nhãn màu (`6`–`9`, `P`), tự chuyển sang ảnh kế tiếp. Lọc theo tag / số sao / nhãn / loại file / từ khoá; sắp xếp theo ngày chụp, tên, số sao… |
 | **Loupe & So sánh** | `Space` xem ảnh lớn, `Z` hoặc nhấp chuột để zoom 100% và kéo để di chuyển; `C` so sánh 2–4 ảnh cạnh nhau. |
 | **Metadata IPTC/XMP** | Headline, Caption, Keywords, Title, Creator, Credit, Copyright, Source, Location, City, State, Country, Instructions. Sửa **nhiều ảnh cùng lúc**, lưu/áp dụng **mẫu (template)**, hỗ trợ tiếng Việt (IPTC UTF-8). |
@@ -32,22 +33,24 @@
 
 ## Tải về & cài đặt
 
-Bộ cài được GitHub Actions build tự động (workflow `.github/workflows/tmv-photocull-build.yml`):
+Bộ cài được GitHub Actions build tự động (workflow `.github/workflows/tmv-photopick-build.yml`):
 
-1. Vào tab **Actions** của repo → chọn **Build TMV PhotoCull (Windows + macOS)** → chọn lần chạy mới nhất.
+1. Vào tab **Actions** của repo → chọn **Build TMV PhotoPick (Windows + macOS)** → chọn lần chạy mới nhất.
 2. Tải mục **Artifacts**:
-   * `TMV-PhotoCull-Windows`: `TMV-PhotoCull-Setup-x.y.z.exe` (bộ cài) hoặc `TMV-PhotoCull-Portable-x.y.z.exe` (chạy luôn, không cần cài).
-   * `TMV-PhotoCull-macOS`: `TMV-PhotoCull-x.y.z-mac-arm64.dmg` (Mac chip M1/M2/M3/M4) hoặc `…-mac-x64.dmg` (Mac Intel).
-3. Muốn tạo bản phát hành chính thức: tạo tag `tmv-photocull-v1.0.0` rồi push, file cài đặt sẽ được đính kèm vào trang **Releases**.
+   * `TMV-PhotoPick-Windows`: `TMV-PhotoPick-Setup-x.y.z.exe` (bộ cài) hoặc `TMV-PhotoPick-Portable-x.y.z.exe` (chạy luôn, không cần cài).
+   * `TMV-PhotoPick-macOS`: `TMV-PhotoPick-x.y.z-mac-arm64.dmg` (Mac chip M1/M2/M3/M4) hoặc `…-mac-x64.dmg` (Mac Intel).
+3. Muốn tạo bản phát hành chính thức: tạo tag `tmv-photopick-v1.0.0` rồi push, file cài đặt sẽ được đính kèm vào trang **Releases**.
 
 > **Lưu ý macOS:** bản build chưa được ký bằng chứng chỉ Apple Developer, nên lần đầu mở macOS sẽ báo "không thể xác minh nhà phát triển". Cách mở:
-> chuột phải vào TMV PhotoCull trong thư mục Applications → **Open** → **Open**. Nếu macOS báo "app bị hỏng" hoặc không mở được, chạy 2 lệnh sau trong Terminal:
+> chuột phải vào TMV PhotoPick trong thư mục Applications → **Open** → **Open**. Nếu macOS báo "app bị hỏng" hoặc không mở được, chạy 2 lệnh sau trong Terminal:
 > ```
-> xattr -cr "/Applications/TMV PhotoCull.app"
-> codesign --force --deep -s - "/Applications/TMV PhotoCull.app"
+> xattr -cr "/Applications/TMV PhotoPick.app"
+> codesign --force --deep -s - "/Applications/TMV PhotoPick.app"
 > ```
 >
 > **Lưu ý Windows:** SmartScreen có thể cảnh báo vì file chưa ký số → bấm **More info → Run anyway**.
+
+> Phân tích tự động chỉ là **gợi ý**: phát hiện nhắm mắt cần mặt đủ lớn và nhìn tương đối thẳng; ảnh cố ý xoá phông/chuyển động có thể bị coi là "mờ". Chọn độ nhạy Thấp/Vừa/Cao trong hộp thoại phân tích.
 
 ## Phím tắt chính
 
@@ -67,6 +70,7 @@ Bộ cài được GitHub Actions build tự động (workflow `.github/workflow
 | `Ctrl/Cmd+Shift+Y` / `M` / `R` | Copy / Di chuyển / Đổi tên |
 | `Ctrl/Cmd+Shift+S` | Xuất JPEG thu nhỏ |
 | `Ctrl/Cmd+E` | Mở bằng ứng dụng chỉnh sửa |
+| `Ctrl/Cmd+J` | Phân tích tự động (trùng / mờ / nhắm mắt / phơi sáng) |
 | `F1` | Bảng phím tắt |
 
 ## Dành cho lập trình viên
@@ -74,7 +78,7 @@ Bộ cài được GitHub Actions build tự động (workflow `.github/workflow
 Cần Node.js 20 trở lên.
 
 ```bash
-cd tmv-photocull
+cd tmv-photopick
 npm install
 npm start          # chạy app
 npm test           # chạy test

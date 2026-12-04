@@ -1,12 +1,12 @@
-name: Build TMV PhotoCull (Windows + macOS)
+name: Build TMV PhotoPick (Windows + macOS)
 
 on:
   push:
     paths:
-      - 'tmv-photocull/**'
-      - '.github/workflows/tmv-photocull-build.yml'
+      - 'tmv-photopick/**'
+      - '.github/workflows/tmv-photopick-build.yml'
     tags:
-      - 'tmv-photocull-v*'
+      - 'tmv-photopick-v*'
   workflow_dispatch:
 
 permissions:
@@ -25,7 +25,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     defaults:
       run:
-        working-directory: tmv-photocull
+        working-directory: tmv-photopick
     steps:
       - uses: actions/checkout@v4
 
@@ -33,7 +33,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: tmv-photocull/package-lock.json
+          cache-dependency-path: tmv-photopick/package-lock.json
 
       - name: Cài thư viện
         run: npm ci
@@ -49,18 +49,18 @@ jobs:
       - name: Tải lên file cài đặt
         uses: actions/upload-artifact@v4
         with:
-          name: TMV-PhotoCull-${{ runner.os }}
+          name: TMV-PhotoPick-${{ runner.os }}
           path: |
-            tmv-photocull/dist/*.exe
-            tmv-photocull/dist/*.dmg
-            tmv-photocull/dist/*.zip
+            tmv-photopick/dist/*.exe
+            tmv-photopick/dist/*.dmg
+            tmv-photopick/dist/*.zip
           if-no-files-found: error
 
-      - name: Đăng lên GitHub Release (khi gắn tag tmv-photocull-v*)
-        if: startsWith(github.ref, 'refs/tags/tmv-photocull-v')
+      - name: Đăng lên GitHub Release (khi gắn tag tmv-photopick-v*)
+        if: startsWith(github.ref, 'refs/tags/tmv-photopick-v')
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            tmv-photocull/dist/*.exe
-            tmv-photocull/dist/*.dmg
-            tmv-photocull/dist/*.zip
+            tmv-photopick/dist/*.exe
+            tmv-photopick/dist/*.dmg
+            tmv-photopick/dist/*.zip

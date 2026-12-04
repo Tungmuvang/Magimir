@@ -1,6 +1,6 @@
 {
-  "name": "tmv-photocull",
-  "productName": "TMV PhotoCull",
+  "name": "tmv-photopick",
+  "productName": "TMV PhotoPick",
   "version": "1.0.0",
   "description": "Trình xem, lọc (cull) và gắn metadata ảnh siêu nhanh cho Windows và macOS",
   "main": "src/main/main.js",
@@ -12,18 +12,20 @@
     "test": "node --test test/*.test.js",
     "dist:win": "electron-builder --win",
     "dist:mac": "electron-builder --mac",
-    "dist": "electron-builder"
+    "dist": "electron-builder",
+    "postinstall": "node scripts/prepare-ai.js"
   },
   "dependencies": {
     "exiftool-vendored": "^39.4.0"
   },
   "devDependencies": {
     "electron": "^45.6.1",
-    "electron-builder": "^26.18.0"
+    "electron-builder": "^26.18.0",
+    "@mediapipe/tasks-vision": "0.10.21"
   },
   "build": {
-    "appId": "vn.tmv.photocull",
-    "productName": "TMV PhotoCull",
+    "appId": "vn.tmv.photopick",
+    "productName": "TMV PhotoPick",
     "copyright": "© TMV",
     "directories": {
       "output": "dist",
@@ -59,7 +61,7 @@
           ]
         }
       ],
-      "artifactName": "TMV-PhotoCull-${version}-mac-${arch}.${ext}"
+      "artifactName": "TMV-PhotoPick-${version}-mac-${arch}.${ext}"
     },
     "dmg": {
       "title": "${productName} ${version}"
@@ -80,18 +82,18 @@
           ]
         }
       ],
-      "executableName": "TMV PhotoCull"
+      "executableName": "TMV PhotoPick"
     },
     "nsis": {
       "oneClick": false,
       "perMachine": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
-      "artifactName": "TMV-PhotoCull-Setup-${version}.${ext}",
-      "shortcutName": "TMV PhotoCull"
+      "artifactName": "TMV-PhotoPick-Setup-${version}.${ext}",
+      "shortcutName": "TMV PhotoPick"
     },
     "portable": {
-      "artifactName": "TMV-PhotoCull-Portable-${version}.${ext}"
+      "artifactName": "TMV-PhotoPick-Portable-${version}.${ext}"
     },
     "publish": null
   }

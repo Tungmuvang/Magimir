@@ -2,8 +2,8 @@
 <html lang="vi">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self' rc:; img-src 'self' rc: blob: data:; connect-src 'self' rc: blob:; worker-src 'self' rc: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'">
-  <title>TMV PhotoCull</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' rc:; img-src 'self' rc: blob: data:; connect-src 'self' rc: blob:; worker-src 'self' rc: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'wasm-unsafe-eval'">
+  <title>TMV PhotoPick</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -11,6 +11,7 @@
     <div class="group">
       <button id="btn-open" class="btn" title="Mở thư mục (Ctrl/Cmd+O)">📂<span class="t"> Mở thư mục</span></button>
       <button id="btn-ingest" class="btn primary" title="Nhập ảnh từ thẻ nhớ (Ctrl/Cmd+G)">⤓<span class="t"> Nhập ảnh</span></button>
+      <button id="btn-ai" class="btn ai" title="Tự phát hiện ảnh trùng, mờ, sai sáng, nhắm mắt (Ctrl/Cmd+J)">✨<span class="t"> Phân tích</span></button>
     </div>
     <div class="group filters">
       <div class="seg" id="f-tag" role="radiogroup" aria-label="Lọc theo tag">
@@ -18,6 +19,16 @@
         <button data-v="tagged">Đã tag</button>
         <button data-v="untagged">Chưa tag</button>
       </div>
+      <select id="f-ai" title="Lọc theo kết quả phân tích tự động">
+        <option value="">✨ Mọi ảnh</option>
+        <option value="bad">⚠ Ảnh nên bỏ</option>
+        <option value="good">✓ Ảnh đạt</option>
+        <option value="dup">Ảnh trùng / giống nhau</option>
+        <option value="best">Tấm đẹp nhất mỗi nhóm</option>
+        <option value="blur">Ảnh mờ / rung</option>
+        <option value="exposure">Quá tối / cháy sáng</option>
+        <option value="eyes">Nhắm mắt</option>
+      </select>
       <select id="f-rating" title="Lọc theo số sao tối thiểu">
         <option value="0">★ Mọi sao</option>
         <option value="1">≥ ★</option>
@@ -80,7 +91,7 @@
       <div id="grid"></div>
       <div id="empty">
         <div class="empty-inner">
-          <img class="logo-img" src="icon.png" alt=""><div class="logo">TMV PhotoCull</div>
+          <img class="logo-img" src="icon.png" alt=""><div class="logo">TMV PhotoPick</div>
           <p>Kéo thả một thư mục ảnh vào đây, hoặc</p>
           <p><button class="btn" id="btn-open2">📂 Mở thư mục</button> <button class="btn primary" id="btn-ingest2">⤓ Nhập ảnh từ thẻ nhớ</button></p>
           <p class="muted">Hỗ trợ JPEG, PNG, HEIC, TIFF, DNG và RAW của Canon, Nikon, Sony, Fujifilm, Olympus/OM, Panasonic, Pentax, Leica…</p>
@@ -237,6 +248,32 @@
     </form>
   </dialog>
 
+  <!-- Phân tích tự động -->
+  <dialog id="dlg-ai" class="dlg">
+    <form method="dialog">
+      <h2>✨ Phân tích ảnh tự động</h2>
+      <p class="muted" id="ai-desc"></p>
+      <label class="check"><input type="checkbox" id="ai-dup" checked> Ảnh trùng &amp; ảnh chụp liên tiếp gần giống nhau (giữ tấm đẹp nhất)</label>
+      <label class="check"><input type="checkbox" id="ai-blur" checked> Ảnh mờ, rung, lệch nét</label>
+      <label class="check"><input type="checkbox" id="ai-exp" checked> Ảnh quá tối / cháy sáng</label>
+      <label class="check"><input type="checkbox" id="ai-eyes" checked> Nhắm mắt (AI nhận diện khuôn mặt, chạy offline)</label>
+      <label>Độ nhạy
+        <select id="ai-sens">
+          <option value="low">Thấp: chỉ báo lỗi rõ ràng</option>
+          <option value="mid">Vừa (khuyên dùng)</option>
+          <option value="high">Cao: khắt khe, báo nhiều hơn</option>
+        </select>
+      </label>
+      <div id="ai-progress" hidden><progress id="ai-bar" max="1" value="0"></progress><div id="ai-text" class="muted small"></div></div>
+      <div id="ai-summary" hidden></div>
+      <p class="muted small">Kết quả chỉ là gợi ý; ảnh không bị xoá hay sửa cho tới khi bạn quyết định. Nhắm mắt chỉ phát hiện được khuôn mặt đủ lớn, nhìn thẳng hoặc hơi nghiêng.</p>
+      <div class="dlg-actions">
+        <button type="button" class="btn" id="ai-close">Đóng</button>
+        <button type="button" class="btn primary" id="ai-start">Bắt đầu phân tích</button>
+      </div>
+    </form>
+  </dialog>
+
   <!-- Xuất JPEG -->
   <dialog id="dlg-export" class="dlg">
     <form method="dialog">
@@ -308,6 +345,7 @@
         <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd></td><td>Chọn tất cả ảnh đã tag</td></tr>
         <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>S</kbd></td><td>Lưu metadata IPTC</td></tr>
         <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>T</kbd></td><td>Áp dụng mẫu IPTC cho ảnh đã chọn</td></tr>
+        <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>J</kbd></td><td>Phân tích tự động: ảnh trùng, mờ, sai sáng, nhắm mắt</td></tr>
         <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>G</kbd></td><td>Nhập ảnh từ thẻ nhớ</td></tr>
         <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>Shift</kbd>+<kbd>Y</kbd> / <kbd>M</kbd> / <kbd>R</kbd></td><td>Copy / Di chuyển / Đổi tên</td></tr>
         <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd></td><td>Xuất JPEG thu nhỏ (gửi tòa soạn, mạng xã hội)</td></tr>

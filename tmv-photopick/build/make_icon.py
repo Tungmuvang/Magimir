@@ -1,4 +1,4 @@
-"""Vẽ icon TMV PhotoCull: mũ bucket vàng đội trên máy ảnh.
+"""Vẽ icon TMV PhotoPick: mũ bucket vàng đội trên máy ảnh.
 
 Chạy: python3 build/make_icon.py  (cần Pillow)
 Tạo build/icon.png (1024px) và src/renderer/icon.png, src/renderer/drag.png.

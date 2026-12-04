@@ -15,7 +15,7 @@ const TINY_JPEG = Buffer.from(
 );
 
 test('ghi & đọc rating, label, tag, IPTC tiếng Việt; RAW dùng sidecar', async (t) => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tmv-photocull-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tmv-photopick-'));
   const jpg = path.join(dir, 'a.jpg');
   fs.writeFileSync(jpg, TINY_JPEG);
   const raw = path.join(dir, 'b.nef');

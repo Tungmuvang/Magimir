@@ -57,8 +57,9 @@ kbd { border: 1px solid var(--line); margin-right: 3px; }
 #toolbar .filters > select { flex: 0 1 130px; min-width: 64px; }
 #toolbar .seg { flex: none; }
 #toolbar .group.right select { width: 120px; }
-@media (max-width: 1360px) { #f-type, #thumb-size { display: none; } }
-@media (max-width: 1150px) { #btn-open .t, #btn-ingest .t { display: none; } #f-label { display: none; } }
+@media (max-width: 1440px) { #f-type, #thumb-size { display: none; } }
+@media (max-width: 1320px) { #f-label, #btn-ai .t { display: none; } }
+@media (max-width: 1150px) { #btn-open .t, #btn-ingest .t { display: none; } }
 .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
 .seg button { background: transparent; border: none; padding: 5px 9px; white-space: nowrap; cursor: pointer; border-right: 1px solid var(--line); }
 .seg button:last-child { border-right: none; }
@@ -215,3 +216,20 @@ progress { width: 100%; height: 10px; accent-color: var(--accent); }
 ::-webkit-scrollbar-track { background: transparent; }
 
 #dlg-export input[type=range] { width: 100%; }
+
+.btn.ai { background: linear-gradient(135deg, #5b3fd6, #3d8bfd); border-color: #5b6ff0; color: #fff; font-weight: 600; }
+.btn.ai:hover { filter: brightness(1.1); }
+.chips { display: inline-flex; gap: 3px; margin-left: auto; overflow: hidden; }
+.chip { font-size: 9.5px; line-height: 14px; padding: 0 4px; border-radius: 3px; font-weight: 700; white-space: nowrap; }
+.chip.bad { background: #6b2226; color: #ffb3b3; }
+.chip.dup { background: #4a3b10; color: #ffd98a; }
+.chip.best { background: #1f5130; color: #9ff0b4; }
+.chip.eyes { background: #4c2466; color: #e2b8ff; }
+.cell.flag-bad .imgbox img { opacity: .55; }
+.cell.flag-bad.sel .imgbox img { opacity: .8; }
+#ai-summary { margin: 10px 0; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+#ai-summary .row { display: flex; align-items: center; gap: 8px; padding: 4px 0; border-bottom: 1px solid var(--line); }
+#ai-summary .row:last-child { border-bottom: none; }
+#ai-summary .row .n { font-weight: 700; min-width: 34px; text-align: right; }
+#ai-summary .row .l { flex: 1; }
+#ai-summary .actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }

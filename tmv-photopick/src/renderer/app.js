@@ -23,7 +23,7 @@
     selected: new Set(),
     focus: -1,
     anchor: -1,
-    filter: { tag: 'all', rating: 0, label: '', type: '', q: '' },
+    filter: { tag: 'all', rating: 0, label: '', type: '', q: '', ai: '' },
     sort: 'date',
     cellW: 180,
     cellH: 224,
@@ -191,9 +191,10 @@
     renderSidebar();
     applyView({ keepFocus: sameDir });
     $('#empty').hidden = items.length > 0;
-    document.title = `TMV PhotoCull — ${listing.dir}`;
+    document.title = `TMV PhotoPick — ${listing.dir}`;
     if (!sameDir && S.view.length) setFocus(0, { select: true });
     loadMeta();
+    loadAnalysisCache();
   }
 
   async function loadMeta() {
@@ -239,6 +240,17 @@
     if (f.label === 'none' && m.label) return false;
     if (f.label && f.label !== 'none' && m.label !== f.label) return false;
     if (f.type && typeOf(it) !== f.type) return false;
+    if (f.ai) {
+      const fl = it.flags;
+      if (!fl) return false;
+      if (f.ai === 'bad' && !fl.bad) return false;
+      if (f.ai === 'good' && fl.bad) return false;
+      if (f.ai === 'dup' && !fl.group) return false;
+      if (f.ai === 'best' && !fl.best) return false;
+      if (f.ai === 'blur' && !fl.blur) return false;
+      if (f.ai === 'exposure' && !(fl.dark || fl.bright)) return false;
+      if (f.ai === 'eyes' && !fl.eyes) return false;
+    }
     if (f.q) {
       const q = f.q.toLowerCase();
       const iptc = m.iptc || {};
@@ -364,7 +376,7 @@
     el.dataset.path = it.path;
     el.innerHTML = `<div class="imgbox"><img class="loading" alt=""><div class="tagbox" title="Tag (T)">✓</div></div>
       <div class="meta"><div class="row1"><span class="fname"></span><span class="badge"></span></div>
-      <div class="row2"><span class="stars"></span></div></div><div class="labelbar"></div>`;
+      <div class="row2"><span class="stars"></span><span class="chips"></span></div></div><div class="labelbar"></div>`;
     const img = $('img', el);
     img.onload = () => img.classList.remove('loading');
     img.onerror = () => {
@@ -387,6 +399,8 @@
     $('.stars', el).innerHTML = starsHtml(m.rating || 0);
     $('.tagbox', el).classList.toggle('on', !!m.tagged);
     $('.labelbar', el).className = 'labelbar' + (m.label ? ' lab-' + m.label : '');
+    $('.chips', el).innerHTML = chipsHtml(it.flags);
+    el.classList.toggle('flag-bad', !!(it.flags && it.flags.bad));
     const img = $('img', el);
     const box = $('.imgbox', el);
     const errEl = $('.err', box);
@@ -606,6 +620,7 @@
       add('Kích thước', m.width && m.height ? `${m.width} × ${m.height}` : '');
       add('Dung lượng', fmtSize(it.size));
       add('Serial', m.serial);
+      if (it.ai) add('Phân tích', describeAi(it));
       add('Đường dẫn', it.path);
       if (m.error) add('Lỗi', m.error);
     }
@@ -1115,6 +1130,339 @@
     if (mode === 'rename') await openFolder(S.dir, { keepSelection: false });
   }
 
+
+  // ------------------------- Phân tích tự động -------------------------
+  const SENS = {
+    low: { blur: 50, rel: 0.15, dark: 30, lo: 0.6, hi: 0.35, eye: 0.62, ham: 4, dupSec: 30 },
+    mid: { blur: 110, rel: 0.25, dark: 45, lo: 0.45, hi: 0.2, eye: 0.5, ham: 7, dupSec: 60 },
+    high: { blur: 220, rel: 0.35, dark: 60, lo: 0.3, hi: 0.12, eye: 0.42, ham: 10, dupSec: 180 },
+  };
+  const AI = { running: false, cancel: false, workers: [], checks: { dup: true, blur: true, exp: true, eyes: true } };
+
+  function popcount32(n) {
+    n -= (n >>> 1) & 0x55555555;
+    n = (n & 0x33333333) + ((n >>> 2) & 0x33333333);
+    return (((n + (n >>> 4)) & 0x0f0f0f0f) * 0x01010101) >>> 24;
+  }
+  function hamming(a, b) {
+    if (!a || !b) return 64;
+    return popcount32(parseInt(a.slice(0, 8), 16) ^ parseInt(b.slice(0, 8), 16)) + popcount32(parseInt(a.slice(8), 16) ^ parseInt(b.slice(8), 16));
+  }
+  function closedFaces(a, th) {
+    return (a.faces || []).filter((f) => f.size >= 0.04 && Math.min(f.l, f.r) >= th.eye).length;
+  }
+
+  /** Gắn cờ cho từng ảnh dựa trên kết quả phân tích + độ nhạy + các mục người dùng bật. */
+  function classifyAll() {
+    const th = SENS[S.settings.aiSens || 'mid'] || SENS.mid;
+    const ck = S.settings.aiChecks || AI.checks;
+    const withAi = S.items.filter((i) => i.ai);
+    const sharps = withAi.map((i) => i.ai.sharp).sort((a, b) => a - b);
+    const median = sharps.length ? sharps[Math.floor(sharps.length / 2)] : 0;
+    for (const it of S.items) {
+      const a = it.ai;
+      if (!a) {
+        it.flags = null;
+        continue;
+      }
+      const f = {};
+      const dark = a.mean < th.dark || a.lo > th.lo;
+      if (ck.exp) {
+        f.dark = dark;
+        f.bright = a.hi > th.hi || a.mean > 225;
+      }
+      // ảnh tối tự nhiên có ít chi tiết -> chỉ so ngưỡng tuyệt đối, không so với các ảnh khác
+      if (ck.blur) f.blur = a.sharp < th.blur || (!dark && withAi.length >= 6 && a.sharp < median * th.rel && a.sharp < th.blur * 3);
+      if (ck.eyes && a.faces) {
+        f.eyesN = closedFaces(a, th);
+        f.eyes = f.eyesN > 0;
+      }
+      it.flags = f;
+    }
+    // ---- Nhóm ảnh trùng / gần giống (theo thời gian chụp + dHash) ----
+    if (ck.dup) {
+      const order = withAi.slice().sort((x, y) => ((x.meta && x.meta.dateMs) || x.mtimeMs) - ((y.meta && y.meta.dateMs) || y.mtimeMs));
+      const parent = new Map(order.map((i) => [i.path, i.path]));
+      const find = (p) => {
+        while (parent.get(p) !== p) {
+          parent.set(p, parent.get(parent.get(p)));
+          p = parent.get(p);
+        }
+        return p;
+      };
+      const union = (a, b) => parent.set(find(a), find(b));
+      const t = (i) => (i.meta && i.meta.dateMs) || null;
+      for (let i = 0; i < order.length; i++) {
+        for (let j = i + 1; j < Math.min(order.length, i + 15); j++) {
+          const ti = t(order[i]);
+          const tj = t(order[j]);
+          if (ti && tj && tj - ti > th.dupSec * 1000) break;
+          if (hamming(order[i].ai.hash, order[j].ai.hash) <= th.ham) union(order[i].path, order[j].path);
+        }
+      }
+      // ảnh giống hệt nhau (copy) dù chụp ở thời điểm khác
+      const exact = new Map();
+      for (const it of order) {
+        const k = it.ai.hash + '|' + it.ai.w + 'x' + it.ai.h;
+        if (exact.has(k) && hamming(it.ai.hash, exact.get(k).ai.hash) === 0) union(it.path, exact.get(k).path);
+        else exact.set(k, it);
+      }
+      const groups = new Map();
+      for (const it of order) {
+        const r = find(it.path);
+        if (!groups.has(r)) groups.set(r, []);
+        groups.get(r).push(it);
+      }
+      let gid = 0;
+      for (const g of groups.values()) {
+        if (g.length < 2) continue;
+        gid++;
+        const score = (it) => {
+          const f = it.flags;
+          const a = it.ai;
+          // nét hơn thì tốt hơn, nhưng trừ điểm theo mức cháy sáng / tối đen / lệch sáng
+          let sc = Math.log(1 + a.sharp) - 6 * a.hi - 3 * a.lo - Math.abs(a.mean - 120) / 80;
+          if (a.faces) sc -= 3 * closedFaces(a, th);
+          if (f.blur) sc -= 1;
+          if (it.meta && it.meta.rating) sc += it.meta.rating; // ưu tiên ảnh bạn đã chấm sao
+          if (it.meta && it.meta.tagged) sc += 5;
+          return sc;
+        };
+        const best = g.reduce((b, x) => (score(x) > score(b) ? x : b), g[0]);
+        for (const it of g) {
+          it.flags.group = gid;
+          it.flags.groupSize = g.length;
+          it.flags.best = it === best;
+          it.flags.dup = it !== best;
+        }
+      }
+    }
+    for (const it of S.items) {
+      const f = it.flags;
+      if (f) f.bad = !!(f.blur || f.dark || f.bright || f.eyes || f.dup);
+    }
+  }
+
+  function chipsHtml(f) {
+    if (!f) return '';
+    const c = [];
+    if (f.best) c.push(`<span class="chip best" title="Tấm đẹp nhất trong nhóm ${f.groupSize} ảnh giống nhau">★ ĐẸP NHẤT</span>`);
+    if (f.dup) c.push(`<span class="chip dup" title="Giống ${f.groupSize - 1} ảnh khác">TRÙNG</span>`);
+    if (f.blur) c.push('<span class="chip bad">MỜ</span>');
+    if (f.dark) c.push('<span class="chip bad">TỐI</span>');
+    if (f.bright) c.push('<span class="chip bad">CHÁY</span>');
+    if (f.eyes) c.push('<span class="chip eyes">NHẮM MẮT</span>');
+    return c.join('');
+  }
+
+  function describeAi(it) {
+    const a = it.ai;
+    const f = it.flags || {};
+    const parts = [];
+    parts.push(`Độ nét ${a.sharp}${f.blur ? ' (mờ)' : ''}`);
+    parts.push(`sáng ${Math.round((a.mean / 255) * 100)}%${f.dark ? ' (tối)' : f.bright ? ' (cháy sáng)' : ''}`);
+    if (a.faces) parts.push(`${a.faces.length} khuôn mặt${f.eyesN ? `, ${f.eyesN} nhắm mắt` : ''}`);
+    if (f.group) parts.push(`nhóm ${f.groupSize} ảnh giống nhau${f.best ? ' (đẹp nhất)' : ''}`);
+    return parts.join(' · ');
+  }
+
+  async function loadAnalysisCache() {
+    const token = S.loadToken;
+    const keys = S.items.map((i) => i.thumbKey);
+    if (!keys.length) return;
+    const map = await rc.analysisGet(keys).catch(() => ({}));
+    if (token !== S.loadToken) return;
+    let n = 0;
+    for (const it of S.items) {
+      if (map[it.thumbKey]) {
+        it.ai = map[it.thumbKey];
+        n++;
+      }
+    }
+    if (n) {
+      // chờ metadata (ngày chụp) để nhóm ảnh trùng chính xác
+      const wait = () => (S.metaLoading ? setTimeout(wait, 300) : refreshAi());
+      wait();
+    }
+  }
+
+  function refreshAi() {
+    classifyAll();
+    for (const it of S.items) updateCell(it);
+    applyView({ keepFocus: true });
+    renderAiSummary();
+  }
+
+  function aiWorkers(n) {
+    while (AI.workers.length < n) AI.workers.push(new Worker('analyzeworker.js'));
+    return AI.workers.slice(0, n);
+  }
+  function analyzeWith(w, it, wantFaces) {
+    return new Promise((resolve) => {
+      const id = Math.random();
+      const fn = (e) => {
+        if (e.data.id !== id) return;
+        w.removeEventListener('message', fn);
+        resolve(e.data);
+      };
+      w.addEventListener('message', fn);
+      w.postMessage({ id, url: previewUrl(it.path), wantFaces });
+    });
+  }
+
+  function openAiDialog() {
+    if (!S.items.length) return toast('Mở một thư mục ảnh trước');
+    const d = $('#dlg-ai');
+    const ck = S.settings.aiChecks || AI.checks;
+    $('#ai-dup').checked = ck.dup !== false;
+    $('#ai-blur').checked = ck.blur !== false;
+    $('#ai-exp').checked = ck.exp !== false;
+    $('#ai-eyes').checked = ck.eyes !== false;
+    $('#ai-sens').value = S.settings.aiSens || 'mid';
+    const done = S.items.filter((i) => i.ai).length;
+    $('#ai-desc').textContent = `${S.items.length} ảnh trong thư mục${done ? `, đã phân tích ${done}` : ''}.`;
+    $('#ai-start').textContent = done === S.items.length ? 'Áp dụng lại' : done ? 'Phân tích tiếp' : 'Bắt đầu phân tích';
+    renderAiSummary();
+    if (!d.open) d.showModal();
+  }
+
+  async function saveAiOptions() {
+    const aiChecks = { dup: $('#ai-dup').checked, blur: $('#ai-blur').checked, exp: $('#ai-exp').checked, eyes: $('#ai-eyes').checked };
+    S.settings = await rc.setSettings({ aiChecks, aiSens: $('#ai-sens').value });
+  }
+  ['#ai-dup', '#ai-blur', '#ai-exp', '#ai-eyes', '#ai-sens'].forEach((sel) => {
+    $(sel).addEventListener('change', async () => {
+      await saveAiOptions();
+      if (S.items.some((i) => i.ai)) refreshAi();
+    });
+  });
+  $('#ai-close').onclick = () => {
+    if (AI.running) AI.cancel = true;
+    $('#dlg-ai').close();
+  };
+
+  $('#ai-start').onclick = async () => {
+    if (AI.running) return;
+    await saveAiOptions();
+    const wantFaces = $('#ai-eyes').checked;
+    // ảnh đang hiển thị được phân tích trước
+    const todo = S.view.concat(S.items.filter((i) => !S.viewIndex.has(i.path)))
+      .filter((i) => !i.ai || (wantFaces && !i.ai.faces && !i.ai.faceError));
+    if (!todo.length) {
+      refreshAi();
+      return;
+    }
+    AI.running = true;
+    AI.cancel = false;
+    const token = S.loadToken;
+    $('#ai-start').disabled = true;
+    $('#ai-close').textContent = 'Chạy nền';
+    $('#ai-progress').hidden = false;
+    const bar = $('#ai-bar');
+    bar.max = todo.length;
+    bar.value = 0;
+    const started = performance.now();
+    let next = 0;
+    let done = 0;
+    let faceErr = null;
+    let pending = {};
+    const flush = () => {
+      if (Object.keys(pending).length) rc.analysisPut(pending);
+      pending = {};
+    };
+    const n = Math.max(1, Math.min(wantFaces ? 3 : 4, (navigator.hardwareConcurrency || 4) - 1));
+    async function loop(w) {
+      while (!AI.cancel && next < todo.length && token === S.loadToken) {
+        const it = todo[next++];
+        const r = await analyzeWith(w, it, wantFaces);
+        if (token !== S.loadToken) return;
+        if (r.ok) {
+          it.ai = r.result;
+          if (r.result.faceError) faceErr = r.result.faceError;
+          pending[it.thumbKey] = r.result;
+          if (Object.keys(pending).length >= 25) flush();
+        }
+        done++;
+        bar.value = done;
+        const eta = ((performance.now() - started) / done) * (todo.length - done);
+        const msg = `Đang phân tích ${done}/${todo.length} ảnh · còn khoảng ${Math.ceil(eta / 1000)} giây`;
+        $('#ai-text').textContent = msg;
+        $('#st-progress').textContent = '✨ ' + msg;
+      }
+    }
+    await Promise.all(aiWorkers(n).map(loop));
+    flush();
+    AI.running = false;
+    $('#ai-start').disabled = false;
+    $('#ai-close').textContent = 'Đóng';
+    $('#st-progress').textContent = '';
+    if (token !== S.loadToken) return;
+    $('#ai-text').textContent = `${AI.cancel ? 'Đã dừng' : 'Xong'}: ${done} ảnh trong ${((performance.now() - started) / 1000).toFixed(1)} giây.`;
+    if (faceErr) toast('Không chạy được AI nhận diện khuôn mặt: ' + faceErr, { error: true, ms: 7000 });
+    refreshAi();
+    if (!$('#dlg-ai').open) toast('✨ Phân tích xong. Chọn bộ lọc "⚠ Ảnh nên bỏ" để xem.', { ms: 5000 });
+    openAiDialog();
+  };
+
+  function renderAiSummary() {
+    const box = $('#ai-summary');
+    const its = S.items.filter((i) => i.flags);
+    if (!its.length) {
+      box.hidden = true;
+      return;
+    }
+    const cnt = (fn) => its.filter(fn).length;
+    const groups = new Set(its.filter((i) => i.flags.group).map((i) => i.flags.group)).size;
+    const rows = [
+      ['bad', cnt((i) => i.flags.bad), '⚠ Ảnh nên bỏ (tổng)'],
+      ['dup', cnt((i) => i.flags.dup), `Ảnh trùng / giống nhau (${groups} nhóm, đã giữ lại tấm đẹp nhất)`],
+      ['blur', cnt((i) => i.flags.blur), 'Ảnh mờ / rung'],
+      ['exposure', cnt((i) => i.flags.dark || i.flags.bright), 'Quá tối / cháy sáng'],
+      ['eyes', cnt((i) => i.flags.eyes), 'Nhắm mắt'],
+      ['good', cnt((i) => !i.flags.bad), '✓ Ảnh đạt'],
+    ];
+    box.innerHTML = rows.map(([k, n, l]) => `<div class="row"><span class="n">${n}</span><span class="l">${l}</span><button type="button" class="mini" data-ai-filter="${k}">Xem</button></div>`).join('')
+      + `<div class="actions">
+        <button type="button" class="btn" data-ai-act="select-bad">Chọn ảnh nên bỏ</button>
+        <button type="button" class="btn" data-ai-act="red-bad">Gắn nhãn Đỏ cho ảnh nên bỏ</button>
+        <button type="button" class="btn" data-ai-act="tag-good">Tag ảnh đạt</button>
+      </div>`;
+    box.hidden = false;
+  }
+  $('#ai-summary').addEventListener('click', async (e) => {
+    const fb = e.target.closest('[data-ai-filter]');
+    if (fb) {
+      S.filter.ai = fb.dataset.aiFilter;
+      $('#f-ai').value = S.filter.ai;
+      applyView({ keepFocus: false });
+      if (S.view.length) setFocus(0);
+      $('#dlg-ai').close();
+      return;
+    }
+    const act = e.target.closest('[data-ai-act]');
+    if (!act) return;
+    const bad = S.items.filter((i) => i.flags && i.flags.bad);
+    const good = S.items.filter((i) => i.flags && !i.flags.bad);
+    if (act.dataset.aiAct === 'select-bad') {
+      S.filter.ai = 'bad';
+      $('#f-ai').value = 'bad';
+      applyView({ keepFocus: false });
+      S.selected = new Set(bad.map((i) => i.path));
+      refreshSelectionClasses();
+      renderInfo();
+      updateCount();
+      $('#dlg-ai').close();
+      toast(`Đã chọn ${bad.length} ảnh nên bỏ: nhấn Delete để chuyển vào Thùng rác, hoặc Ctrl/Cmd+Shift+M để chuyển sang thư mục khác`, { ms: 7000 });
+    } else if (act.dataset.aiAct === 'red-bad') {
+      await writeMeta(bad, { label: 'Red' });
+      toast(`Đã gắn nhãn Đỏ cho ${bad.length} ảnh`);
+    } else if (act.dataset.aiAct === 'tag-good') {
+      await writeMeta(good, { tagged: true });
+      toast(`Đã tag ${good.length} ảnh đạt`);
+    }
+  });
+  $('#btn-ai').onclick = openAiDialog;
+
   // ------------------------- Xuất JPEG -------------------------
   const EX = { running: false, cancel: false, workers: [] };
   function exportWorker() {
@@ -1469,6 +1817,13 @@
     S.filter.label = e.target.value;
     applyView();
   };
+  $('#f-ai').onchange = (e) => {
+    S.filter.ai = e.target.value;
+    if (S.filter.ai && !S.items.some((i) => i.flags)) {
+      toast('Chưa phân tích thư mục này: bấm ✨ Phân tích trước');
+    }
+    applyView();
+  };
   $('#f-type').onchange = (e) => {
     S.filter.type = e.target.value;
     applyView();
@@ -1594,6 +1949,7 @@
       case 'loupe': openLoupe(); break;
       case 'compare': openCompare(); break;
       case 'toggleInfo': toggleInfo(); break;
+      case 'analyze': openAiDialog(); break;
       case 'export': exportDialog(); break;
       case 'tag': toggleTag(); break;
       case 'trash': trashSelected(); break;
