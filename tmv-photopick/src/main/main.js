@@ -8,7 +8,7 @@ const { pathToFileURL } = require('url');
 const { MetadataService } = require('./metadata');
 const { PreviewService } = require('./previews');
 const { Settings } = require('./settings');
-const { listFolder, transfer, companionsOf, uniqueTarget } = require('./fileops');
+const { listFolder, transfer, companionsOf, uniqueTarget, pairRawJpeg } = require('./fileops');
 const { IngestJob, listVolumes, scanSources } = require('./ingest');
 const { parseCodeFile, applyCodes, expand, sanitize } = require('./template');
 const { isImage, isRaw, extOf } = require('./formats');
@@ -307,6 +307,7 @@ function registerIpc() {
       const key = previews.thumbKey(f.path, f.mtimeMs);
       return { ...f, ext: extOf(f.path), raw: isRaw(f.path), thumbKey: key, hasThumb: previews.hasThumb(key) };
     });
+    if (settings.get().pairRawJpeg !== false) res.files = pairRawJpeg(res.files, isRaw);
     return res;
   });
 

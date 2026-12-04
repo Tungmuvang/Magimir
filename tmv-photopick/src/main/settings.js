@@ -9,6 +9,7 @@ const DEFAULTS = {
   theme: 'dark', // dark | black | gold | navy | gray | light
   accent: '', // màu nhấn riêng (#rrggbb), rỗng = theo giao diện
   autoNext: false, // tự chuyển ảnh sau khi chấm sao/tag (mặc định: đứng yên)
+  pairRawJpeg: true, // gộp RAW + JPEG cùng tên thành 1 ảnh (chấm sao/tag/màu áp dụng cho cả 2)
   autoUpdateCheck: true, // tự kiểm tra bản mới
   skipVersion: '', // bản mà người dùng bấm Không hiện lại
   updatePromptShown: '', // bản đã hiện thông báo giữa màn hình (lần sau hiện thanh nhỏ phía dưới)
