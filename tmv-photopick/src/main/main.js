@@ -558,7 +558,7 @@ function registerIpc() {
   ipcMain.handle('update:cancel', () => cancelUpdate());
   ipcMain.handle('update:open', (_e, url) => {
     // chỉ mở link tải từ GitHub và trang của Tùng Mũ Vàng
-    if (/^https:\/\/(github\.com|objects\.githubusercontent\.com|(www\.|photopic\.)?tungmuvang\.in|www\.facebook\.com\/Tungmuvang2)(\/|$)/.test(String(url))) return shell.openExternal(url);
+    if (/^https:\/\/(github\.com|objects\.githubusercontent\.com|(www\.|photopic\.|photopick\.)?tungmuvang\.in|www\.facebook\.com\/Tungmuvang2)(\/|$)/.test(String(url))) return shell.openExternal(url);
   });
 }
 
