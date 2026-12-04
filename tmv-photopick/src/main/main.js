@@ -525,6 +525,7 @@ function registerIpc() {
       });
       if (!license) return { ok: false, cancelled: true };
       license.savedAt = new Date().toISOString();
+      license.avatar = await AUTH.fetchAvatar(license.picture, (url) => net.fetch(url));
       AUTH.writeLicense(app.getPath('userData'), license);
       if (win && !win.isDestroyed()) {
         if (win.isMinimized()) win.restore();

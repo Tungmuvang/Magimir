@@ -2341,8 +2341,8 @@
 
   // ------------------------- Sản phẩm khác của Tùng Mũ Vàng -------------------------
   const PROMOS = [
-    { id: 'magimir', icon: '✨', bg: 'linear-gradient(135deg,#7b5cff,#c86bfa)', title: 'MagiMir AI', text: 'Bộ công cụ AI chỉnh ảnh cho thợ ảnh của Tùng Mũ Vàng. Windows & Mac.', cta: 'Tìm hiểu MagiMir →', url: 'https://magimir.tungmuvang.in/' },
-    { id: 'tmv3d', icon: '📷', bg: 'linear-gradient(135deg,#f5b324,#f37a24)', title: 'Phụ kiện máy ảnh in 3D', text: 'Phụ kiện máy ảnh in 3D TMV, thiết kế riêng cho thợ ảnh.', cta: 'Xem cửa hàng →', url: 'https://tmv3d.tungmuvang.in/' },
+    { id: 'magimir', icon: '✨', bg: 'linear-gradient(135deg,#7b5cff,#c86bfa)', title: 'MagiMir', text: 'Phần mềm chỉnh ảnh không giới hạn.', cta: 'Tìm hiểu MagiMir →', url: 'https://magimir.tungmuvang.in/' },
+    { id: 'tmv3d', icon: '📷', bg: 'linear-gradient(135deg,#f5b324,#f37a24)', title: 'TMV IN3D', text: 'Phụ kiện máy ảnh cho thợ ảnh.', cta: 'Xem cửa hàng →', url: 'https://tmv3d.tungmuvang.in/' },
   ];
   const promoHtml = (p) =>
     `<div class="promo" data-link="${p.url}" title="${esc(p.url)}"><span class="ad">QC</span><span class="pi" style="background:${p.bg}">${p.icon}</span><div><b>${esc(p.title)}</b><p>${esc(p.text)}</p><span class="cta">${esc(p.cta)}</span></div></div>`;
@@ -2355,6 +2355,17 @@
   setInterval(rotatePromo, 20000);
 
   // ------------------------- Tài khoản -------------------------
+  // Ảnh đại diện: ảnh Google nếu có, không thì icon tự tạo (chữ viết tắt + màu riêng theo email)
+  function avatarHtml(lic) {
+    if (lic && typeof lic.avatar === 'string' && lic.avatar.startsWith('data:image/')) return `<img src="${lic.avatar}" alt="">`;
+    const name = ((lic && (lic.name || lic.email.split('@')[0])) || '?').trim();
+    const words = name.split(/\s+/).filter(Boolean);
+    const ini = (words.length > 1 ? words[0][0] + words[words.length - 1][0] : name.slice(0, 2)).toUpperCase();
+    let hsh = 0;
+    for (const c of (lic && lic.email) || name) hsh = (hsh * 31 + c.charCodeAt(0)) >>> 0;
+    const hue = hsh % 360;
+    return `<span class="av-gen" style="background:linear-gradient(135deg,hsl(${hue} 70% 55%),hsl(${(hue + 40) % 360} 75% 42%))">${esc(ini)}</span>`;
+  }
   function updateAccountButton() {
     const b = $('#btn-account');
     const lic = AUTH.license;
@@ -2363,7 +2374,7 @@
     b.hidden = !AUTH.required && !lic;
     if (lic) {
       const name = lic.name || lic.email.split('@')[0];
-      $('#acc-av').textContent = (name.trim()[0] || '?').toUpperCase();
+      $('#acc-av').innerHTML = avatarHtml(lic);
       $('#acc-label').textContent = name;
       b.title = `${name} · ${lic.email} · Bản quyền vĩnh viễn`;
     } else {
@@ -2386,7 +2397,7 @@
       const name = lic.name || lic.email.split('@')[0];
       const d = new Date(lic.issuedAt || lic.savedAt || Date.now());
       box.innerHTML = `<div class="acc-card">
-        <div class="acc-head"><div class="cert-avatar">${esc((name.trim()[0] || '?').toUpperCase())}</div>
+        <div class="acc-head"><div class="cert-avatar">${avatarHtml(lic)}</div>
           <div><div class="cert-name">${esc(name)}</div><div class="muted">${esc(lic.email)}</div></div></div>
         <dl class="cert-grid">
           <dt>Trạng thái</dt><dd><b>✓ Đã kích hoạt</b></dd>
@@ -2396,7 +2407,7 @@
           <dt>Phí</dt><dd>Miễn phí từ Tùng Mũ Vàng</dd>
           <dt>Giới hạn</dt><dd>Không giới hạn số ảnh</dd>
         </dl>
-        <div class="acc-actions"><button type="button" class="btn" id="acc-cert">Xem chứng nhận</button><button type="button" class="btn" id="acc-copy">Copy mã bản quyền</button><button type="button" class="btn link" id="acc-out">Đăng xuất</button></div>
+        <div class="acc-actions"><button type="button" class="btn" id="acc-cert">Xem chứng nhận</button><button type="button" class="btn" id="acc-copy">Copy mã bản quyền</button>${lic.avatar ? '' : '<button type="button" class="btn" id="acc-pic">Lấy ảnh đại diện Google</button>'}<button type="button" class="btn link" id="acc-out">Đăng xuất</button></div>
       </div>
       <p class="acc-note">Bản quyền đã lưu trên máy này, app mở thẳng và dùng được cả khi không có mạng.</p>`;
       $('#acc-cert').onclick = () => {
@@ -2404,6 +2415,17 @@
         showLicense(lic);
       };
       $('#acc-copy').onclick = () => rc.copyText(lic.id).then(() => toast('Đã copy mã bản quyền'));
+      if ($('#acc-pic'))
+        $('#acc-pic').onclick = async () => {
+          $('#acc-pic').disabled = true;
+          $('#acc-pic').textContent = 'Đang chờ đăng nhập trên trình duyệt…';
+          const r = await rc.login();
+          if (r.ok) {
+            AUTH.license = r.license;
+            toast(r.license.avatar ? 'Đã cập nhật ảnh đại diện' : 'Tài khoản Google này chưa có ảnh đại diện');
+          } else if (!r.cancelled) toast(r.error || 'Không lấy được ảnh đại diện', { error: true });
+          renderAccount();
+        };
       $('#acc-out').onclick = () => $('#lic-logout').onclick();
     } else {
       const g = AUTH.guest;
@@ -2468,7 +2490,7 @@
       return;
     }
     const name = lic.name || lic.email.split('@')[0];
-    $('#lic-avatar').textContent = (name.trim()[0] || '?').toUpperCase();
+    $('#lic-avatar').innerHTML = avatarHtml(lic);
     $('#lic-name').textContent = name;
     $('#lic-email').textContent = lic.email;
     $('#lic-id').textContent = lic.id;

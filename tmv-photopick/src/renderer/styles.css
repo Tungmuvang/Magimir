@@ -445,3 +445,9 @@ body.locked #update-card, body.locked #update-backdrop { visibility: hidden; }
 #splash.run .sp-bar i { width: 100%; }
 .promo b { padding-right: 18px; }
 #acc-label { max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ảnh đại diện */
+.cert-avatar, .acc-av { overflow: hidden; }
+.cert-avatar img, .acc-av img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.av-gen { width: 100%; height: 100%; display: grid; place-items: center; color: #fff; font-weight: 800; letter-spacing: .02em; text-shadow: 0 1px 2px rgba(0,0,0,.25); }
+.acc-av .av-gen { font-size: 10px; }

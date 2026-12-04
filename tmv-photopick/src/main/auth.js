@@ -223,7 +223,25 @@ class GuestQuota {
   }
 }
 
+// Ảnh đại diện Google -> data URL (lưu cùng bản quyền để hiện cả khi offline)
+async function fetchAvatar(url, fetchFn) {
+  if (typeof url !== 'string' || !/^https:\/\/[a-z0-9-]+\.googleusercontent\.com\//.test(url)) return '';
+  try {
+    const sized = url.replace(/=s\d+(-c)?$/, '') + '=s128-c';
+    const res = await fetchFn(sized);
+    if (!res.ok) return '';
+    const type = (res.headers.get('content-type') || '').split(';')[0];
+    if (!/^image\/(jpeg|png|webp|gif)$/.test(type)) return '';
+    const buf = Buffer.from(await res.arrayBuffer());
+    if (!buf.length || buf.length > 300 * 1024) return '';
+    return `data:${type};base64,${buf.toString('base64')}`;
+  } catch {
+    return '';
+  }
+}
+
 module.exports = {
+  fetchAvatar,
   GUEST_STAR_LIMIT,
   GuestQuota,
   makePkce,
