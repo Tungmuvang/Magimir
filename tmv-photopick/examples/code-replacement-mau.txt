@@ -1,0 +1,8 @@
+# File Code Replacement mẫu: mỗi dòng gồm CODE<Tab>giá trị 1<Tab>giá trị 2 ...
+# Trong caption gõ \23\ để thay bằng cột 1, \23#2\ để lấy cột 2
+23	Nguyễn Văn A	Tiền đạo	Hà Nội FC
+10	Trần Văn B	Tiền vệ	Hà Nội FC
+hn	Hà Nội
+hcm	TP. Hồ Chí Minh
+md	Sân vận động Quốc gia Mỹ Đình
+vl	V-League 2026

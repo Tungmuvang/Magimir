@@ -1,0 +1,541 @@
+'use strict';
+const { app, BrowserWindow, ipcMain, dialog, protocol, shell, nativeImage, Menu, net, clipboard } = require('electron');
+const fs = require('fs');
+const path = require('path');
+const { spawn } = require('child_process');
+const { pathToFileURL } = require('url');
+
+const { MetadataService } = require('./metadata');
+const { PreviewService } = require('./previews');
+const { Settings } = require('./settings');
+const { listFolder, transfer, companionsOf, uniqueTarget } = require('./fileops');
+const { IngestJob, listVolumes, scanSources } = require('./ingest');
+const { parseCodeFile, applyCodes, expand, sanitize } = require('./template');
+const { isImage, isRaw, extOf } = require('./formats');
+const { checkForUpdate } = require('./updater');
+
+// Kho GitHub chứa bản phát hành (đổi trong package.json > "tmvUpdateRepo")
+const UPDATE_REPO = (() => {
+  try {
+    return require('../../package.json').tmvUpdateRepo || 'Tungmuvang/Magimir';
+  } catch {
+    return 'Tungmuvang/Magimir';
+  }
+})();
+
+const RENDERER_DIR = path.join(__dirname, '..', 'renderer');
+
+// Cho phép WebGL bằng phần mềm khi máy không có GPU phù hợp (cần cho AI nhận diện khuôn mặt)
+app.commandLine.appendSwitch('enable-unsafe-swiftshader');
+
+protocol.registerSchemesAsPrivileged([
+  { scheme: 'rc', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, corsEnabled: true } },
+]);
+
+let win = null;
+let meta = null;
+let previews = null;
+let settings = null;
+let codes = new Map();
+let watcher = null;
+let ingestJob = null;
+
+function loadCodes() {
+  codes = new Map();
+  const f = settings.get().codeFile;
+  if (!f) return 0;
+  try {
+    codes = parseCodeFile(fs.readFileSync(f, 'utf8'));
+  } catch {
+    codes = new Map();
+  }
+  return codes.size;
+}
+
+const MIME = {
+  '.html': 'text/html', '.js': 'text/javascript', '.cjs': 'text/javascript', '.css': 'text/css', '.png': 'image/png',
+  '.svg': 'image/svg+xml', '.wasm': 'application/wasm', '.task': 'application/octet-stream',
+};
+
+// Cache kết quả phân tích ảnh (độ nét, trùng lặp, nhắm mắt…) theo khoá thumbnail
+const analysisCache = {
+  file: null,
+  data: {},
+  timer: null,
+  load(dir) {
+    this.file = path.join(dir, 'analysis.json');
+    try {
+      this.data = JSON.parse(fs.readFileSync(this.file, 'utf8'));
+    } catch {
+      this.data = {};
+    }
+  },
+  save() {
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => this.flush(), 2000);
+  },
+  flush() {
+    clearTimeout(this.timer);
+    if (!this.file) return;
+    try {
+      fs.writeFileSync(this.file, JSON.stringify(this.data));
+    } catch (err) {
+      console.warn('analysis cache', err.message);
+    }
+  },
+};
+
+function registerProtocol() {
+  protocol.handle('rc', async (req) => {
+    const u = new URL(req.url);
+    try {
+      if (u.host === 'app') {
+        const rel = decodeURIComponent(u.pathname).replace(/^\/+/, '') || 'index.html';
+        const full = path.normalize(path.join(RENDERER_DIR, rel));
+        if (!full.startsWith(RENDERER_DIR)) return new Response('forbidden', { status: 403 });
+        const body = await fs.promises.readFile(full);
+        return new Response(body, { headers: { 'content-type': MIME[path.extname(full)] || 'application/octet-stream' } });
+      }
+      if (u.host === 'thumb') {
+        const key = u.pathname.replace(/^\/+/, '').replace(/\.jpg$/, '');
+        const p = previews.thumbPath(key);
+        const body = await fs.promises.readFile(p);
+        return new Response(body, { headers: { 'content-type': 'image/jpeg', 'cache-control': 'max-age=31536000' } });
+      }
+      if (u.host === 'preview') {
+        const file = u.searchParams.get('p');
+        if (!file || !isImage(file)) return new Response('bad', { status: 400 });
+        const buf = await previews.getPreview(file);
+        if (buf == null) return net.fetch(pathToFileURL(file).toString());
+        return new Response(buf, { headers: { 'content-type': 'image/jpeg', 'cache-control': 'no-store' } });
+      }
+    } catch (err) {
+      return new Response(String(err && err.message), { status: 404 });
+    }
+    return new Response('not found', { status: 404 });
+  });
+}
+
+function send(channel, payload) {
+  if (win && !win.isDestroyed()) win.webContents.send(channel, payload);
+}
+
+function buildMenu() {
+  const cmd = (id) => () => send('menu-command', id);
+  const isMac = process.platform === 'darwin';
+  const template = [
+    ...(isMac
+      ? [{ label: app.name, submenu: [
+        { role: 'about', label: 'Giới thiệu TMV PhotoPick' },
+        { type: 'separator' },
+        { label: 'Cài đặt…', accelerator: 'Cmd+,', click: cmd('settings') },
+        { type: 'separator' },
+        { role: 'hide', label: 'Ẩn TMV PhotoPick' }, { role: 'hideOthers' }, { role: 'unhide' },
+        { type: 'separator' },
+        { role: 'quit', label: 'Thoát TMV PhotoPick' },
+      ] }]
+      : []),
+    { label: 'Tệp', submenu: [
+      { label: 'Mở thư mục…', accelerator: 'CmdOrCtrl+O', click: cmd('open') },
+      { label: 'Nhập ảnh từ thẻ nhớ (Ingest)…', accelerator: 'CmdOrCtrl+G', click: cmd('ingest') },
+      { label: 'Làm mới thư mục', accelerator: 'F5', click: cmd('refresh') },
+      { type: 'separator' },
+      { label: 'Copy ảnh đã chọn tới…', accelerator: 'CmdOrCtrl+Shift+Y', click: cmd('copyTo') },
+      { label: 'Di chuyển ảnh đã chọn tới…', accelerator: 'CmdOrCtrl+Shift+M', click: cmd('moveTo') },
+      { label: 'Đổi tên hàng loạt…', accelerator: 'CmdOrCtrl+Shift+R', click: cmd('rename') },
+      { label: 'Xuất JPEG (thu nhỏ để gửi)…', accelerator: 'CmdOrCtrl+Shift+S', click: cmd('export') },
+      { label: 'Mở bằng ứng dụng chỉnh sửa', accelerator: 'CmdOrCtrl+E', click: cmd('editIn') },
+      { label: isMac ? 'Hiện trong Finder' : 'Hiện trong Explorer', accelerator: 'CmdOrCtrl+Shift+E', click: cmd('reveal') },
+      { type: 'separator' },
+      ...(isMac ? [] : [{ label: 'Cài đặt…', accelerator: 'Ctrl+,', click: cmd('settings') }, { type: 'separator' }, { role: 'quit', label: 'Thoát' }]),
+    ] },
+    { label: 'Sửa', submenu: [
+      { role: 'undo', label: 'Hoàn tác' }, { role: 'redo', label: 'Làm lại' }, { type: 'separator' },
+      { role: 'cut', label: 'Cắt' }, { role: 'copy', label: 'Sao chép' }, { role: 'paste', label: 'Dán' },
+      { type: 'separator' },
+      { label: 'Chọn tất cả', accelerator: 'CmdOrCtrl+A', click: cmd('selectAll') },
+      { label: 'Bỏ chọn', accelerator: 'CmdOrCtrl+D', click: cmd('deselect') },
+      { label: 'Chọn ảnh đã tag', accelerator: 'CmdOrCtrl+Shift+T', click: cmd('selectTagged') },
+    ] },
+    { label: 'Metadata', submenu: [
+      { label: 'Áp dụng mẫu IPTC cho ảnh đã chọn…', accelerator: 'CmdOrCtrl+T', click: cmd('applyTemplate') },
+      { label: 'Tải file Code Replacement…', click: cmd('loadCodes') },
+      { type: 'separator' },
+      { label: '✨ Phân tích ảnh trùng, mờ, nhắm mắt…', accelerator: 'CmdOrCtrl+J', click: cmd('analyze') },
+    ] },
+    { label: 'Xem', submenu: [
+      { label: 'Xem ảnh lớn (Loupe)', click: cmd('loupe') },
+      { label: 'So sánh ảnh đã chọn', click: cmd('compare') },
+      { label: 'Ẩn/hiện bảng thông tin', accelerator: 'CmdOrCtrl+I', click: cmd('toggleInfo') },
+      { type: 'separator' },
+      { role: 'togglefullscreen', label: 'Toàn màn hình' },
+      { role: 'toggleDevTools', label: 'Công cụ nhà phát triển' },
+    ] },
+    { label: 'Trợ giúp', submenu: [{ label: 'Phím tắt', accelerator: 'F1', click: cmd('help') }, { label: 'Kiểm tra cập nhật…', click: cmd('check-update') }] },
+  ];
+  Menu.setApplicationMenu(Menu.buildFromTemplate(template));
+}
+
+function createWindow() {
+  win = new BrowserWindow({
+    width: 1440,
+    height: 900,
+    minWidth: 900,
+    minHeight: 600,
+    backgroundColor: '#1b1c1f',
+    title: 'TMV PhotoPick',
+    autoHideMenuBar: process.platform !== 'darwin',
+    ...(process.platform === 'darwin' ? { titleBarStyle: 'hiddenInset' } : {}),
+    icon: path.join(RENDERER_DIR, 'icon.png'),
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+      spellcheck: false,
+    },
+  });
+  win.loadURL('rc://app/index.html');
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^https?:/.test(url)) shell.openExternal(url);
+    return { action: 'deny' };
+  });
+  win.on('closed', () => {
+    win = null;
+  });
+}
+
+function watchFolder(dir) {
+  if (watcher) {
+    watcher.close();
+    watcher = null;
+  }
+  if (!dir) return;
+  let timer = null;
+  try {
+    watcher = fs.watch(dir, { persistent: false }, (evt, name) => {
+      if (name && !isImage(String(name)) && !String(name).toLowerCase().endsWith('.xmp')) return;
+      clearTimeout(timer);
+      timer = setTimeout(() => send('folder-changed', dir), 700);
+    });
+    watcher.on('error', () => {});
+  } catch {
+    watcher = null;
+  }
+}
+
+async function infoOf(file) {
+  const s = await meta.read(file).catch(() => null);
+  const st = await fs.promises.stat(file).catch(() => null);
+  return {
+    path: file,
+    mtimeMs: st ? st.mtimeMs : Date.now(),
+    date: s && s.dateMs ? new Date(s.dateMs) : null,
+    camera: s && s.camera, make: s && s.make, lens: s && s.lens, iso: s && s.iso, serial: s && s.serial, rating: s && s.rating,
+  };
+}
+
+/** Thay code replacement + biến {…} trong các trường chữ IPTC cho từng ảnh. */
+async function resolveIptc(iptc, file, seq) {
+  if (!iptc) return iptc;
+  const out = {};
+  const delim = settings.get().codeDelim || '\\';
+  const info = /\{[A-Za-z]+(?::\d+)?\}/.test(JSON.stringify(iptc)) ? await infoOf(file) : null;
+  for (const [k, v] of Object.entries(iptc)) {
+    if (typeof v !== 'string') {
+      out[k] = v;
+      continue;
+    }
+    let s = applyCodes(v, codes, delim);
+    if (info) s = expand(s, info, seq);
+    out[k] = s;
+  }
+  return out;
+}
+
+function registerIpc() {
+  ipcMain.handle('settings:get', () => settings.get());
+  ipcMain.handle('settings:set', (e, patch) => {
+    const before = settings.get().codeFile;
+    const s = settings.set(patch);
+    if ('forceSidecar' in (patch || {})) {
+      meta.forceSidecar = !!s.forceSidecar;
+      meta.cache.clear();
+    }
+    if (s.codeFile !== before) loadCodes();
+    return s;
+  });
+
+  ipcMain.handle('dialog:folder', async (e, opts = {}) => {
+    const r = await dialog.showOpenDialog(win, {
+      title: opts.title || 'Chọn thư mục',
+      defaultPath: opts.defaultPath || undefined,
+      properties: ['openDirectory', 'createDirectory', ...(opts.multi ? ['multiSelections'] : [])],
+    });
+    if (r.canceled) return null;
+    return opts.multi ? r.filePaths : r.filePaths[0];
+  });
+  ipcMain.handle('dialog:file', async (e, opts = {}) => {
+    const r = await dialog.showOpenDialog(win, { title: opts.title, properties: ['openFile'], filters: opts.filters });
+    return r.canceled ? null : r.filePaths[0];
+  });
+  ipcMain.handle('dialog:confirm', async (e, { message, detail, buttons }) => {
+    const r = await dialog.showMessageBox(win, { type: 'question', message, detail, buttons: buttons || ['OK', 'Huỷ'], defaultId: 0, cancelId: (buttons || [0, 1]).length - 1 });
+    return r.response;
+  });
+
+  ipcMain.handle('folder:list', async (e, dir) => {
+    const res = await listFolder(dir);
+    settings.addRecent(dir);
+    watchFolder(dir);
+    res.files = res.files.map((f) => {
+      const key = previews.thumbKey(f.path, f.mtimeMs);
+      return { ...f, ext: extOf(f.path), raw: isRaw(f.path), thumbKey: key, hasThumb: previews.hasThumb(key) };
+    });
+    return res;
+  });
+
+  ipcMain.handle('meta:read', async (e, files) => meta.readMany(files));
+  ipcMain.handle('meta:write', async (e, files, changes) => {
+    const out = [];
+    let seq = 1;
+    // giới hạn song song để không làm nghẽn exiftool
+    const CONC = 8;
+    for (let i = 0; i < files.length; i += CONC) {
+      const chunk = files.slice(i, i + CONC);
+      const res = await Promise.all(chunk.map(async (f) => {
+        const c = { ...changes };
+        if (changes.iptc) c.iptc = await resolveIptc(changes.iptc, f, seq++);
+        return meta.write(f, c).catch((err) => ({ path: f, error: String(err.message || err) }));
+      }));
+      out.push(...res);
+      send('meta-progress', { done: Math.min(i + CONC, files.length), total: files.length });
+    }
+    return out;
+  });
+  ipcMain.handle('codes:load', async () => {
+    const f = await dialog.showOpenDialog(win, { title: 'Chọn file Code Replacement (.txt, phân tách bằng Tab)', properties: ['openFile'], filters: [{ name: 'Text', extensions: ['txt', 'tsv', 'csv'] }] });
+    if (f.canceled) return null;
+    settings.set({ codeFile: f.filePaths[0] });
+    return { file: f.filePaths[0], count: loadCodes() };
+  });
+  ipcMain.handle('codes:info', () => ({ file: settings.get().codeFile, count: codes.size }));
+  ipcMain.handle('codes:apply', (e, text) => applyCodes(text, codes, settings.get().codeDelim || '\\'));
+
+  ipcMain.handle('thumb:save', async (e, key, data) => {
+    await previews.saveThumb(key, Buffer.from(data));
+    return true;
+  });
+  ipcMain.handle('thumb:clear', async () => previews.clearThumbs());
+
+  ipcMain.handle('files:transfer', async (e, files, opts) => {
+    const res = await transfer(files, { ...opts, infoOf });
+    for (const r of res) meta.invalidate(r.from);
+    return res;
+  });
+  ipcMain.handle('files:trash', async (e, files) => {
+    const res = [];
+    for (const f of files) {
+      try {
+        for (const c of await companionsOf(f)) await shell.trashItem(c).catch(() => {});
+        await shell.trashItem(f);
+        meta.invalidate(f);
+        res.push({ path: f, ok: true });
+      } catch (err) {
+        res.push({ path: f, error: String(err.message || err) });
+      }
+    }
+    return res;
+  });
+  ipcMain.handle('files:reveal', (e, file) => shell.showItemInFolder(file));
+  ipcMain.handle('files:open-editor', async (e, files) => {
+    const editor = settings.get().editorPath;
+    if (!editor) {
+      for (const f of files.slice(0, 20)) await shell.openPath(f);
+      return { usedDefault: true };
+    }
+    if (process.platform === 'darwin') spawn('open', ['-a', editor, ...files], { detached: true, stdio: 'ignore' }).unref();
+    else spawn(editor, files, { detached: true, stdio: 'ignore' }).unref();
+    return { usedDefault: false };
+  });
+  ipcMain.on('files:drag', (e, files) => {
+    if (!files || !files.length) return;
+    let icon = nativeImage.createFromPath(path.join(RENDERER_DIR, 'drag.png'));
+    if (icon.isEmpty()) icon = nativeImage.createEmpty();
+    e.sender.startDrag({ files, file: files[0], icon });
+  });
+
+  ipcMain.handle('export:save', async (e, src, data, opts) => {
+    await fs.promises.mkdir(opts.destDir, { recursive: true });
+    let base = path.basename(src, path.extname(src));
+    if (opts.template && opts.template.trim()) {
+      base = sanitize(expand(opts.template, await infoOf(src), opts.seq || 1, { forFilename: true })) || base;
+    }
+    const target = await uniqueTarget(opts.destDir, base, '.jpg');
+    await fs.promises.writeFile(target, Buffer.from(data));
+    if (opts.keepMeta) {
+      await meta.copyMetadata(src, target).catch((err) => console.warn('copyMetadata', err.message));
+    }
+    return target;
+  });
+
+  ipcMain.on('context-menu', (e, ctx) => {
+    const cmd = (id) => () => send('menu-command', id);
+    const isMac = process.platform === 'darwin';
+    const n = ctx.count || 0;
+    const stars = [0, 1, 2, 3, 4, 5].map((r) => ({ label: r ? '★'.repeat(r) : 'Xoá sao', click: cmd('rate:' + r) }));
+    const labels = [['Red', 'Đỏ'], ['Yellow', 'Vàng'], ['Green', 'Xanh lá'], ['Blue', 'Xanh dương'], ['Purple', 'Tím']]
+      .map(([v, l]) => ({ label: l, click: cmd('label:' + v) }));
+    labels.push({ type: 'separator' }, { label: 'Bỏ nhãn', click: cmd('label:') });
+    const tpl = [
+      { label: 'Xem ảnh lớn', click: cmd('loupe') },
+      { label: 'So sánh ảnh đã chọn', enabled: n >= 2, click: cmd('compare') },
+      { type: 'separator' },
+      { label: ctx.tagged ? 'Bỏ tag' : 'Tag', click: cmd('tag') },
+      { label: 'Chấm sao', submenu: stars },
+      { label: 'Nhãn màu', submenu: labels },
+      { label: 'Áp dụng mẫu IPTC…', click: cmd('applyTemplate') },
+      { type: 'separator' },
+      { label: 'Xuất JPEG…', click: cmd('export') },
+      { label: 'Copy tới…', click: cmd('copyTo') },
+      { label: 'Di chuyển tới…', click: cmd('moveTo') },
+      { label: 'Đổi tên…', click: cmd('rename') },
+      { type: 'separator' },
+      { label: 'Mở bằng ứng dụng chỉnh sửa', click: cmd('editIn') },
+      { label: isMac ? 'Hiện trong Finder' : 'Hiện trong Explorer', click: cmd('reveal') },
+      { label: 'Copy đường dẫn file', click: cmd('copyPath') },
+      { type: 'separator' },
+      { label: n > 1 ? `Chuyển ${n} ảnh vào Thùng rác` : 'Chuyển vào Thùng rác', click: cmd('trash') },
+    ];
+    Menu.buildFromTemplate(tpl).popup({ window: BrowserWindow.fromWebContents(e.sender) });
+  });
+  ipcMain.handle('clipboard:write', (e, text) => clipboard.writeText(String(text)));
+
+  ipcMain.handle('analysis:get', (e, keys) => {
+    const out = {};
+    for (const k of keys) if (analysisCache.data[k]) out[k] = analysisCache.data[k];
+    return out;
+  });
+  ipcMain.handle('analysis:put', (e, map) => {
+    Object.assign(analysisCache.data, map);
+    analysisCache.save();
+    return true;
+  });
+  ipcMain.handle('analysis:clear', () => {
+    analysisCache.data = {};
+    analysisCache.flush();
+    return true;
+  });
+
+  ipcMain.handle('ingest:volumes', () => listVolumes());
+  ipcMain.handle('ingest:scan', async (e, sources) => {
+    const files = await scanSources(sources);
+    return { count: files.length, bytes: files.reduce((s, f) => s + f.size, 0) };
+  });
+  ipcMain.handle('ingest:start', async (e, opts) => {
+    if (ingestJob) throw new Error('Đang có một phiên nhập ảnh chạy');
+    ingestJob = new IngestJob({ meta, onProgress: (p) => send('ingest-progress', p) });
+    try {
+      const iptc = opts.iptc && Object.keys(opts.iptc).length ? opts.iptc : null;
+      const resolved = iptc ? { ...iptc } : null;
+      if (resolved) for (const k of Object.keys(resolved)) if (typeof resolved[k] === 'string') resolved[k] = applyCodes(resolved[k], codes, settings.get().codeDelim || '\\');
+      return await ingestJob.run({ ...opts, iptc: resolved });
+    } finally {
+      ingestJob = null;
+    }
+  });
+  ipcMain.handle('ingest:cancel', () => {
+    if (ingestJob) ingestJob.cancel();
+    return true;
+  });
+
+  ipcMain.handle('app:info', () => ({ version: app.getVersion(), platform: process.platform, cacheDir: previews.cacheDir }));
+  ipcMain.handle('update:check', () => runUpdateCheck());
+  ipcMain.handle('update:open', (_e, url) => {
+    // chỉ mở link tải từ GitHub
+    if (/^https:\/\/(github\.com|objects\.githubusercontent\.com)\//.test(String(url))) return shell.openExternal(url);
+  });
+}
+
+// ------------------------- Cập nhật -------------------------
+async function runUpdateCheck() {
+  try {
+    const update = await checkForUpdate({
+      repo: UPDATE_REPO,
+      currentVersion: app.getVersion(),
+      platform: process.platform,
+      arch: process.arch,
+      fetchFn: (url, opts) => net.fetch(url, opts),
+    });
+    settings.set({ lastUpdateCheck: Date.now() });
+    return { ok: true, current: app.getVersion(), update };
+  } catch (err) {
+    return { ok: false, current: app.getVersion(), error: String(err && err.message ? err.message : err) };
+  }
+}
+
+function scheduleUpdateCheck() {
+  const s = settings.get();
+  if (s.autoUpdateCheck === false) return;
+  const SIX_HOURS = 6 * 3600 * 1000;
+  const wait = Math.max(8000, (s.lastUpdateCheck || 0) + SIX_HOURS - Date.now());
+  setTimeout(async () => {
+    if (settings.get().autoUpdateCheck !== false) {
+      const r = await runUpdateCheck();
+      if (r.ok && r.update && r.update.version !== settings.get().skipVersion) send('update-available', r.update);
+    }
+    scheduleUpdateCheck(); // app để mở lâu ngày vẫn được báo
+  }, Math.min(wait, SIX_HOURS));
+}
+
+const gotLock = app.requestSingleInstanceLock();
+if (!gotLock) {
+  app.quit();
+} else {
+  app.on('second-instance', () => {
+    if (win) {
+      if (win.isMinimized()) win.restore();
+      win.focus();
+    }
+  });
+
+  app.whenReady().then(() => {
+    const userData = app.getPath('userData');
+    settings = new Settings(userData);
+    analysisCache.load(userData);
+    app.setAboutPanelOptions({
+      applicationName: 'TMV PhotoPick',
+      applicationVersion: app.getVersion(),
+      copyright: '© TMV',
+      credits: 'Xem, lọc và gắn metadata ảnh siêu nhanh. Sử dụng ExifTool của Phil Harvey.',
+      iconPath: path.join(RENDERER_DIR, 'icon.png'),
+    });
+    meta = new MetadataService();
+    meta.forceSidecar = !!settings.get().forceSidecar;
+    previews = new PreviewService({ meta, cacheDir: path.join(userData, 'cache'), nativeImage });
+    loadCodes();
+    registerProtocol();
+    registerIpc();
+    buildMenu();
+    createWindow();
+    setTimeout(() => previews.prune().catch(() => {}), 15000);
+    scheduleUpdateCheck();
+    app.on('activate', () => {
+      if (BrowserWindow.getAllWindows().length === 0) createWindow();
+    });
+  });
+
+  app.on('window-all-closed', () => {
+    app.quit();
+  });
+
+  let ending = false;
+  app.on('before-quit', (e) => {
+    if (ending || !meta) return;
+    e.preventDefault();
+    ending = true;
+    settings.flush();
+    analysisCache.flush();
+    Promise.race([meta.end(), new Promise((r) => setTimeout(r, 2000))]).finally(() => app.quit());
+  });
+}

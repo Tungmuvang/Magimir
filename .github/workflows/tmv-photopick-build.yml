@@ -1,0 +1,66 @@
+name: Build TMV PhotoPick (Windows + macOS)
+
+on:
+  push:
+    paths:
+      - 'tmv-photopick/**'
+      - '.github/workflows/tmv-photopick-build.yml'
+    tags:
+      - 'tmv-photopick-v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            target: --win
+          - os: macos-latest
+            target: --mac
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: tmv-photopick
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: tmv-photopick/package-lock.json
+
+      - name: Cài thư viện
+        run: npm ci
+
+      - name: Chạy test
+        run: npm test
+
+      - name: Đóng gói ứng dụng
+        run: npx electron-builder ${{ matrix.target }} --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+
+      - name: Tải lên file cài đặt
+        uses: actions/upload-artifact@v4
+        with:
+          name: TMV-PhotoPick-${{ runner.os }}
+          path: |
+            tmv-photopick/dist/*.exe
+            tmv-photopick/dist/*.dmg
+            tmv-photopick/dist/*.zip
+          if-no-files-found: error
+
+      - name: Đăng lên GitHub Release (khi gắn tag tmv-photopick-v*)
+        if: startsWith(github.ref, 'refs/tags/tmv-photopick-v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            tmv-photopick/dist/*.exe
+            tmv-photopick/dist/*.dmg
+            tmv-photopick/dist/*.zip

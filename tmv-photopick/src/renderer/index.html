@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' rc:; img-src 'self' rc: blob: data:; connect-src 'self' rc: blob:; worker-src 'self' rc: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'wasm-unsafe-eval'">
+  <title>TMV PhotoPick</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header id="toolbar">
+    <div class="group">
+      <button id="btn-open" class="btn" title="Mở thư mục (Ctrl/Cmd+O)">📂<span class="t"> Mở thư mục</span></button>
+      <button id="btn-ingest" class="btn primary" title="Nhập ảnh từ thẻ nhớ (Ctrl/Cmd+G)">⤓<span class="t"> Nhập ảnh</span></button>
+      <button id="btn-ai" class="btn ai" title="Tự phát hiện ảnh trùng, mờ, sai sáng, nhắm mắt (Ctrl/Cmd+J)">✨<span class="t"> Phân tích</span></button>
+    </div>
+    <div class="group filters">
+      <div class="seg" id="f-tag" role="radiogroup" aria-label="Lọc theo tag">
+        <button data-v="all" class="on">Tất cả</button>
+        <button data-v="tagged">Đã tag</button>
+        <button data-v="untagged">Chưa tag</button>
+      </div>
+      <select id="f-ai" title="Lọc theo kết quả phân tích tự động">
+        <option value="">✨ Mọi ảnh</option>
+        <option value="bad">⚠ Ảnh nên bỏ</option>
+        <option value="good">✓ Ảnh đạt</option>
+        <option value="dup">Ảnh trùng / giống nhau</option>
+        <option value="best">Tấm đẹp nhất mỗi nhóm</option>
+        <option value="blur">Ảnh mờ / rung</option>
+        <option value="exposure">Quá tối / cháy sáng</option>
+        <option value="eyes">Nhắm mắt</option>
+      </select>
+      <select id="f-rating" title="Lọc theo số sao tối thiểu">
+        <option value="0">★ Mọi sao</option>
+        <option value="1">≥ ★</option>
+        <option value="2">≥ ★★</option>
+        <option value="3">≥ ★★★</option>
+        <option value="4">≥ ★★★★</option>
+        <option value="5">★★★★★</option>
+      </select>
+      <select id="f-label" title="Lọc theo nhãn màu">
+        <option value="">● Mọi nhãn</option>
+        <option value="none">Không có nhãn</option>
+        <option value="Red">Đỏ</option>
+        <option value="Yellow">Vàng</option>
+        <option value="Green">Xanh lá</option>
+        <option value="Blue">Xanh dương</option>
+        <option value="Purple">Tím</option>
+      </select>
+      <select id="f-type" title="Lọc theo loại file">
+        <option value="">Mọi loại file</option>
+        <option value="raw">Chỉ RAW</option>
+        <option value="jpeg">Chỉ JPEG</option>
+        <option value="other">Định dạng khác</option>
+      </select>
+      <input id="f-search" type="search" placeholder="Tìm tên, caption, keyword…" spellcheck="false">
+    </div>
+    <div class="group right">
+      <select id="sort" title="Sắp xếp">
+        <option value="date">Ngày chụp ↑</option>
+        <option value="date-desc">Ngày chụp ↓</option>
+        <option value="name">Tên file</option>
+        <option value="rating">Số sao</option>
+        <option value="mtime">Ngày sửa file</option>
+        <option value="size">Dung lượng</option>
+      </select>
+      <input id="thumb-size" type="range" min="110" max="360" step="10" title="Kích thước thumbnail">
+      <button id="btn-info" class="btn icon" title="Ẩn/hiện bảng thông tin (Ctrl/Cmd+I)">ⓘ</button>
+      <button id="btn-settings" class="btn icon" title="Cài đặt">⚙</button>
+      <button id="btn-help" class="btn icon" title="Phím tắt (F1)">?</button>
+    </div>
+  </header>
+
+  <div id="main">
+    <aside id="sidebar">
+      <div class="side-section">
+        <div class="side-title">Thư mục</div>
+        <div id="crumb" class="crumb"></div>
+        <ul id="subdirs" class="dirlist"></ul>
+      </div>
+      <div class="side-section">
+        <div class="side-title">Gần đây</div>
+        <ul id="recent" class="dirlist"></ul>
+      </div>
+      <div class="side-section">
+        <div class="side-title">Ổ đĩa / Thẻ nhớ <button id="btn-refresh-vols" class="mini" title="Làm mới">↻</button></div>
+        <ul id="volumes" class="dirlist"></ul>
+      </div>
+    </aside>
+
+    <section id="gridwrap" tabindex="0">
+      <div id="grid"></div>
+      <div id="empty">
+        <div class="empty-inner">
+          <img class="logo-img" src="icon.png" alt=""><div class="logo">TMV PhotoPick</div>
+          <p>Kéo thả một thư mục ảnh vào đây, hoặc</p>
+          <p><button class="btn" id="btn-open2">📂 Mở thư mục</button> <button class="btn primary" id="btn-ingest2">⤓ Nhập ảnh từ thẻ nhớ</button></p>
+          <p class="muted">Hỗ trợ JPEG, PNG, HEIC, TIFF, DNG và RAW của Canon, Nikon, Sony, Fujifilm, Olympus/OM, Panasonic, Pentax, Leica…</p>
+        </div>
+      </div>
+    </section>
+
+    <aside id="info">
+      <div class="panel-scroll">
+        <div id="info-head">
+          <div id="info-name" class="info-name">—</div>
+          <div class="quick">
+            <span id="q-stars" class="stars big" aria-label="Đánh giá sao"></span>
+            <span id="q-labels" class="labels"></span>
+            <button id="q-tag" class="tagbtn" title="Tag (T)">✓ Tag</button>
+          </div>
+        </div>
+        <dl id="exif" class="exif"></dl>
+
+        <div class="panel-title">
+          Metadata IPTC
+          <span id="sel-count" class="muted small"></span>
+        </div>
+        <div class="tpl-row">
+          <select id="tpl-select"><option value="">— Mẫu (template) —</option></select>
+          <button id="tpl-load" class="mini" title="Điền mẫu vào form">Điền</button>
+          <button id="tpl-save" class="mini" title="Lưu nội dung form thành mẫu">Lưu mẫu</button>
+          <button id="tpl-del" class="mini" title="Xoá mẫu">✕</button>
+        </div>
+        <form id="iptc" autocomplete="off" spellcheck="false">
+          <label>Headline <input name="headline"></label>
+          <label>Caption <textarea name="caption" rows="4"></textarea></label>
+          <label>Keywords <span class="muted small">(phân tách bằng dấu phẩy)</span><textarea name="keywords" rows="2"></textarea></label>
+          <label class="check"><input type="checkbox" id="kw-append"> Thêm vào keyword sẵn có (không thay thế)</label>
+          <label>Tiêu đề (Title) <input name="title"></label>
+          <div class="two">
+            <label>Tác giả (Creator) <input name="creator"></label>
+            <label>Credit <input name="credit"></label>
+          </div>
+          <label>Bản quyền (Copyright) <input name="copyright"></label>
+          <div class="two">
+            <label>Nguồn (Source) <input name="source"></label>
+            <label>Địa điểm <input name="location"></label>
+          </div>
+          <div class="three">
+            <label>Thành phố <input name="city"></label>
+            <label>Tỉnh/Bang <input name="state"></label>
+            <label>Quốc gia <input name="country"></label>
+          </div>
+          <label>Hướng dẫn (Instructions) <input name="instructions"></label>
+          <div class="form-actions">
+            <button type="submit" class="btn primary" id="iptc-save">Lưu metadata (Ctrl/Cmd+S)</button>
+            <button type="button" class="btn" id="iptc-revert">Hoàn lại</button>
+          </div>
+          <p class="hint">Gõ <code>\code\</code> để dùng Code Replacement · biến: <code>{date}</code> <code>{camera}</code> <code>{name}</code> <code>{seq:3}</code>…</p>
+        </form>
+      </div>
+    </aside>
+  </div>
+
+  <footer id="status">
+    <span id="st-count"></span>
+    <span id="st-progress" class="muted"></span>
+    <span class="spacer"></span>
+    <span id="st-msg" class="muted"></span>
+  </footer>
+
+  <!-- Xem ảnh lớn -->
+  <div id="loupe" class="overlay" hidden>
+    <div class="loupe-bar">
+      <span id="lp-name"></span>
+      <span id="lp-stars" class="stars"></span>
+      <span id="lp-label" class="lp-label"></span>
+      <span id="lp-tag" class="lp-tag"></span>
+      <span class="spacer"></span>
+      <span id="lp-exif" class="muted"></span>
+      <span id="lp-pos" class="muted"></span>
+      <button id="lp-close" class="btn icon" title="Đóng (Esc)">✕</button>
+    </div>
+    <div id="lp-stage"><img id="lp-img" alt=""><div id="lp-spin" class="spin" hidden></div></div>
+    <button id="lp-prev" class="lp-nav left" title="Ảnh trước (←)">‹</button>
+    <button id="lp-next" class="lp-nav right" title="Ảnh sau (→)">›</button>
+  </div>
+
+  <!-- So sánh -->
+  <div id="compare" class="overlay" hidden>
+    <div class="loupe-bar"><span>So sánh — ←/→ chọn ảnh, phím số để chấm sao, Esc để đóng</span><span class="spacer"></span><button id="cmp-close" class="btn icon">✕</button></div>
+    <div id="cmp-grid"></div>
+  </div>
+
+  <!-- Nhập ảnh -->
+  <dialog id="dlg-ingest" class="dlg wide">
+    <form method="dialog" id="ingest-form">
+      <h2>Nhập ảnh (Ingest)</h2>
+      <div class="cols">
+        <div>
+          <h3>1. Nguồn</h3>
+          <ul id="ing-sources" class="checklist"></ul>
+          <button type="button" class="btn" id="ing-add-src">+ Thêm thư mục nguồn…</button>
+          <p id="ing-scan" class="muted"></p>
+        </div>
+        <div>
+          <h3>2. Đích</h3>
+          <label>Thư mục chính
+            <div class="pick"><input id="ing-dest" readonly placeholder="Chọn thư mục…"><button type="button" class="btn" data-pick="ing-dest">Chọn…</button></div>
+          </label>
+          <label>Thư mục backup (tuỳ chọn)
+            <div class="pick"><input id="ing-backup" readonly placeholder="Không backup"><button type="button" class="btn" data-pick="ing-backup">Chọn…</button><button type="button" class="btn" id="ing-backup-clear">✕</button></div>
+          </label>
+          <label>Thư mục con theo mẫu <input id="ing-folder" placeholder="{YYYY}/{date}"></label>
+          <label>Đổi tên file theo mẫu <span class="muted small">(để trống = giữ tên gốc)</span>
+            <input id="ing-rename" placeholder="{date}_{seq:4}"></label>
+          <div class="two">
+            <label>Số thứ tự bắt đầu <input id="ing-seq" type="number" min="0" value="1"></label>
+            <label>Áp dụng mẫu IPTC <select id="ing-tpl"><option value="">— Không —</option></select></label>
+          </div>
+          <label class="check"><input type="checkbox" id="ing-skip"> Bỏ qua ảnh đã nhập (cùng tên &amp; dung lượng)</label>
+          <label class="check"><input type="checkbox" id="ing-lower"> Đổi đuôi file thành chữ thường</label>
+          <label class="check"><input type="checkbox" id="ing-open"> Mở thư mục đích sau khi nhập xong</label>
+          <p class="muted small">Ví dụ tên: <b id="ing-example"></b></p>
+        </div>
+      </div>
+      <div id="ing-progress" hidden>
+        <progress id="ing-bar" max="1" value="0"></progress>
+        <div id="ing-text" class="muted"></div>
+      </div>
+      <div class="dlg-actions">
+        <button type="button" class="btn" id="ing-cancel">Đóng</button>
+        <button type="button" class="btn primary" id="ing-start">Bắt đầu nhập</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Copy / Move / Rename -->
+  <dialog id="dlg-transfer" class="dlg">
+    <form method="dialog">
+      <h2 id="tr-title">Copy ảnh</h2>
+      <p id="tr-desc" class="muted"></p>
+      <label id="tr-dest-row">Thư mục đích
+        <div class="pick"><input id="tr-dest" readonly placeholder="Chọn thư mục…"><button type="button" class="btn" id="tr-pick">Chọn…</button></div>
+      </label>
+      <label>Mẫu tên file <span class="muted small">(để trống = giữ tên gốc)</span><input id="tr-template" placeholder="{date}_{name}"></label>
+      <label>Số thứ tự bắt đầu <input id="tr-seq" type="number" value="1" min="0"></label>
+      <p class="muted small">Ví dụ: <b id="tr-example"></b></p>
+      <details class="tokens"><summary>Các biến có thể dùng</summary>
+        <p><code>{name}</code> tên gốc · <code>{seq}</code> <code>{seq:4}</code> số thứ tự · <code>{date}</code> YYYY-MM-DD · <code>{time}</code> hhmmss ·
+          <code>{YYYY}</code> <code>{YY}</code> <code>{MM}</code> <code>{DD}</code> <code>{hh}</code> <code>{mm}</code> <code>{ss}</code> ·
+          <code>{camera}</code> <code>{make}</code> <code>{lens}</code> <code>{iso}</code> <code>{serial}</code> <code>{rating}</code> <code>{folder}</code> <code>{ext}</code></p>
+      </details>
+      <div class="dlg-actions">
+        <button value="cancel" class="btn">Huỷ</button>
+        <button value="ok" class="btn primary" id="tr-ok">Thực hiện</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Phân tích tự động -->
+  <dialog id="dlg-ai" class="dlg">
+    <form method="dialog">
+      <h2>✨ Phân tích ảnh tự động</h2>
+      <p class="muted" id="ai-desc"></p>
+      <label class="check"><input type="checkbox" id="ai-dup" checked> Ảnh trùng &amp; ảnh chụp liên tiếp gần giống nhau (giữ tấm đẹp nhất)</label>
+      <label class="check"><input type="checkbox" id="ai-blur" checked> Ảnh mờ, rung, lệch nét</label>
+      <label class="check"><input type="checkbox" id="ai-exp" checked> Ảnh quá tối / cháy sáng</label>
+      <label class="check"><input type="checkbox" id="ai-eyes" checked> Nhắm mắt (AI nhận diện khuôn mặt, chạy offline)</label>
+      <label>Độ nhạy
+        <select id="ai-sens">
+          <option value="low">Thấp: chỉ báo lỗi rõ ràng</option>
+          <option value="mid">Vừa (khuyên dùng)</option>
+          <option value="high">Cao: khắt khe, báo nhiều hơn</option>
+        </select>
+      </label>
+      <div id="ai-progress" hidden><progress id="ai-bar" max="1" value="0"></progress><div id="ai-text" class="muted small"></div></div>
+      <div id="ai-summary" hidden></div>
+      <p class="muted small">Kết quả chỉ là gợi ý; ảnh không bị xoá hay sửa cho tới khi bạn quyết định. Nhắm mắt chỉ phát hiện được khuôn mặt đủ lớn, nhìn thẳng hoặc hơi nghiêng.</p>
+      <div class="dlg-actions">
+        <button type="button" class="btn" id="ai-close">Đóng</button>
+        <button type="button" class="btn primary" id="ai-start">Bắt đầu phân tích</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Xuất JPEG -->
+  <dialog id="dlg-export" class="dlg">
+    <form method="dialog">
+      <h2>Xuất JPEG</h2>
+      <p id="ex-desc" class="muted"></p>
+      <label>Thư mục đích
+        <div class="pick"><input id="ex-dest" readonly placeholder="Chọn thư mục…"><button type="button" class="btn" id="ex-pick">Chọn…</button></div>
+      </label>
+      <div class="two">
+        <label>Cạnh dài tối đa (px)
+          <select id="ex-size">
+            <option value="1024">1024 px (gửi nhanh)</option>
+            <option value="1600">1600 px</option>
+            <option value="2048">2048 px</option>
+            <option value="3000">3000 px</option>
+            <option value="4096">4096 px</option>
+            <option value="100000">Giữ nguyên kích thước</option>
+          </select>
+        </label>
+        <label>Chất lượng JPEG <span class="muted small" id="ex-q-val"></span>
+          <input id="ex-quality" type="range" min="50" max="100" step="1">
+        </label>
+      </div>
+      <label>Mẫu tên file <span class="muted small">(để trống = giữ tên gốc)</span><input id="ex-template" placeholder="{name}_web"></label>
+      <label>Số thứ tự bắt đầu <input id="ex-seq" type="number" value="1" min="0"></label>
+      <label class="check"><input type="checkbox" id="ex-meta"> Giữ metadata (caption, keyword, EXIF, bản quyền…)</label>
+      <p class="muted small">Ảnh RAW được xuất từ ảnh preview nhúng trong file (thường 1600–6000 px tuỳ máy ảnh).</p>
+      <div id="ex-progress" hidden><progress id="ex-bar" max="1" value="0"></progress><div id="ex-text" class="muted small"></div></div>
+      <div class="dlg-actions">
+        <button type="button" class="btn" id="ex-cancel">Huỷ</button>
+        <button type="button" class="btn primary" id="ex-start">Xuất ảnh</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Cài đặt -->
+  <dialog id="dlg-settings" class="dlg">
+    <form method="dialog">
+      <h2>Cài đặt</h2>
+      <div class="field-title">Giao diện màu</div>
+      <div class="theme-grid" id="set-themes"></div>
+      <div class="accent-row" id="set-accents"><span class="muted small">Màu nhấn:</span></div>
+      <hr style="border:none;border-top:1px solid var(--line);margin:12px 0">
+      <label>Ứng dụng chỉnh sửa ảnh (Ctrl/Cmd+E)
+        <div class="pick"><input id="set-editor" readonly placeholder="Ứng dụng mặc định của hệ thống"><button type="button" class="btn" id="set-editor-pick">Chọn…</button><button type="button" class="btn" id="set-editor-clear">✕</button></div>
+      </label>
+      <label>File Code Replacement
+        <div class="pick"><input id="set-codes" readonly placeholder="Chưa có"><button type="button" class="btn" id="set-codes-pick">Chọn…</button></div>
+      </label>
+      <label>Ký tự bao code <input id="set-delim" maxlength="1" style="width:4em"></label>
+      <label class="check"><input type="checkbox" id="set-auto"> Tự chuyển sang ảnh kế tiếp sau khi chấm sao / tag (mặc định tắt)</label>
+      <label class="check"><input type="checkbox" id="set-update-auto"> Tự kiểm tra và thông báo khi có bản cập nhật mới</label>
+      <p><button type="button" class="btn" id="set-update-check">Kiểm tra cập nhật ngay</button> <span id="set-update-msg" class="muted small"></span></p>
+      <label class="check"><input type="checkbox" id="set-sidecar"> Luôn ghi metadata ra file .xmp riêng (kể cả JPEG)</label>
+      <p class="muted small">Mặc định: JPEG/TIFF/DNG ghi thẳng vào file; RAW ghi ra file <code>.xmp</code> cùng tên (tương thích Lightroom, Bridge, Capture One, Photo Mechanic).</p>
+      <p><button type="button" class="btn" id="set-clear-cache">Xoá cache thumbnail</button> <span id="set-cache" class="muted small"></span></p>
+      <div class="dlg-actions"><button value="ok" class="btn primary">Đóng</button></div>
+    </form>
+  </dialog>
+
+  <!-- Phím tắt -->
+  <dialog id="dlg-help" class="dlg">
+    <form method="dialog">
+      <h2>Phím tắt</h2>
+      <table class="keys">
+        <tr><td><kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd></td><td>Di chuyển (giữ Shift để chọn nhiều)</td></tr>
+        <tr><td><kbd>Space</kbd> / <kbd>Enter</kbd> / nhấp đúp</td><td>Xem ảnh lớn (Loupe) / đóng</td></tr>
+        <tr><td><kbd>Z</kbd> hoặc nhấp chuột</td><td>Trong Loupe: phóng to 100% / vừa màn hình</td></tr>
+        <tr><td><kbd>T</kbd></td><td>Tag / bỏ tag</td></tr>
+        <tr><td><kbd>1</kbd>…<kbd>5</kbd>, <kbd>0</kbd></td><td>Chấm sao, xoá sao</td></tr>
+        <tr><td><kbd>6</kbd> <kbd>7</kbd> <kbd>8</kbd> <kbd>9</kbd> <kbd>P</kbd></td><td>Nhãn Đỏ, Vàng, Xanh lá, Xanh dương, Tím (nhấn lại để bỏ)</td></tr>
+        <tr><td><kbd>C</kbd></td><td>So sánh 2–4 ảnh đang chọn</td></tr>
+        <tr><td><kbd>Delete</kbd></td><td>Chuyển ảnh vào Thùng rác</td></tr>
+        <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>A</kbd> / <kbd>D</kbd></td><td>Chọn tất cả / bỏ chọn</td></tr>
+        <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd></td><td>Chọn tất cả ảnh đã tag</td></tr>
+        <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>S</kbd></td><td>Lưu metadata IPTC</td></tr>
+        <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>T</kbd></td><td>Áp dụng mẫu IPTC cho ảnh đã chọn</td></tr>
+        <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>J</kbd></td><td>Phân tích tự động: ảnh trùng, mờ, sai sáng, nhắm mắt</td></tr>
+        <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>G</kbd></td><td>Nhập ảnh từ thẻ nhớ</td></tr>
+        <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>Shift</kbd>+<kbd>Y</kbd> / <kbd>M</kbd> / <kbd>R</kbd></td><td>Copy / Di chuyển / Đổi tên</td></tr>
+        <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd></td><td>Xuất JPEG thu nhỏ (gửi tòa soạn, mạng xã hội)</td></tr>
+        <tr><td>Chuột phải vào ảnh</td><td>Menu nhanh: tag, sao, nhãn, xuất, copy…</td></tr>
+        <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>E</kbd></td><td>Mở bằng ứng dụng chỉnh sửa (Photoshop, Lightroom…)</td></tr>
+        <tr><td>Kéo ảnh ra ngoài</td><td>Thả vào Photoshop, email, trình duyệt…</td></tr>
+      </table>
+      <div class="dlg-actions"><button value="ok" class="btn primary">Đóng</button></div>
+    </form>
+  </dialog>
+
+  <!-- Áp dụng mẫu -->
+  <dialog id="dlg-apply" class="dlg">
+    <form method="dialog">
+      <h2>Áp dụng mẫu IPTC</h2>
+      <p class="muted" id="ap-desc"></p>
+      <label>Mẫu <select id="ap-tpl"></select></label>
+      <label class="check"><input type="checkbox" id="ap-append" checked> Thêm keyword (không thay thế keyword sẵn có)</label>
+      <label class="check"><input type="checkbox" id="ap-skip-empty" checked> Bỏ qua các trường trống trong mẫu</label>
+      <div class="dlg-actions">
+        <button value="cancel" class="btn">Huỷ</button>
+        <button value="ok" class="btn primary">Áp dụng</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="update-card" hidden>
+    <img src="icon.png" alt="" class="uc-icon">
+    <div class="uc-body">
+      <div class="uc-title">Có bản mới: <b id="uc-version"></b></div>
+      <div class="uc-sub muted small" id="uc-sub"></div>
+      <div class="uc-notes" id="uc-notes"></div>
+      <div class="uc-actions">
+        <button type="button" class="btn primary" id="uc-get">Tải về</button>
+        <button type="button" class="btn" id="uc-later">Để sau</button>
+        <button type="button" class="btn link" id="uc-skip">Bỏ qua bản này</button>
+      </div>
+    </div>
+  </div>
+  <div id="toast" hidden></div>
+  <div id="mark-flash" hidden></div>
+  <script src="app.js"></script>
+</body>
+</html>
