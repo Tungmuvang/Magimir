@@ -557,8 +557,14 @@ function registerIpc() {
   ipcMain.handle('update:install', () => installUpdate({ relaunch: true }));
   ipcMain.handle('update:cancel', () => cancelUpdate());
   ipcMain.handle('update:open', (_e, url) => {
-    // chỉ mở link tải từ GitHub và trang của Tùng Mũ Vàng
-    if (/^https:\/\/(github\.com|objects\.githubusercontent\.com|(www\.|photopic\.|photopick\.)?tungmuvang\.in|www\.facebook\.com\/Tungmuvang2)(\/|$)/.test(String(url))) return shell.openExternal(url);
+    // chỉ mở link tải từ GitHub, trang của Tùng Mũ Vàng (mọi tên miền con tungmuvang.in), Facebook và email liên hệ
+    const u = String(url);
+    if (
+      /^https:\/\/(github\.com|objects\.githubusercontent\.com|([a-z0-9-]+\.)*tungmuvang\.in)(\/|$)/.test(u) ||
+      /^https:\/\/www\.facebook\.com\/(TungMuVang|Tungmuvang2|share\/g\/[A-Za-z0-9]+)\/?$/.test(u) ||
+      u === 'mailto:tungmuvang@gmail.com'
+    )
+      return shell.openExternal(u);
   });
 }
 
