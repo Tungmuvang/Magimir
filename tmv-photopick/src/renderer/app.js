@@ -6,6 +6,84 @@
   const isMac = rc.platform === 'darwin';
   if (isMac) document.body.classList.add('mac');
 
+  // ------------------------- Hiệu ứng khởi động -------------------------
+  // Ảnh bay vào, xếp hàng, chấm sao rồi hiện logo (~3 giây). Bấm chuột / phím bất kỳ để bỏ qua.
+  (function runSplash() {
+    const sp = document.getElementById('splash');
+    if (!sp) return;
+    let off = false;
+    try {
+      off = localStorage.getItem('tmv.splash') === '0';
+    } catch {
+      /* bỏ qua */
+    }
+    if (off || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      sp.remove();
+      return;
+    }
+    const stage = document.getElementById('sp-stage');
+    const PAL = [
+      ['#f7b267', '#f4845f', '#fff3c4', '#5b3a29'], ['#9bd1e5', '#d6eff6', '#fff8d6', '#3d6b4f'], ['#2b2d42', '#8d99ae', '#edf2f4', '#1b1c2b'],
+      ['#ffcad4', '#f4acb7', '#fff0f3', '#9d8189'], ['#a8dadc', '#f1faee', '#ffd166', '#457b9d'], ['#ffb4a2', '#e5989b', '#ffe8d6', '#6d6875'],
+      ['#caf0f8', '#90e0ef', '#ffffff', '#0077b6'], ['#f9c74f', '#f8961e', '#fff1c1', '#577590'], ['#d8e2dc', '#ffe5d9', '#fff', '#9d8189'],
+      ['#cdb4db', '#ffc8dd', '#fff', '#6a4c93'], ['#e9edc9', '#ccd5ae', '#fefae0', '#606c38'], ['#264653', '#2a9d8f', '#e9c46a', '#1d3557'],
+      ['#ffddd2', '#e29578', '#fff', '#006d77'], ['#bde0fe', '#a2d2ff', '#fff', '#3a5a40'], ['#fec89a', '#ffd7ba', '#fff', '#7f5539'],
+    ];
+    const COLS = 5, ROWS = 3, W = 104, H = 72, GAP = 14;
+    const tiles = [];
+    for (let i = 0; i < COLS * ROWS; i++) {
+      const p = PAL[i % PAL.length];
+      const el = document.createElement('div');
+      el.className = 'sp-tile';
+      el.style.background = `linear-gradient(180deg, ${p[0]}, ${p[1]})`;
+      el.innerHTML = `<span class="sun" style="background:${p[2]}"></span><span class="mt" style="background:${p[3]}"></span><span class="st"></span>`;
+      const c = i % COLS, r = Math.floor(i / COLS);
+      const x = c * (W + GAP) - (COLS * W + (COLS - 1) * GAP) / 2;
+      const y = r * (H + GAP) - (ROWS * H + (ROWS - 1) * GAP) / 2;
+      const a = Math.random() * Math.PI * 2, d = 650 + Math.random() * 450;
+      el.style.transform = `translate(${x + Math.cos(a) * d}px, ${y + Math.sin(a) * d}px) rotate(${Math.random() * 120 - 60}deg) scale(.6)`;
+      el.style.transitionDelay = `${i * 55}ms`;
+      el.dataset.to = `translate(${x}px, ${y}px) rotate(0deg) scale(1)`;
+      stage.appendChild(el);
+      tiles.push(el);
+    }
+    const timers = [];
+    const later = (ms, fn) => timers.push(setTimeout(fn, ms));
+    let gone = false;
+    const finish = () => {
+      if (gone) return;
+      gone = true;
+      timers.forEach(clearTimeout);
+      sp.classList.add('out');
+      setTimeout(() => sp.remove(), 480);
+      removeEventListener('keydown', finish, true);
+    };
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        sp.classList.add('run');
+        tiles.forEach((el) => {
+          el.style.opacity = '1';
+          el.style.transform = el.dataset.to;
+        });
+      })
+    );
+    // chấm sao lần lượt như đang chọn ảnh
+    const order = [2, 6, 8, 12, 0, 10, 4, 13];
+    order.forEach((n, k) =>
+      later(1350 + k * 110, () => {
+        const el = tiles[n];
+        const stars = k < 3 ? 5 : k < 6 ? 4 : 3;
+        el.querySelector('.st').textContent = '★'.repeat(stars) + '☆'.repeat(5 - stars);
+        el.classList.add('rated');
+        if (k < 3) el.classList.add('pick');
+      })
+    );
+    later(2050, () => sp.classList.add('brand'));
+    later(3150, finish);
+    sp.addEventListener('click', finish);
+    addEventListener('keydown', finish, true);
+  })();
+
   const LABELS = ['Red', 'Yellow', 'Green', 'Blue', 'Purple'];
   const LABEL_VI = { Red: 'Đỏ', Yellow: 'Vàng', Green: 'Xanh lá', Blue: 'Xanh dương', Purple: 'Tím' };
   const IPTC_KEYS = ['headline', 'caption', 'keywords', 'title', 'creator', 'credit', 'copyright', 'source', 'location', 'city', 'state', 'country', 'instructions'];
@@ -1660,7 +1738,7 @@
     const r = await rc.openInCameraRaw(list.map(editPath));
     if (!r.ok) {
       toast(r.error, { error: true, ms: 5000 });
-      if (r.notFound) openSettings();
+      if (r.notFound) openSettings('apps');
       return;
     }
     toast(list.length > 1 ? `Đang mở ${list.length} ảnh bằng Camera Raw…` : 'Đang mở bằng Camera Raw…');
@@ -1874,7 +1952,8 @@
   $('#btn-ingest2').onclick = openIngest;
   $('#btn-info').onclick = toggleInfo;
   $('#btn-help').onclick = () => $('#dlg-help').showModal();
-  $('#btn-settings').onclick = openSettings;
+  $('#btn-settings').onclick = () => openSettings();
+  $('#btn-account').onclick = () => openSettings('account');
 
   function toggleInfo() {
     const hide = !document.body.classList.contains('no-info');
@@ -2158,9 +2237,19 @@
   $('#set-update-check').onclick = manualUpdateCheck;
   $('#set-update-auto').onchange = async (e) => (S.settings = await rc.setSettings({ autoUpdateCheck: e.target.checked }));
 
-  async function openSettings() {
+  function showSetTab(name) {
+    S.setTab = name;
+    $$('.set-nav button').forEach((b) => b.classList.toggle('on', b.dataset.tab === name));
+    $$('.set-body section').forEach((sec) => (sec.hidden = sec.dataset.pane !== name));
+    if (name === 'account') renderAccount();
+  }
+  $$('.set-nav button').forEach((b) => (b.onclick = () => showSetTab(b.dataset.tab)));
+
+  async function openSettings(tab) {
     const d = $('#dlg-settings');
     const s = S.settings;
+    showSetTab(typeof tab === 'string' ? tab : S.setTab || 'account');
+    $('#set-splash').checked = s.showSplash !== false;
     $('#set-editor').value = s.editorPath || '';
     showPhotoshop();
     $('#set-codes').value = s.codeFile ? `${s.codeFile}` : '';
@@ -2213,6 +2302,14 @@
   };
   $('#set-delim').onchange = async (e) => (S.settings = await rc.setSettings({ codeDelim: e.target.value || '\\' }));
   $('#set-auto').onchange = async (e) => (S.settings = await rc.setSettings({ autoNext: e.target.checked }));
+  $('#set-splash').onchange = async (e) => {
+    S.settings = await rc.setSettings({ showSplash: e.target.checked });
+    try {
+      localStorage.setItem('tmv.splash', e.target.checked ? '1' : '0');
+    } catch {
+      /* bỏ qua */
+    }
+  };
   $('#set-pair').onchange = async (e) => {
     S.settings = await rc.setSettings({ pairRawJpeg: e.target.checked });
     if (S.dir) {
@@ -2241,6 +2338,90 @@
   });
   $$('[data-year]').forEach((el) => (el.textContent = new Date().getFullYear()));
   rc.appInfo().then((info) => $$('[data-app-ver]').forEach((el) => (el.textContent = info.version)));
+
+  // ------------------------- Sản phẩm khác của Tùng Mũ Vàng -------------------------
+  const PROMOS = [
+    { id: 'magimir', icon: '✨', bg: 'linear-gradient(135deg,#7b5cff,#c86bfa)', title: 'MagiMir AI', text: 'Bộ công cụ AI chỉnh ảnh cho thợ ảnh của Tùng Mũ Vàng. Windows & Mac.', cta: 'Tìm hiểu MagiMir →', url: 'https://magimir.tungmuvang.in/' },
+    { id: 'tmv3d', icon: '📷', bg: 'linear-gradient(135deg,#f5b324,#f37a24)', title: 'Phụ kiện máy ảnh in 3D', text: 'Phụ kiện máy ảnh in 3D TMV, thiết kế riêng cho thợ ảnh.', cta: 'Xem cửa hàng →', url: 'https://tmv3d.tungmuvang.in/' },
+  ];
+  const promoHtml = (p) =>
+    `<div class="promo" data-link="${p.url}" title="${esc(p.url)}"><span class="ad">QC</span><span class="pi" style="background:${p.bg}">${p.icon}</span><div><b>${esc(p.title)}</b><p>${esc(p.text)}</p><span class="cta">${esc(p.cta)}</span></div></div>`;
+  $$('[data-promos="all"]').forEach((el) => (el.innerHTML = PROMOS.map(promoHtml).join('')));
+  let promoIdx = Math.floor(Math.random() * PROMOS.length);
+  const rotatePromo = () => {
+    $('#side-promo').innerHTML = promoHtml(PROMOS[promoIdx++ % PROMOS.length]);
+  };
+  rotatePromo();
+  setInterval(rotatePromo, 20000);
+
+  // ------------------------- Tài khoản -------------------------
+  function updateAccountButton() {
+    const b = $('#btn-account');
+    const lic = AUTH.license;
+    b.classList.toggle('on', !!lic);
+    b.classList.toggle('guest', !lic && AUTH.required);
+    b.hidden = !AUTH.required && !lic;
+    if (lic) {
+      const name = lic.name || lic.email.split('@')[0];
+      $('#acc-av').textContent = (name.trim()[0] || '?').toUpperCase();
+      $('#acc-label').textContent = name;
+      b.title = `${name} · ${lic.email} · Bản quyền vĩnh viễn`;
+    } else {
+      $('#acc-av').textContent = '!';
+      $('#acc-label').textContent = 'Dùng thử';
+      b.title = 'Chưa đăng nhập · bấm để xem';
+    }
+  }
+
+  async function renderAccount() {
+    await refreshGuest();
+    updateAccountButton();
+    const box = $('#acc-box');
+    const lic = AUTH.license;
+    if (!AUTH.required && !lic) {
+      box.innerHTML = '<p class="muted">Bản này không cần đăng nhập.</p>';
+      return;
+    }
+    if (lic) {
+      const name = lic.name || lic.email.split('@')[0];
+      const d = new Date(lic.issuedAt || lic.savedAt || Date.now());
+      box.innerHTML = `<div class="acc-card">
+        <div class="acc-head"><div class="cert-avatar">${esc((name.trim()[0] || '?').toUpperCase())}</div>
+          <div><div class="cert-name">${esc(name)}</div><div class="muted">${esc(lic.email)}</div></div></div>
+        <dl class="cert-grid">
+          <dt>Trạng thái</dt><dd><b>✓ Đã kích hoạt</b></dd>
+          <dt>Mã bản quyền</dt><dd>${esc(lic.id)}</dd>
+          <dt>Ngày cấp</dt><dd>${isNaN(d) ? '' : d.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' })}</dd>
+          <dt>Thời hạn</dt><dd><b>Vĩnh viễn</b></dd>
+          <dt>Phí</dt><dd>Miễn phí từ Tùng Mũ Vàng</dd>
+          <dt>Giới hạn</dt><dd>Không giới hạn số ảnh</dd>
+        </dl>
+        <div class="acc-actions"><button type="button" class="btn" id="acc-cert">Xem chứng nhận</button><button type="button" class="btn" id="acc-copy">Copy mã bản quyền</button><button type="button" class="btn link" id="acc-out">Đăng xuất</button></div>
+      </div>
+      <p class="acc-note">Bản quyền đã lưu trên máy này, app mở thẳng và dùng được cả khi không có mạng.</p>`;
+      $('#acc-cert').onclick = () => {
+        $('#dlg-settings').close();
+        showLicense(lic);
+      };
+      $('#acc-copy').onclick = () => rc.copyText(lic.id).then(() => toast('Đã copy mã bản quyền'));
+      $('#acc-out').onclick = () => $('#lic-logout').onclick();
+    } else {
+      const g = AUTH.guest;
+      const pct = Math.min(100, Math.round((g.used / g.limit) * 100));
+      box.innerHTML = `<div class="acc-card">
+        <div class="acc-head"><div class="cert-avatar" style="background:var(--bg3);color:#f5b324">!</div>
+          <div><div class="cert-name">Đang dùng thử</div><div class="muted">Chưa đăng nhập tài khoản Google</div></div></div>
+        <div class="muted small">Đã chấm sao <b style="color:var(--fg)">${g.used.toLocaleString('vi-VN')}</b> / ${g.limit.toLocaleString('vi-VN')} ảnh</div>
+        <div class="acc-meter"><i style="width:${pct}%"></i></div>
+        <p class="acc-note">Đăng nhập Google một lần để nhận <b>bản quyền vĩnh viễn miễn phí</b>, chấm sao không giới hạn.</p>
+        <div class="acc-actions"><button type="button" class="btn primary" id="acc-login">Đăng nhập bằng Google</button></div>
+      </div>`;
+      $('#acc-login').onclick = () => {
+        $('#dlg-settings').close();
+        setLocked(true);
+      };
+    }
+  }
 
   // ------------------------- Đăng nhập / bản quyền -------------------------
   const AUTH = { required: false, license: null, guest: { used: 0, limit: 2000, left: 2000 } };
@@ -2306,6 +2487,8 @@
     if (r !== 0) return;
     const st = await rc.logout();
     AUTH.license = st.license;
+    if ($('#dlg-settings').open) $('#dlg-settings').close();
+    updateAccountButton();
     $('#dlg-license').close();
     if (AUTH.required && !AUTH.license) setLocked(true);
   };
@@ -2320,6 +2503,7 @@
     if (r.ok) {
       AUTH.license = r.license;
       setLocked(false);
+      updateAccountButton();
       showLicense(r.license, { first: true });
       if (updateWhileLocked) {
         const u = updateWhileLocked;
@@ -2355,6 +2539,7 @@
       AUTH.required = false;
     }
     setLocked(AUTH.required && !AUTH.license);
+    updateAccountButton();
     return !locked();
   }
 

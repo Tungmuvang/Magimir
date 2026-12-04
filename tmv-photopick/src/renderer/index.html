@@ -7,6 +7,11 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+  <div id="splash" aria-hidden="true">
+    <div class="sp-stage" id="sp-stage"></div>
+    <div class="sp-brand"><img src="icon.png" alt=""><div><b>TMV PhotoPick</b><span>Chọn ảnh đẹp từ hàng nghìn tấm · © Tùng Mũ Vàng</span></div></div>
+    <div class="sp-bar"><i></i></div>
+  </div>
   <header id="toolbar">
     <div class="group">
       <button id="btn-open" class="btn" title="Mở thư mục (Ctrl/Cmd+O)">📂<span class="t"> Mở thư mục</span></button>
@@ -65,6 +70,7 @@
       </select>
       <input id="thumb-size" type="range" min="110" max="360" step="10" title="Kích thước thumbnail">
       <button id="btn-info" class="btn icon" title="Ẩn/hiện bảng thông tin (Ctrl/Cmd+I)">ⓘ</button>
+      <button id="btn-account" class="btn acc-btn" title="Tài khoản &amp; bản quyền"><span class="acc-av" id="acc-av">?</span><span class="t" id="acc-label">Tài khoản</span></button>
       <button id="btn-settings" class="btn icon" title="Cài đặt">⚙</button>
       <button id="btn-help" class="btn icon" title="Phím tắt (F1)">?</button>
     </div>
@@ -85,6 +91,7 @@
         <div class="side-title">Ổ đĩa / Thẻ nhớ <button id="btn-refresh-vols" class="mini" title="Làm mới">↻</button></div>
         <ul id="volumes" class="dirlist"></ul>
       </div>
+      <div class="side-promo" id="side-promo"></div>
     </aside>
 
     <section id="gridwrap" tabindex="0">
@@ -95,6 +102,7 @@
           <p>Kéo thả một thư mục ảnh vào đây, hoặc</p>
           <p><button class="btn" id="btn-open2">📂 Mở thư mục</button> <button class="btn primary" id="btn-ingest2">⤓ Nhập ảnh từ thẻ nhớ</button></p>
           <p class="muted">Hỗ trợ JPEG, PNG, HEIC, TIFF, DNG và RAW của Canon, Nikon, Sony, Fujifilm, Olympus/OM, Panasonic, Pentax, Leica…</p>
+          <div class="promo-list empty-promos" data-promos="all"></div>
         </div>
       </div>
     </section>
@@ -157,7 +165,7 @@
     <span id="st-progress" class="muted"></span>
     <span class="spacer"></span>
     <span id="st-msg" class="muted"></span>
-    <a href="#" class="st-copy" data-link="https://photopic.tungmuvang.in/" title="TMV PhotoPick · Bản quyền thuộc về Tùng Mũ Vàng">© Tùng Mũ Vàng</a>
+    <a href="#" class="st-copy" data-link="https://photopick.tungmuvang.in/" title="TMV PhotoPick · Bản quyền thuộc về Tùng Mũ Vàng">© Tùng Mũ Vàng</a>
   </footer>
 
   <!-- Xem ảnh lớn -->
@@ -311,31 +319,79 @@
   </dialog>
 
   <!-- Cài đặt -->
-  <dialog id="dlg-settings" class="dlg">
+  <dialog id="dlg-settings" class="dlg settings">
     <form method="dialog">
-      <h2>Cài đặt</h2>
-      <div class="field-title">Giao diện màu</div>
-      <div class="theme-grid" id="set-themes"></div>
-      <div class="accent-row" id="set-accents"><span class="muted small">Màu nhấn:</span></div>
-      <hr style="border:none;border-top:1px solid var(--line);margin:12px 0">
-      <label>Ứng dụng chỉnh sửa ảnh (Ctrl/Cmd+E)
-        <div class="pick"><input id="set-editor" readonly placeholder="Ứng dụng mặc định của hệ thống"><button type="button" class="btn" id="set-editor-pick">Chọn…</button><button type="button" class="btn" id="set-editor-clear">✕</button></div>
-      </label>
-      <label>Photoshop cho "Mở bằng Camera Raw" (Ctrl/Cmd+R)
-        <div class="pick"><input id="set-ps" readonly placeholder="Tự tìm Photoshop"><button type="button" class="btn" id="set-ps-pick">Chọn…</button><button type="button" class="btn" id="set-ps-clear">✕</button></div>
-      </label>
-      <label>File Code Replacement
-        <div class="pick"><input id="set-codes" readonly placeholder="Chưa có"><button type="button" class="btn" id="set-codes-pick">Chọn…</button></div>
-      </label>
-      <label>Ký tự bao code <input id="set-delim" maxlength="1" style="width:4em"></label>
-      <label class="check"><input type="checkbox" id="set-pair"> Gộp RAW + JPEG cùng tên thành 1 ảnh (chấm sao, tag, nhãn màu, copy/move áp dụng cho cả 2 file)</label>
-      <label class="check"><input type="checkbox" id="set-auto"> Tự chuyển sang ảnh kế tiếp sau khi chấm sao / tag (mặc định tắt)</label>
-      <label class="check"><input type="checkbox" id="set-update-auto"> Tự kiểm tra và thông báo khi có bản cập nhật mới</label>
-      <p><button type="button" class="btn" id="set-update-check">Kiểm tra cập nhật ngay</button> <span id="set-update-msg" class="muted small"></span></p>
-      <label class="check"><input type="checkbox" id="set-sidecar"> Luôn ghi metadata ra file .xmp riêng (kể cả JPEG)</label>
-      <p class="muted small">Mặc định: JPEG/TIFF/DNG ghi thẳng vào file; RAW ghi ra file <code>.xmp</code> cùng tên (tương thích Lightroom, Bridge, Capture One, Photo Mechanic).</p>
-      <p><button type="button" class="btn" id="set-clear-cache">Xoá cache thumbnail</button> <span id="set-cache" class="muted small"></span></p>
-      <div class="tmv-copy"><img src="icon.png" alt="" width="28" height="28"><div><b>TMV PhotoPick <span data-app-ver></span></b><span>© <span data-year>2026</span> Tùng Mũ Vàng. Bản quyền thuộc về Tùng Mũ Vàng · Miễn phí cho thợ ảnh.</span><span><a href="#" data-link="https://photopic.tungmuvang.in/">photopic.tungmuvang.in</a> · <a href="#" data-link="https://www.facebook.com/Tungmuvang2">Hỗ trợ</a> · <a href="#" data-link="https://www.tungmuvang.in/">tungmuvang.in</a></span></div></div>
+      <div class="set-wrap">
+        <nav class="set-nav">
+          <div class="set-title">Cài đặt</div>
+          <button type="button" data-tab="account">👤 Tài khoản &amp; bản quyền</button>
+          <button type="button" data-tab="look">🎨 Giao diện</button>
+          <button type="button" data-tab="work">⭐ Chọn ảnh &amp; metadata</button>
+          <button type="button" data-tab="apps">🖌 Ứng dụng chỉnh sửa</button>
+          <button type="button" data-tab="update">⟳ Cập nhật &amp; bộ nhớ</button>
+          <button type="button" data-tab="about">ℹ Giới thiệu &amp; liên hệ</button>
+        </nav>
+        <div class="set-body">
+          <section data-pane="account">
+            <h2>Tài khoản &amp; bản quyền</h2>
+            <div id="acc-box"></div>
+          </section>
+
+          <section data-pane="look">
+            <h2>Giao diện</h2>
+            <div class="field-title">Giao diện màu</div>
+            <div class="theme-grid" id="set-themes"></div>
+            <div class="accent-row" id="set-accents"><span class="muted small">Màu nhấn:</span></div>
+            <label class="check"><input type="checkbox" id="set-splash"> Hiệu ứng khởi động khi mở app (ảnh bay vào, xếp hàng, chấm sao)</label>
+          </section>
+
+          <section data-pane="work">
+            <h2>Chọn ảnh &amp; metadata</h2>
+            <label class="check"><input type="checkbox" id="set-pair"> Gộp RAW + JPEG cùng tên thành 1 ảnh (chấm sao, tag, nhãn màu, copy/move áp dụng cho cả 2 file)</label>
+            <label class="check"><input type="checkbox" id="set-auto"> Tự chuyển sang ảnh kế tiếp sau khi chấm sao / tag (mặc định tắt)</label>
+            <label class="check"><input type="checkbox" id="set-sidecar"> Luôn ghi metadata ra file .xmp riêng (kể cả JPEG)</label>
+            <p class="muted small">Mặc định: JPEG/TIFF/DNG ghi thẳng vào file; RAW ghi ra file <code>.xmp</code> cùng tên (tương thích Lightroom, Bridge, Capture One, Photo Mechanic).</p>
+            <hr class="set-hr">
+            <label>File Code Replacement
+              <div class="pick"><input id="set-codes" readonly placeholder="Chưa có"><button type="button" class="btn" id="set-codes-pick">Chọn…</button></div>
+            </label>
+            <label>Ký tự bao code <input id="set-delim" maxlength="1" style="width:4em"></label>
+          </section>
+
+          <section data-pane="apps">
+            <h2>Ứng dụng chỉnh sửa</h2>
+            <label>Ứng dụng chỉnh sửa ảnh (Ctrl/Cmd+E)
+              <div class="pick"><input id="set-editor" readonly placeholder="Ứng dụng mặc định của hệ thống"><button type="button" class="btn" id="set-editor-pick">Chọn…</button><button type="button" class="btn" id="set-editor-clear">✕</button></div>
+            </label>
+            <label>Photoshop cho "Mở bằng Camera Raw" (Ctrl/Cmd+R)
+              <div class="pick"><input id="set-ps" readonly placeholder="Tự tìm Photoshop"><button type="button" class="btn" id="set-ps-pick">Chọn…</button><button type="button" class="btn" id="set-ps-clear">✕</button></div>
+            </label>
+            <p class="muted small">Ảnh RAW + JPEG đã gộp sẽ mở file RAW.</p>
+          </section>
+
+          <section data-pane="update">
+            <h2>Cập nhật &amp; bộ nhớ</h2>
+            <label class="check"><input type="checkbox" id="set-update-auto"> Tự kiểm tra và thông báo khi có bản cập nhật mới</label>
+            <p><button type="button" class="btn" id="set-update-check">Kiểm tra cập nhật ngay</button> <span id="set-update-msg" class="muted small"></span></p>
+            <hr class="set-hr">
+            <p><button type="button" class="btn" id="set-clear-cache">Xoá cache thumbnail</button> <span id="set-cache" class="muted small"></span></p>
+          </section>
+
+          <section data-pane="about">
+            <h2>Giới thiệu &amp; liên hệ</h2>
+            <div class="tmv-copy"><img src="icon.png" alt="" width="28" height="28"><div><b>TMV PhotoPick <span data-app-ver></span></b><span>© <span data-year>2026</span> Tùng Mũ Vàng. Bản quyền thuộc về Tùng Mũ Vàng · Miễn phí cho thợ ảnh.</span></div></div>
+            <ul class="contact">
+              <li><span>Facebook</span><a href="#" data-link="https://www.facebook.com/TungMuVang">facebook.com/TungMuVang</a></li>
+              <li><span>Email</span><a href="#" data-link="mailto:tungmuvang@gmail.com">tungmuvang@gmail.com</a></li>
+              <li><span>Website app</span><a href="#" data-link="https://photopick.tungmuvang.in/">photopick.tungmuvang.in</a></li>
+              <li><span>Website</span><a href="#" data-link="https://www.tungmuvang.in/">tungmuvang.in</a></li>
+              <li><span>Cộng đồng</span><a href="#" data-link="https://www.facebook.com/share/g/WSTRC1Y9CxpebZrF/">Group thợ ảnh</a></li>
+            </ul>
+            <div class="field-title">Sản phẩm khác của Tùng Mũ Vàng</div>
+            <div class="promo-list" data-promos="all"></div>
+          </section>
+        </div>
+      </div>
       <div class="dlg-actions"><button value="ok" class="btn primary">Đóng</button></div>
     </form>
   </dialog>
@@ -366,7 +422,7 @@
         <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>E</kbd></td><td>Mở bằng ứng dụng chỉnh sửa (Photoshop, Lightroom…)</td></tr>
         <tr><td>Kéo ảnh ra ngoài</td><td>Thả vào Photoshop, email, trình duyệt…</td></tr>
       </table>
-      <div class="tmv-copy"><img src="icon.png" alt="" width="28" height="28"><div><b>TMV PhotoPick <span data-app-ver></span></b><span>© <span data-year>2026</span> Tùng Mũ Vàng. Bản quyền thuộc về Tùng Mũ Vàng · Miễn phí cho thợ ảnh.</span><span><a href="#" data-link="https://photopic.tungmuvang.in/">photopic.tungmuvang.in</a> · <a href="#" data-link="https://www.facebook.com/Tungmuvang2">Hỗ trợ</a> · <a href="#" data-link="https://www.tungmuvang.in/">tungmuvang.in</a></span></div></div>
+      <div class="tmv-copy"><img src="icon.png" alt="" width="28" height="28"><div><b>TMV PhotoPick <span data-app-ver></span></b><span>© <span data-year>2026</span> Tùng Mũ Vàng. Bản quyền thuộc về Tùng Mũ Vàng · Miễn phí cho thợ ảnh.</span><span><a href="#" data-link="https://photopick.tungmuvang.in/">photopick.tungmuvang.in</a> · <a href="#" data-link="https://www.facebook.com/TungMuVang">Hỗ trợ</a> · <a href="#" data-link="https://www.tungmuvang.in/">tungmuvang.in</a></span></div></div>
       <div class="dlg-actions"><button value="ok" class="btn primary">Đóng</button></div>
     </form>
   </dialog>

@@ -28,7 +28,10 @@ function body(p) {
 }
 export default {
   async fetch(request) {
-    let p = decodeURIComponent(new URL(request.url).pathname);
+    const u = new URL(request.url);
+    // tên miền cũ (gõ nhầm) -> tên miền mới
+    if (u.hostname === 'photopic.tungmuvang.in') return Response.redirect('https://photopick.tungmuvang.in' + u.pathname + u.search, 301);
+    let p = decodeURIComponent(u.pathname);
     if (p.endsWith('/')) p += 'index.html';
     if (!F[p]) p = '/index.html';
     return new Response(body(p), { headers: {
