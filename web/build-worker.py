@@ -33,6 +33,8 @@ export default {
     if (u.hostname === 'photopic.tungmuvang.in') return Response.redirect('https://photopick.tungmuvang.in' + u.pathname + u.search, 301);
     let p = decodeURIComponent(u.pathname);
     if (p.endsWith('/')) p += 'index.html';
+    // /huongdan -> /huongdan/index.html
+    if (!F[p] && F[p + '/index.html']) p += '/index.html';
     if (!F[p]) p = '/index.html';
     return new Response(body(p), { headers: {
       'content-type': F[p][0],

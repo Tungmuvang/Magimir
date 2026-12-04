@@ -182,6 +182,7 @@ function buildMenu() {
     {
       label: 'Trợ giúp',
       submenu: [
+        { label: 'Hướng dẫn sử dụng', click: () => shell.openExternal('https://photopick.tungmuvang.in/huongdan') },
         { label: 'Phím tắt', accelerator: 'F1', click: cmd('help') },
         { label: 'Kiểm tra cập nhật…', click: cmd('check-update') },
         { type: 'separator' },
