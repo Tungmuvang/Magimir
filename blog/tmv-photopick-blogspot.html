@@ -1,411 +1,726 @@
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<!--
-  BÀI VIẾT BLOGSPOT: TMV PhotoPick
-  Cách đăng: Blogger > Bài đăng mới > bấm biểu tượng bút chì (góc trái) > chọn "Chế độ xem HTML"
-  > dán TOÀN BỘ nội dung file này > Xuất bản.
-  Khi ra phiên bản mới: tìm "1.1.0" trong file và thay bằng số phiên bản mới.
--->
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<style>
-#tmvpp{--bg:#15110a;--bg2:#1f190f;--bg3:#2b2314;--line:#4a3d22;--fg:#f6eedb;--muted:#bcae8a;--gold:#ffc21a;--gold2:#ff9f0a;--ok:#46c46e;--red:#ff6b6b;
-  font-family:'Be Vietnam Pro',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif!important;background:var(--bg);color:var(--fg);line-height:1.65;font-size:16px;
-  border-radius:22px;overflow:hidden;max-width:1100px;margin:0 auto;-webkit-font-smoothing:antialiased;text-align:left;container-type:inline-size;container-name:tmvpp}
-#tmvpp *{box-sizing:border-box;font-family:inherit!important}
-#tmvpp h1,#tmvpp h2,#tmvpp h3,#tmvpp p,#tmvpp ul,#tmvpp ol{margin:0;padding:0;color:inherit;background:none;border:0;text-shadow:none}
-#tmvpp h1,#tmvpp h2,#tmvpp h3{line-height:1.25;font-weight:800;letter-spacing:-.01em}
-#tmvpp a{color:var(--gold);text-decoration:none}
-#tmvpp img{max-width:100%;height:auto;display:block;border:0!important;padding:0!important;margin:0;background:none!important;box-shadow:none!important;border-radius:0}
-#tmvpp section{padding:56px 40px}
-#tmvpp .wrap{max-width:980px;margin:0 auto}
-#tmvpp .kicker{display:inline-block;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--gold);background:rgba(255,194,26,.1);border:1px solid rgba(255,194,26,.35);padding:4px 12px;border-radius:99px;margin-bottom:14px}
-#tmvpp .sec-title{font-size:30px;margin-bottom:10px}
-#tmvpp .sec-sub{color:var(--muted);max-width:720px;margin-bottom:30px}
-#tmvpp .grad{background:linear-gradient(90deg,var(--gold),var(--gold2));-webkit-background-clip:text;background-clip:text;color:transparent}
-/* Hero */
-#tmvpp .hero{background:radial-gradient(900px 420px at 15% 0%,rgba(255,194,26,.22),transparent 60%),radial-gradient(700px 400px at 100% 30%,rgba(255,120,10,.15),transparent 60%),var(--bg);padding-top:64px;padding-bottom:40px}
-#tmvpp .hero-top{display:flex;gap:30px;align-items:center;flex-wrap:wrap}
-#tmvpp .hero-icon{width:150px;flex:none;filter:drop-shadow(0 14px 30px rgba(255,170,0,.35))}
-#tmvpp .hero h1{font-size:44px;margin-bottom:10px}
-#tmvpp .hero .lead{font-size:19px;color:var(--muted);max-width:640px}
-#tmvpp .badges{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
-#tmvpp .badge{font-size:13px;font-weight:600;padding:4px 10px;border-radius:8px;background:var(--bg3);border:1px solid var(--line);color:var(--fg)}
-#tmvpp .dl-row{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px}
-#tmvpp .dl-row .btn{flex:1 1 230px}
-#tmvpp .btn{display:inline-flex;align-items:center;gap:10px;padding:13px 20px;border-radius:14px;font-weight:700;font-size:15px;border:1px solid var(--line);background:var(--bg3);color:var(--fg)!important;transition:transform .15s,box-shadow .15s}
-#tmvpp .btn:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(0,0,0,.35)}
-#tmvpp .btn small{display:block;font-weight:500;font-size:12px;color:var(--muted);line-height:1.2}
-#tmvpp .btn .ico{font-size:22px;line-height:1}
-#tmvpp .btn.main{background:linear-gradient(135deg,var(--gold),var(--gold2));color:#1b1300!important;border-color:transparent;box-shadow:0 10px 30px rgba(255,170,0,.3)}
-#tmvpp .btn.main small{color:#4a3400}
-#tmvpp .dl-note{font-size:13px;color:var(--muted);margin-top:12px}
-#tmvpp .shot{margin-top:40px;border-radius:16px!important;outline:1px solid var(--line);box-shadow:0 30px 80px rgba(0,0,0,.55)!important;cursor:zoom-in}
-/* Vấn đề */
-#tmvpp .pain{background:var(--bg2)}
-#tmvpp .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
-#tmvpp .stat{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:22px}
-#tmvpp .stat b{display:block;font-size:30px;color:var(--gold);line-height:1.1;margin-bottom:6px}
-#tmvpp .stat span{color:var(--muted);font-size:15px}
-/* Tính năng */
-#tmvpp .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
-#tmvpp .card{background:var(--bg2);border:1px solid var(--line);border-radius:18px;padding:22px;transition:border-color .2s}
-#tmvpp .card:hover{border-color:rgba(255,194,26,.6)}
-#tmvpp .card .ci{font-size:28px;margin-bottom:10px}
-#tmvpp .card h3{font-size:18px;margin-bottom:6px}
-#tmvpp .card p{color:var(--muted);font-size:15px}
-#tmvpp .card.hl{grid-column:span 3;display:grid;grid-template-columns:1fr 1.25fr;gap:26px;align-items:center;background:linear-gradient(135deg,#2a210d,#1f190f)}
-#tmvpp .card.hl img{border-radius:12px;outline:1px solid var(--line);cursor:zoom-in}
-#tmvpp .chips{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
-#tmvpp .chip{font-size:12px;font-weight:700;padding:2px 8px;border-radius:6px}
-#tmvpp .c-dup{background:#4a3b10;color:#ffd98a}#tmvpp .c-best{background:#1f5130;color:#9ff0b4}#tmvpp .c-bad{background:#6b2226;color:#ffb3b3}#tmvpp .c-eye{background:#4c2466;color:#e2b8ff}
-#tmvpp ul.ticks{list-style:none;margin-top:10px}
-#tmvpp ul.ticks li{position:relative;padding-left:26px;margin:6px 0;color:var(--fg);font-size:15px}
-#tmvpp ul.ticks li:before{content:'✓';position:absolute;left:0;color:var(--gold);font-weight:800}
-/* Ảnh màn hình */
-#tmvpp .gallery{display:grid;grid-template-columns:1fr 1fr;gap:18px}
-#tmvpp figure{margin:0;background:var(--bg2);border:1px solid var(--line);border-radius:16px;overflow:hidden}
-#tmvpp figure img{cursor:zoom-in;width:100%}
-#tmvpp figcaption{padding:12px 16px;font-size:14px;color:var(--muted)}
-#tmvpp figcaption b{color:var(--fg)}
-/* Các bước */
-#tmvpp .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;counter-reset:s}
-#tmvpp .step{background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:20px;position:relative}
-#tmvpp .step:before{counter-increment:s;content:counter(s);display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;background:var(--gold);color:#1b1300;font-weight:800;margin-bottom:10px}
-#tmvpp .step h3{font-size:16px;margin-bottom:4px}
-#tmvpp .step p{font-size:14px;color:var(--muted)}
-#tmvpp kbd{display:inline-block;min-width:24px;text-align:center;font-family:ui-monospace,Consolas,monospace!important;font-size:13px;padding:1px 7px;border-radius:6px;background:var(--bg3);border:1px solid var(--line);border-bottom-width:3px;color:var(--fg)}
-/* Cài đặt */
-#tmvpp .install{background:var(--bg2)}
-#tmvpp .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
-#tmvpp .tab{cursor:pointer;padding:9px 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg);font-weight:600;font-size:14px}
-#tmvpp .tab.on{background:var(--gold);color:#1b1300;border-color:var(--gold)}
-#tmvpp .pane{display:none;background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:24px}
-#tmvpp .pane.on{display:block}
-#tmvpp .pane ol{padding-left:22px}
-#tmvpp .pane li{margin:8px 0}
-#tmvpp .pane .btn{margin:6px 0 4px}
-#tmvpp .code{display:flex;align-items:center;gap:10px;background:#0c0a06;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0;overflow-x:auto}
-#tmvpp .code code{font-family:ui-monospace,Consolas,monospace!important;font-size:14px;color:#ffe08a;white-space:nowrap;flex:1;background:none;padding:0;border:0}
-#tmvpp .copy{cursor:pointer;flex:none;font-size:12px;font-weight:700;padding:5px 10px;border-radius:7px;border:1px solid var(--line);background:var(--bg3);color:var(--fg)}
-#tmvpp .tip{margin-top:12px;font-size:14px;color:var(--muted);background:rgba(255,194,26,.07);border-left:3px solid var(--gold);padding:10px 14px;border-radius:0 10px 10px 0}
-/* Phím tắt */
-#tmvpp table{width:100%;border-collapse:collapse;font-size:15px;background:none;border:0}
-#tmvpp td{padding:10px 12px;border:0;border-bottom:1px solid var(--line);vertical-align:top;color:var(--fg);background:none}
-#tmvpp td:first-child{white-space:nowrap;width:1%}
-/* FAQ */
-#tmvpp details{background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:0 18px;margin-bottom:10px}
-#tmvpp summary{cursor:pointer;font-weight:700;padding:15px 0;list-style:none;position:relative;padding-right:28px}
-#tmvpp summary::-webkit-details-marker{display:none}
-#tmvpp summary:after{content:'+';position:absolute;right:0;top:12px;font-size:22px;color:var(--gold)}
-#tmvpp details[open] summary:after{content:'–'}
-#tmvpp details p{color:var(--muted);padding-bottom:16px;font-size:15px}
-/* CTA cuối */
-#tmvpp .cta{text-align:center;background:radial-gradient(700px 300px at 50% 0%,rgba(255,194,26,.2),transparent 70%),var(--bg)}
-#tmvpp .cta .dl-row{justify-content:center}
-#tmvpp .foot{text-align:center;color:var(--muted);font-size:14px;padding:26px 20px;border-top:1px solid var(--line)}
-#tmvpp .foot a{margin:0 8px}
-/* Phóng to ảnh */
-#tmvpp-lb{position:fixed;inset:0;background:rgba(0,0,0,.88);display:none;align-items:center;justify-content:center;z-index:99999;cursor:zoom-out;padding:20px}
-#tmvpp-lb.on{display:flex}
-#tmvpp-lb img{max-width:96vw;max-height:92vh;border-radius:10px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
-/* Tự co giãn theo độ rộng khung bài viết (Blogspot thường chỉ ~650-750px) */
-@container tmvpp (max-width:820px){
-  #tmvpp section{padding:40px 22px}
-  #tmvpp .hero h1{font-size:30px}
-  #tmvpp .hero .lead{font-size:17px}
-  #tmvpp .hero-icon{width:96px}
-  #tmvpp .sec-title{font-size:24px}
-  #tmvpp .grid,#tmvpp .gallery{grid-template-columns:1fr 1fr}
-  #tmvpp .stats{grid-template-columns:1fr}
-  #tmvpp .card.hl{grid-column:1/-1;grid-template-columns:1fr}
-  #tmvpp .steps{grid-template-columns:1fr 1fr}
-}
-@container tmvpp (max-width:540px){
-  #tmvpp section{padding:32px 16px}
-  #tmvpp .hero h1{font-size:26px}
-  #tmvpp .grid,#tmvpp .gallery,#tmvpp .steps{grid-template-columns:1fr}
-  #tmvpp .btn{width:100%;justify-content:flex-start}
-  #tmvpp td{padding:8px 6px;font-size:14px}
-}
-/* Dự phòng cho trình duyệt cũ */
-@supports not (container-type:inline-size){
-@media (max-width:860px){
-  #tmvpp section{padding:40px 22px}
-  #tmvpp .hero h1{font-size:30px}
-  #tmvpp .hero .lead{font-size:17px}
-  #tmvpp .hero-icon{width:96px}
-  #tmvpp .sec-title{font-size:24px}
-  #tmvpp .grid,#tmvpp .gallery{grid-template-columns:1fr 1fr}
-  #tmvpp .stats{grid-template-columns:1fr}
-  #tmvpp .card.hl{grid-column:1/-1;grid-template-columns:1fr}
-  #tmvpp .steps{grid-template-columns:1fr 1fr}
-  #tmvpp section{padding:32px 16px}
-  #tmvpp .hero h1{font-size:26px}
-  #tmvpp .grid,#tmvpp .gallery,#tmvpp .steps{grid-template-columns:1fr}
-  #tmvpp .btn{width:100%;justify-content:flex-start}
-  #tmvpp td{padding:8px 6px;font-size:14px}
-}
-}
-</style>
+<p><span></span></p><!--more-->&nbsp;<p></p><!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TMV PhotoPick - Phần Mềm Lọc Ảnh Bằng AI Cho Windows &amp; Mac - Tùng Mũ Vàng</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        /* --- RESET TOÀN BỘ BLOGGER --- */
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #f8fafc;
+        }
 
-<div id="tmvpp">
+        #landing-page-root {
+            position: fixed;
+            inset: 0;
+            z-index: 2147483640;
+            background-color: #f8fafc;
+            color: #334155;
+            overflow-y: auto;
+            overflow-x: hidden;
+            font-family: 'Inter', sans-serif;
+            line-height: 1.6;
+        }
 
-  <!-- ============ HERO ============ -->
-  <section class="hero">
-    <div class="wrap">
-      <div class="hero-top">
-        <img class="hero-icon" src="https://cdn.jsdelivr.net/gh/Tungmuvang/Magimir@539f1ecb7fec26c5592cd961c7021d42e7f0ba83/images/tmv-photopick/icon.webp" alt="Biểu tượng TMV PhotoPick">
-        <div style="flex:1;min-width:260px">
-          <span class="kicker">Phần mềm lọc ảnh cho Windows &amp; macOS</span>
-          <h1><span class="grad">TMV PhotoPick</span><br>Lọc hàng nghìn tấm ảnh trong vài phút</h1>
-          <p class="lead">Xem ảnh RAW tức thì, chấm sao bằng một phím, để <b style="color:#fff">AI tự tìm ảnh trùng, ảnh mờ, ảnh nhắm mắt</b>, rồi gắn caption IPTC cho cả trăm tấm cùng lúc.</p>
-          <div class="badges">
-            <span class="badge">🪟 Windows 10/11</span>
-            <span class="badge">🍎 macOS (chip M &amp; Intel)</span>
-            <span class="badge">⚡ Không cần mạng</span>
-            <span class="badge">🔒 Ảnh không rời khỏi máy</span>
-          </div>
+        #navbar-iframe, .navbar, .header-outer, .footer-outer, .post-title, .post-footer, .comments {
+            display: none !important;
+            visibility: hidden !important;
+        }
+
+        #landing-page-root img { border: 0 !important; padding: 0 !important; box-shadow: none; background: none; }
+
+        #landing-page-root::-webkit-scrollbar { width: 8px; }
+        #landing-page-root::-webkit-scrollbar-track { background: #f1f5f9; }
+        #landing-page-root::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        #landing-page-root::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        .glass-morphism {
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border-bottom: 1px solid rgba(15, 23, 42, 0.06);
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(15, 23, 42, 0.06);
+            box-shadow: 0 10px 30px -10px rgba(15, 23, 42, 0.04);
+        }
+
+        .text-gradient {
+            background: linear-gradient(135deg, #1d4ed8 0%, #06b6d4 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .btn-gradient {
+            background: linear-gradient(135deg, #2563eb 0%, #06b6d4 100%);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .btn-gradient:hover {
+            background: linear-gradient(135deg, #3b82f6 0%, #0891b2 100%);
+            box-shadow: 0 8px 25px rgba(37, 99, 235, 0.25);
+            transform: translateY(-2px);
+        }
+        .btn-gradient:active { transform: translateY(1px); }
+
+        /* Nhãn AI giống trong app */
+        .ai-chip { display: inline-block; font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 6px; letter-spacing: .02em; }
+
+        /* Nút chọn hệ điều hành trong popup */
+        .os-btn { transition: all 0.2s ease; }
+        .os-btn:hover { border-color: #93c5fd; background: #eff6ff; transform: translateY(-1px); }
+        .os-btn.recommended { border-color: #3b82f6; background: #eff6ff; box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15); }
+
+        /* Showcase Gallery Slider */
+        .slider-container {
+            scroll-snap-type: x mandatory;
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+        }
+        .slider-container::-webkit-scrollbar { display: none; }
+
+        /* Lightbox styling */
+        #lightbox {
+            display: none;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        #lightbox.active {
+            display: flex;
+            opacity: 1;
+        }
+
+        /* Modal styling */
+        #download-modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 2147483647;
+            background: rgba(15, 23, 42, 0.3);
+            backdrop-filter: blur(8px);
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+        }
+        #download-modal.active {
+            display: flex;
+            animation: fadeIn 0.2s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .modal-content {
+            animation: popIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+            max-height: calc(100vh - 3rem);
+            overflow-y: auto;
+        }
+
+        @keyframes popIn {
+            from { transform: scale(0.95); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        /* Decorative Glows */
+        .glow-orb {
+            position: absolute;
+            border-radius: 9999px;
+            filter: blur(120px);
+            opacity: 0.05;
+            z-index: 0;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Popup Modal tải về và hiển thị hướng dẫn cài đặt -->
+    <div id="download-modal">
+        <div class="modal-content w-full max-w-lg bg-white shadow-2xl rounded-[2.5rem] border border-slate-100 overflow-hidden p-8 md:p-10 relative text-left">
+            <div class="absolute -top-24 -left-24 w-48 h-48 bg-blue-600/5 rounded-full filter blur-3xl pointer-events-none"></div>
+            <div class="absolute -bottom-24 -right-24 w-48 h-48 bg-cyan-600/5 rounded-full filter blur-3xl pointer-events-none"></div>
+
+            <button onclick="closeDownloadModal()" class="absolute top-6 right-6 text-slate-400 hover:text-slate-600 transition p-2"><i class="fa-solid fa-xmark text-xl"></i></button>
+
+            <div class="w-16 h-16 bg-gradient-to-tr from-blue-600 to-cyan-500 rounded-2xl flex items-center justify-center mb-6 text-white shadow-xl shadow-blue-500/25">
+                <i class="fa-solid fa-download text-2xl"></i>
+            </div>
+
+            <h4 class="text-2xl font-black text-slate-900 mb-2 tracking-tight uppercase">CHỌN BẢN TẢI &amp; CÀI ĐẶT</h4>
+            <p class="text-sm text-slate-500 mb-6">
+                Chọn đúng hệ điều hành máy của bạn. Bản phù hợp với máy bạn đang dùng đã được đánh dấu sẵn.
+            </p>
+
+            <!-- Chọn bản tải -->
+            <div class="flex flex-col gap-3 mb-6">
+                <button onclick="redirectToDownload('win')" data-os="win" class="os-btn w-full flex items-center gap-4 p-4 rounded-2xl border border-slate-200 bg-white text-left">
+                    <span class="w-11 h-11 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-xl shrink-0"><i class="fa-brands fa-windows"></i></span>
+                    <span class="flex-1">
+                        <span class="block font-black text-slate-900 text-sm">WINDOWS 10 / 11</span>
+                        <span class="block text-xs text-slate-500">Bộ cài .exe · tự tạo icon ngoài Desktop</span>
+                    </span>
+                    <i class="fa-solid fa-cloud-arrow-down text-blue-600"></i>
+                </button>
+                <button onclick="redirectToDownload('mac-arm')" data-os="mac-arm" class="os-btn w-full flex items-center gap-4 p-4 rounded-2xl border border-slate-200 bg-white text-left">
+                    <span class="w-11 h-11 rounded-xl bg-slate-100 text-slate-800 flex items-center justify-center text-xl shrink-0"><i class="fa-brands fa-apple"></i></span>
+                    <span class="flex-1">
+                        <span class="block font-black text-slate-900 text-sm">MAC CHIP M1 – M4</span>
+                        <span class="block text-xs text-slate-500">Apple Silicon · file .dmg</span>
+                    </span>
+                    <i class="fa-solid fa-cloud-arrow-down text-blue-600"></i>
+                </button>
+                <button onclick="redirectToDownload('mac-intel')" data-os="mac-intel" class="os-btn w-full flex items-center gap-4 p-4 rounded-2xl border border-slate-200 bg-white text-left">
+                    <span class="w-11 h-11 rounded-xl bg-slate-100 text-slate-800 flex items-center justify-center text-xl shrink-0"><i class="fa-solid fa-laptop"></i></span>
+                    <span class="flex-1">
+                        <span class="block font-black text-slate-900 text-sm">MAC CHIP INTEL</span>
+                        <span class="block text-xs text-slate-500">Máy Mac đời cũ · file .dmg</span>
+                    </span>
+                    <i class="fa-solid fa-cloud-arrow-down text-blue-600"></i>
+                </button>
+            </div>
+
+            <!-- Quick Guide Box -->
+            <div class="bg-slate-50 border border-slate-100 rounded-2xl p-6 space-y-4">
+                <div class="flex gap-3">
+                    <span class="w-6 h-6 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-bold text-xs shrink-0 mt-0.5"><i class="fa-brands fa-windows text-[10px]"></i></span>
+                    <p class="text-xs text-slate-600"><strong>Windows:</strong> chạy file vừa tải. Nếu hiện <strong>"Windows protected your PC"</strong> thì bấm <strong>More info → Run anyway</strong>, rồi <strong>Install</strong>.</p>
+                </div>
+                <div class="flex gap-3">
+                    <span class="w-6 h-6 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-bold text-xs shrink-0 mt-0.5"><i class="fa-brands fa-apple text-[11px]"></i></span>
+                    <div class="text-xs text-slate-600 flex-1 min-w-0">
+                        <p><strong>macOS:</strong> mở file .dmg, kéo app vào <strong>Applications</strong>, rồi mở <strong>Terminal</strong> dán lệnh:</p>
+                        <div class="mt-2 flex items-center gap-2 bg-slate-900 rounded-lg px-3 py-2">
+                            <code class="flex-1 text-[11px] text-cyan-300 whitespace-nowrap overflow-x-auto">xattr -cr "/Applications/TMV PhotoPick.app"</code>
+                            <button onclick="copyCmd(this)" class="text-[10px] font-bold text-white bg-blue-600 hover:bg-blue-500 rounded-md px-2 py-1 shrink-0">COPY</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
-      </div>
-
-      <div class="dl-row" data-tmvpp-dl>
-        <a class="btn main" data-os="win" href="https://github.com/Tungmuvang/Magimir/releases/download/tmv-photopick-v1.1.0/TMV-PhotoPick-Setup-1.1.0.exe"><span class="ico">🪟</span><span>Tải cho Windows<small>Bộ cài .exe · có icon ngoài Desktop</small></span></a>
-        <a class="btn" data-os="mac-arm" href="https://github.com/Tungmuvang/Magimir/releases/download/tmv-photopick-v1.1.0/TMV-PhotoPick-1.1.0-mac-arm64.dmg"><span class="ico">🍎</span><span>Mac chip M1–M4<small>Apple Silicon (.dmg)</small></span></a>
-        <a class="btn" data-os="mac-intel" href="https://github.com/Tungmuvang/Magimir/releases/download/tmv-photopick-v1.1.0/TMV-PhotoPick-1.1.0-mac-x64.dmg"><span class="ico">💻</span><span>Mac chip Intel<small>Máy Mac đời cũ (.dmg)</small></span></a>
-      </div>
-      <p class="dl-note">Phiên bản 1.1.0 · <a href="https://github.com/Tungmuvang/Magimir/releases/latest" target="_blank" rel="noopener">Xem tất cả phiên bản &amp; bản Portable</a> · Không biết máy mình là loại nào? <a href="#tmvpp-install">Xem hướng dẫn cài</a></p>
-
-      <img class="shot" data-zoom src="https://cdn.jsdelivr.net/gh/Tungmuvang/Magimir@539f1ecb7fec26c5592cd961c7021d42e7f0ba83/images/tmv-photopick/giao-dien-cham-sao.webp" alt="Giao diện TMV PhotoPick: lưới ảnh, nhãn AI và chấm 5 sao" loading="lazy">
     </div>
-  </section>
 
-  <!-- ============ VẤN ĐỀ ============ -->
-  <section class="pain">
-    <div class="wrap">
-      <span class="kicker">Vì sao cần PhotoPick?</span>
-      <h2 class="sec-title">Chụp 2.000 tấm một buổi, lọc mất cả buổi tối?</h2>
-      <p class="sec-sub">Mở từng file RAW trong Lightroom hay Photoshop rất chậm: mỗi tấm phải chờ giải mã. PhotoPick đọc ngay ảnh xem trước có sẵn trong file RAW, nên lướt ảnh mượt như xem ảnh JPEG, rồi để AI đánh dấu sẵn những tấm nên bỏ.</p>
-      <div class="stats">
-        <div class="stat"><b>Tức thì</b><span>Lướt ảnh RAW không phải chờ, kể cả thư mục hàng nghìn tấm</span></div>
-        <div class="stat"><b>1 phím</b><span>Bấm 1–5 chấm sao, 6–9 gắn nhãn màu, T để tag. Không cần chuột</span></div>
-        <div class="stat"><b>AI offline</b><span>Tự tìm ảnh trùng, mờ, nhắm mắt, quá tối hoặc cháy sáng, ngay trên máy</span></div>
-      </div>
+    <div id="landing-page-root">
+
+        <!-- Decorative Glow Orbs (Soft Cyan & Blue Theme) -->
+        <div class="glow-orb w-[400px] h-[400px] bg-blue-500 top-20 left-10"></div>
+        <div class="glow-orb w-[500px] h-[500px] bg-cyan-400 top-[40%] right-[-100px]"></div>
+        <div class="glow-orb w-[300px] h-[300px] bg-blue-300 bottom-20 left-[20%]"></div>
+
+        <!-- Header -->
+        <header class="sticky top-0 z-50 glass-morphism py-4 shadow-sm border-slate-100">
+            <div class="container mx-auto px-4 flex justify-between items-center relative z-10">
+                <div class="flex items-center gap-3">
+                    <span class="font-black text-xl tracking-tighter text-slate-900">TÙNG MŨ VÀNG<span class="text-blue-600">.IN</span></span>
+                </div>
+                <nav class="hidden md:flex items-center gap-6">
+                    <a href="https://www.facebook.com/Tungmuvang2" target="_blank" class="text-sm font-semibold text-slate-600 hover:text-blue-600 transition"><i class="fa-solid fa-user-gear mr-1"></i> Hỗ trợ kỹ thuật</a>
+                    <a href="https://www.facebook.com/share/g/WSTRC1Y9CxpebZrF/" target="_blank" class="bg-blue-50 text-blue-600 px-4 py-2 rounded-full text-xs font-bold border border-blue-200/60 hover:bg-blue-100 hover:text-blue-700 transition"><i class="fa-solid fa-users mr-1"></i> Tham gia Group VIP</a>
+                </nav>
+            </div>
+        </header>
+
+        <main class="container mx-auto px-4 py-8 lg:py-12 max-w-6xl relative z-10">
+
+            <!-- Banner Section -->
+            <section class="mb-12">
+                <div class="rounded-[2.5rem] overflow-hidden shadow-xl border border-slate-200 bg-white p-2">
+                    <img src="https://cdn.jsdelivr.net/gh/Tungmuvang/Magimir@539f1ecb7fec26c5592cd961c7021d42e7f0ba83/images/tmv-photopick/og-share.jpg"
+                         alt="TMV PhotoPick Banner"
+                         class="w-full h-auto block rounded-[2rem]">
+                </div>
+            </section>
+
+            <!-- Hero Section -->
+            <section class="text-center mb-16 max-w-4xl mx-auto">
+                <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-blue-50 border border-blue-100 text-blue-700 text-xs font-bold uppercase tracking-widest mb-6">
+                    <span class="w-2 h-2 rounded-full bg-cyan-500 animate-ping"></span>
+                    <span>Phần Mềm Lọc Ảnh AI Năm 2026</span>
+                </div>
+                <h2 class="text-xl sm:text-2xl md:text-4xl lg:text-5xl font-black text-slate-900 mb-6 leading-tight tracking-tight uppercase whitespace-nowrap">
+                    TMV PHOTOPICK <span class="text-gradient">LỌC ẢNH AI</span>
+                </h2>
+                <p class="text-lg text-slate-600 leading-relaxed max-w-3xl mx-auto">
+                    Chụp cả nghìn tấm mỗi buổi mà ngồi lọc mất cả tối? <span class="text-blue-700 font-bold">TMV PhotoPick</span> giúp bạn xem ảnh RAW tức thì, chấm sao bằng một phím và để <strong class="text-slate-900">AI tự tìm ảnh trùng, ảnh mờ, ảnh nhắm mắt</strong>. Chạy trên cả <strong class="text-slate-900">Windows</strong> và <strong class="text-slate-900">macOS</strong>.
+                </p>
+            </section>
+
+            <!-- Section 1: Download Card & Hướng dẫn cài (Side-by-Side Grid) -->
+            <section class="grid md:grid-cols-12 gap-8 mb-12">
+                <!-- Download Card (Left 6 Columns) -->
+                <div class="md:col-span-6 bg-gradient-to-br from-blue-50/80 to-white/90 p-8 rounded-[2.5rem] border border-blue-100 text-center shadow-xl relative overflow-hidden flex flex-col items-center justify-center gap-6">
+                    <div class="absolute -bottom-20 left-1/2 -translate-x-1/2 w-40 h-40 bg-blue-600/10 rounded-full filter blur-2xl pointer-events-none"></div>
+
+                    <span class="text-[10px] uppercase tracking-widest text-blue-600 font-black">Link Tải Trực Tiếp · Phiên bản 1.1.0</span>
+                    <h3 class="text-2xl font-black text-slate-900 tracking-tight leading-none uppercase">TMV PHOTOPICK DOWNLOAD</h3>
+
+                    <div class="flex flex-wrap items-center justify-center gap-2 text-xs font-bold text-slate-500">
+                        <span class="px-3 py-1 rounded-full bg-white border border-slate-200"><i class="fa-brands fa-windows text-blue-600 mr-1"></i> Windows</span>
+                        <span class="px-3 py-1 rounded-full bg-white border border-slate-200"><i class="fa-brands fa-apple text-slate-800 mr-1"></i> Mac M1–M4</span>
+                        <span class="px-3 py-1 rounded-full bg-white border border-slate-200"><i class="fa-solid fa-laptop text-slate-800 mr-1"></i> Mac Intel</span>
+                    </div>
+
+                    <!-- Nút tải chính -->
+                    <button onclick="openDownloadModal()"
+                            class="w-full flex items-center justify-center gap-3 bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-500 hover:to-cyan-400 text-white font-black py-4 px-6 rounded-2xl shadow-xl shadow-blue-500/20 uppercase tracking-wider text-sm transition-all active:scale-95 duration-200">
+                        <i class="fa-solid fa-cloud-arrow-down text-xl"></i>
+                        <span>TẢI PHẦN MỀM NGAY</span>
+                    </button>
+
+                    <!-- Lượt tải Google App Script -->
+                    <div class="flex flex-col items-center">
+                        <div id="TMV_PhotoPick-count" class="text-4xl font-black text-slate-900">...</div>
+                        <span class="text-[9px] uppercase tracking-widest text-slate-500 font-black mt-1">Tổng lượt tải từ Blog</span>
+                    </div>
+
+                    <div class="w-full h-px bg-slate-100"></div>
+
+                    <!-- Hỗ trợ / Bio Link -->
+                    <a class="flex items-center justify-center gap-2 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold py-3 px-5 rounded-xl shadow-md border border-slate-200 transition-all w-full text-xs"
+                       href="https://www.facebook.com/Tungmuvang2"
+                       rel="nofollow"
+                       target="_blank">
+                        <i class="fa-brands fa-facebook-messenger text-sm text-blue-600"></i>
+                        <span>Liên Hệ Hỗ Trợ Cài Đặt</span>
+                    </a>
+                </div>
+
+                <!-- Guide Card (Right 6 Columns) -->
+                <div class="md:col-span-6 glass-card p-8 rounded-[2.5rem] border border-slate-200/60 shadow-xl flex flex-col justify-center space-y-4">
+                    <h4 class="text-lg font-black text-slate-900 uppercase tracking-wider flex items-center gap-2">
+                        <i class="fa-solid fa-circle-check text-emerald-500 text-xl"></i> Hướng Dẫn Cài Đặt
+                    </h4>
+                    <ol class="text-sm text-slate-600 space-y-3 list-decimal list-inside pl-1">
+                        <li>Bấm nút <strong class="text-slate-900">Tải Phần Mềm Ngay</strong> bên cạnh, chọn bản <strong class="text-slate-900">Windows</strong>, <strong class="text-slate-900">Mac chip M</strong> hoặc <strong class="text-slate-900">Mac Intel</strong>.</li>
+                        <li><strong class="text-blue-600">Windows:</strong> chạy file <strong class="text-slate-900">TMV-PhotoPick-Setup.exe</strong> → <strong>Install</strong>. Cài xong có icon <strong class="text-slate-900">TMV PhotoPick</strong> ngoài Desktop.</li>
+                        <li><strong class="text-blue-600">macOS:</strong> mở file .dmg, kéo app vào <strong class="text-slate-900">Applications</strong>, chạy lệnh Terminal trong cửa sổ tải về (có nút Copy).</li>
+                        <li>Mở app, bấm <strong class="text-blue-600">Mở thư mục</strong> (Ctrl/⌘ + O) hoặc kéo thả thư mục ảnh vào là bắt đầu lọc.</li>
+                    </ol>
+                    <p class="text-xs text-slate-500 bg-slate-50 border border-slate-100 rounded-xl p-3">
+                        <i class="fa-solid fa-circle-info text-blue-600 mr-1"></i> Không biết máy Mac của bạn là chip gì? Vào menu <strong>Apple → About This Mac</strong>, xem dòng <strong>Chip</strong> (Apple M1/M2/M3/M4) hoặc <strong>Processor</strong> (Intel).
+                    </p>
+                </div>
+            </section>
+
+            <!-- Section 2: Gallery Showcase (Full Width) -->
+            <section class="mb-12">
+                <div class="glass-card p-6 md:p-8 rounded-[2.5rem] border border-slate-200/60 shadow-xl space-y-4">
+                    <div class="flex justify-between items-center">
+                        <h4 class="text-base md:text-lg font-black text-slate-900 flex items-center gap-2">
+                            <i class="fa-solid fa-images text-blue-600"></i> Album Ảnh Giao Diện Phần Mềm
+                        </h4>
+                        <span class="text-xs bg-blue-50 text-blue-700 px-3 py-1 rounded-full font-bold uppercase tracking-wider">
+                            <i class="fa-solid fa-wand-magic-sparkles mr-1"></i> Ảnh Thực Tế
+                        </span>
+                    </div>
+                    <div class="relative group rounded-3xl overflow-hidden p-1 bg-slate-50 border border-slate-200">
+                        <div id="slider" class="slider-container flex gap-4 overflow-x-auto scroll-smooth snap-x snap-mandatory py-2">
+                            <div class="slide-item snap-start shrink-0 w-[90%] md:w-[48%] aspect-[16/10] cursor-zoom-in rounded-xl overflow-hidden">
+                                <img src="https://cdn.jsdelivr.net/gh/Tungmuvang/Magimir@539f1ecb7fec26c5592cd961c7021d42e7f0ba83/images/tmv-photopick/giao-dien-cham-sao.webp" alt="Chấm sao: số sao hiện to giữa màn hình" class="w-full h-full object-cover object-top hover:scale-105 transition duration-300" data-index="0">
+                            </div>
+                            <div class="slide-item snap-start shrink-0 w-[90%] md:w-[48%] aspect-[16/10] cursor-zoom-in rounded-xl overflow-hidden">
+                                <img src="https://cdn.jsdelivr.net/gh/Tungmuvang/Magimir@539f1ecb7fec26c5592cd961c7021d42e7f0ba83/images/tmv-photopick/phan-tich-ai.webp" alt="Phân tích ảnh tự động bằng AI" class="w-full h-full object-cover object-top hover:scale-105 transition duration-300" data-index="1">
+                            </div>
+                            <div class="slide-item snap-start shrink-0 w-[90%] md:w-[48%] aspect-[16/10] cursor-zoom-in rounded-xl overflow-hidden">
+                                <img src="https://cdn.jsdelivr.net/gh/Tungmuvang/Magimir@539f1ecb7fec26c5592cd961c7021d42e7f0ba83/images/tmv-photopick/luoi-anh.webp" alt="Lưới ảnh với nhãn Trùng, Mờ, Tối, Đẹp nhất" class="w-full h-full object-cover object-top hover:scale-105 transition duration-300" data-index="2">
+                            </div>
+                            <div class="slide-item snap-start shrink-0 w-[90%] md:w-[48%] aspect-[16/10] cursor-zoom-in rounded-xl overflow-hidden">
+                                <img src="https://cdn.jsdelivr.net/gh/Tungmuvang/Magimir@539f1ecb7fec26c5592cd961c7021d42e7f0ba83/images/tmv-photopick/xem-anh-lon.webp" alt="Xem ảnh lớn và chấm sao" class="w-full h-full object-cover hover:scale-105 transition duration-300" data-index="3">
+                            </div>
+                            <div class="slide-item snap-start shrink-0 w-[90%] md:w-[48%] aspect-[16/10] cursor-zoom-in rounded-xl overflow-hidden">
+                                <img src="https://cdn.jsdelivr.net/gh/Tungmuvang/Magimir@539f1ecb7fec26c5592cd961c7021d42e7f0ba83/images/tmv-photopick/giao-dien-mau.webp" alt="Cài đặt giao diện màu" class="w-full h-full object-cover object-top hover:scale-105 transition duration-300" data-index="4">
+                            </div>
+                        </div>
+
+                        <!-- Slider Nav Buttons -->
+                        <button id="main-prev" class="absolute left-4 top-1/2 -translate-y-1/2 w-10 h-10 flex items-center justify-center rounded-full bg-white/95 text-slate-800 shadow-xl opacity-0 group-hover:opacity-100 transition-opacity border border-slate-200 hover:bg-slate-50"><i class="fa-solid fa-chevron-left"></i></button>
+                        <button id="main-next" class="absolute right-4 top-1/2 -translate-y-1/2 w-10 h-10 flex items-center justify-center rounded-full bg-white/95 text-slate-800 shadow-xl opacity-0 group-hover:opacity-100 transition-opacity border border-slate-200 hover:bg-slate-50"><i class="fa-solid fa-chevron-right"></i></button>
+                    </div>
+                    <p class="text-[10px] text-center text-slate-500 italic"><i class="fa-solid fa-arrows-left-right mr-1"></i> Vuốt ngang xem mẫu • Click ảnh để phóng to xem chi tiết</p>
+                </div>
+            </section>
+
+            <!-- Section 3: Article & Hướng dẫn sử dụng (Full Width Stacked) -->
+            <section class="space-y-12 mb-12">
+                <!-- Article Section -->
+                <article class="glass-card p-8 md:p-12 rounded-[2.5rem] border border-slate-200/60 shadow-lg space-y-8">
+                    <div>
+                        <h3 class="text-2xl font-black text-slate-900 mb-4 flex items-center gap-2">
+                            <i class="fa-solid fa-camera-retro text-blue-600"></i> TMV PhotoPick Là Gì? Có Gì Đặc Biệt?
+                        </h3>
+                        <p class="text-slate-600 leading-relaxed">
+                            Đây là phần mềm xem và lọc ảnh (cull) dành cho phóng viên ảnh, thợ chụp sự kiện, cưới hỏi, thể thao. Thay vì mở từng file RAW trong Lightroom hay Photoshop và chờ giải mã, PhotoPick đọc ngay ảnh xem trước có sẵn trong file RAW nên lướt mượt như xem JPEG. Bạn chấm sao, gắn nhãn màu, tag ảnh chọn bằng một phím; <strong class="text-slate-900">AI chạy ngay trên máy</strong> sẽ đánh dấu sẵn ảnh trùng, ảnh mờ, ảnh nhắm mắt để bạn loại bỏ nhanh hơn.
+                        </p>
+                        <div class="flex flex-wrap gap-2 mt-5">
+                            <span class="ai-chip" style="background:#fef3c7;color:#92400e">TRÙNG</span>
+                            <span class="ai-chip" style="background:#dcfce7;color:#166534">★ ĐẸP NHẤT</span>
+                            <span class="ai-chip" style="background:#fee2e2;color:#991b1b">MỜ</span>
+                            <span class="ai-chip" style="background:#fee2e2;color:#991b1b">TỐI</span>
+                            <span class="ai-chip" style="background:#fee2e2;color:#991b1b">CHÁY</span>
+                            <span class="ai-chip" style="background:#f3e8ff;color:#6b21a8">NHẮM MẮT</span>
+                        </div>
+                    </div>
+
+                    <div class="h-px bg-slate-200/60"></div>
+
+                    <div>
+                        <h4 class="text-xl font-bold text-slate-900 mb-6 flex items-center gap-2">
+                            <i class="fa-solid fa-cube text-cyan-600"></i> Các Tính Năng Nổi Bật Của Phần Mềm
+                        </h4>
+
+                        <!-- Grid Features -->
+                        <div class="grid md:grid-cols-2 gap-6">
+                            <!-- Feature 1 -->
+                            <div class="bg-slate-50 border border-slate-100 p-6 rounded-2xl space-y-3">
+                                <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-lg font-bold">
+                                    <i class="fa-solid fa-wand-magic-sparkles"></i>
+                                </div>
+                                <h5 class="text-base font-bold text-slate-800">AI Lọc Ảnh Trùng, Mờ, Nhắm Mắt</h5>
+                                <p class="text-xs text-slate-500 leading-relaxed">
+                                    Bấm Ctrl/⌘ + J, phần mềm gom ảnh chụp liên tiếp và gợi ý tấm đẹp nhất mỗi nhóm, phát hiện ảnh mờ, rung tay, quá tối, cháy sáng và người nhắm mắt. Một cú bấm để chọn hết ảnh xấu hoặc tag ảnh đạt.
+                                </p>
+                            </div>
+
+                            <!-- Feature 2 -->
+                            <div class="bg-slate-50 border border-slate-100 p-6 rounded-2xl space-y-3">
+                                <div class="w-10 h-10 rounded-xl bg-cyan-50 text-cyan-600 flex items-center justify-center text-lg font-bold">
+                                    <i class="fa-solid fa-bolt"></i>
+                                </div>
+                                <h5 class="text-base font-bold text-slate-800">Xem Ảnh RAW Tức Thì</h5>
+                                <p class="text-xs text-slate-500 leading-relaxed">
+                                    Hỗ trợ Canon CR2/CR3, Nikon NEF, Sony ARW, Fujifilm RAF, Olympus ORF, Panasonic RW2, DNG cùng JPEG, HEIC, PNG, TIFF. Lướt hàng nghìn tấm không phải chờ, tự xoay đúng ảnh dọc.
+                                </p>
+                            </div>
+
+                            <!-- Feature 3 -->
+                            <div class="bg-slate-50 border border-slate-100 p-6 rounded-2xl space-y-3">
+                                <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-lg font-bold">
+                                    <i class="fa-solid fa-star"></i>
+                                </div>
+                                <h5 class="text-base font-bold text-slate-800">Chấm Sao, Nhãn Màu, Tag Bằng 1 Phím</h5>
+                                <p class="text-xs text-slate-500 leading-relaxed">
+                                    Phím 1–5 chấm sao (hiện to giữa màn hình để biết chắc đã chấm), 6–9 gắn nhãn màu, T để tag. Kết quả đọc được trong Lightroom, Bridge, Capture One và Photo Mechanic.
+                                </p>
+                            </div>
+
+                            <!-- Feature 4 -->
+                            <div class="bg-slate-50 border border-slate-100 p-6 rounded-2xl space-y-3">
+                                <div class="w-10 h-10 rounded-xl bg-cyan-50 text-cyan-600 flex items-center justify-center text-lg font-bold">
+                                    <i class="fa-solid fa-pen-to-square"></i>
+                                </div>
+                                <h5 class="text-base font-bold text-slate-800">Caption IPTC Hàng Loạt</h5>
+                                <p class="text-xs text-slate-500 leading-relaxed">
+                                    Gắn Headline, Caption, Keywords, tác giả, bản quyền cho cả trăm ảnh cùng lúc. Có mẫu (template), Code Replacement và hỗ trợ tiếng Việt đầy đủ, phù hợp gửi ảnh cho tòa soạn.
+                                </p>
+                            </div>
+
+                            <!-- Feature 5 -->
+                            <div class="bg-slate-50 border border-slate-100 p-6 rounded-2xl space-y-3">
+                                <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-lg font-bold">
+                                    <i class="fa-solid fa-sd-card"></i>
+                                </div>
+                                <h5 class="text-base font-bold text-slate-800">Nhập Ảnh Từ Thẻ Nhớ + Backup</h5>
+                                <p class="text-xs text-slate-500 leading-relaxed">
+                                    Tự nhận thẻ nhớ, copy sang ổ chính và ổ backup cùng lúc, chia thư mục theo ngày chụp, đổi tên theo mẫu và bỏ qua ảnh đã nhập trước đó.
+                                </p>
+                            </div>
+
+                            <!-- Feature 6 -->
+                            <div class="bg-slate-50 border border-slate-100 p-6 rounded-2xl space-y-3">
+                                <div class="w-10 h-10 rounded-xl bg-cyan-50 text-cyan-600 flex items-center justify-center text-lg font-bold">
+                                    <i class="fa-solid fa-file-export"></i>
+                                </div>
+                                <h5 class="text-base font-bold text-slate-800">Xuất JPEG, Giao Diện Màu, Tự Cập Nhật</h5>
+                                <p class="text-xs text-slate-500 leading-relaxed">
+                                    Xuất ảnh thu nhỏ giữ nguyên caption để gửi khách hay đăng mạng xã hội. 6 giao diện màu tuỳ chọn. App tự thông báo khi có phiên bản mới.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Lời khuyên/Lưu ý -->
+                    <div class="bg-amber-50 border border-amber-100 rounded-2xl p-4 flex gap-3 text-amber-800">
+                        <i class="fa-solid fa-circle-info text-xl flex-shrink-0 mt-0.5 text-amber-600"></i>
+                        <div class="text-xs leading-relaxed">
+                            <strong>Lưu ý từ Tùng Mũ Vàng:</strong> Kết quả AI chỉ là <strong>gợi ý</strong>, phần mềm không tự xoá ảnh nào. Nhận diện nhắm mắt hoạt động tốt khi khuôn mặt đủ lớn và nhìn tương đối thẳng. Ảnh cố ý xoá phông hoặc lia máy có thể bị coi là "mờ", khi đó hãy chọn độ nhạy <strong>Thấp</strong>. File RAW gốc không bao giờ bị sửa: thông tin được ghi ra file .xmp đi kèm.
+                        </div>
+                    </div>
+                </article>
+
+                <!-- Hướng dẫn sử dụng chi tiết -->
+                <div class="glass-card p-8 md:p-12 rounded-[2.5rem] border border-slate-200/60 shadow-lg space-y-6">
+                    <h3 class="text-xl font-bold text-slate-900 flex items-center gap-2">
+                        <i class="fa-solid fa-list-check text-blue-600"></i> Hướng Dẫn Sử Dụng Chi Tiết
+                    </h3>
+                    <div class="space-y-4 text-sm text-slate-600 leading-relaxed">
+                        <p>Lọc xong một buổi chụp với 3 bước:</p>
+                        <div class="grid md:grid-cols-3 gap-6 mt-4">
+                            <div class="bg-slate-50 border border-slate-100 p-5 rounded-2xl">
+                                <span class="w-8 h-8 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center font-bold text-sm mb-3">1</span>
+                                <h6 class="font-bold text-slate-800 mb-1">Mở / Nhập Ảnh</h6>
+                                <p class="text-xs text-slate-500">Bấm <strong>Mở thư mục</strong> (Ctrl/⌘ + O), hoặc cắm thẻ nhớ rồi bấm <strong>Nhập ảnh</strong> (Ctrl/⌘ + G) để copy sang ổ chính và ổ backup.</p>
+                            </div>
+                            <div class="bg-slate-50 border border-slate-100 p-5 rounded-2xl">
+                                <span class="w-8 h-8 rounded-full bg-cyan-50 text-cyan-600 flex items-center justify-center font-bold text-sm mb-3">2</span>
+                                <h6 class="font-bold text-slate-800 mb-1">Phân Tích AI</h6>
+                                <p class="text-xs text-slate-500">Bấm <strong>✨ Phân tích</strong> (Ctrl/⌘ + J), chọn độ nhạy rồi <strong>Bắt đầu</strong>. Dùng ô lọc <strong>"Ảnh xấu / Ảnh tốt / Đẹp nhất"</strong> để xem nhanh từng nhóm.</p>
+                            </div>
+                            <div class="bg-slate-50 border border-slate-100 p-5 rounded-2xl">
+                                <span class="w-8 h-8 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center font-bold text-sm mb-3">3</span>
+                                <h6 class="font-bold text-slate-800 mb-1">Chấm Sao &amp; Xuất Ảnh</h6>
+                                <p class="text-xs text-slate-500">Lướt bằng phím mũi tên, bấm <strong>1–5</strong> chấm sao, <strong>T</strong> tag ảnh chọn. Gắn caption rồi <strong>Xuất JPEG</strong> (Ctrl/⌘ + Shift + S) hoặc mở bằng Lightroom.</p>
+                            </div>
+                        </div>
+                        <div class="bg-slate-50 border border-slate-100 rounded-2xl p-5 mt-2">
+                            <h6 class="font-bold text-slate-800 mb-3"><i class="fa-solid fa-keyboard text-blue-600 mr-1"></i> Phím tắt hay dùng</h6>
+                            <div class="grid sm:grid-cols-2 gap-x-8 gap-y-2 text-xs text-slate-600">
+                                <p><strong class="text-slate-900">Space</strong> · Xem ảnh lớn / đóng</p>
+                                <p><strong class="text-slate-900">1–5 · 0</strong> · Chấm sao · xoá sao</p>
+                                <p><strong class="text-slate-900">6 7 8 9 P</strong> · Nhãn Đỏ · Vàng · Xanh lá · Xanh dương · Tím</p>
+                                <p><strong class="text-slate-900">T</strong> · Tag / bỏ tag</p>
+                                <p><strong class="text-slate-900">Z</strong> · Phóng to 100% soi nét</p>
+                                <p><strong class="text-slate-900">C</strong> · So sánh 2–4 ảnh</p>
+                                <p><strong class="text-slate-900">Ctrl/⌘ + S</strong> · Lưu caption</p>
+                                <p><strong class="text-slate-900">F1</strong> · Xem toàn bộ phím tắt</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Chia sẻ & Hỗ trợ -->
+                <div class="glass-card p-8 md:p-12 rounded-[2.5rem] border border-slate-200/60 shadow-lg space-y-6">
+                    <h3 class="text-xl font-bold text-slate-900 flex items-center gap-2">
+                        <i class="fa-solid fa-share-nodes text-blue-600"></i> Chia Sẻ Cộng Đồng &amp; Hỗ Trợ Kỹ Thuật
+                    </h3>
+                    <p class="text-sm text-slate-600 leading-relaxed">
+                        TMV PhotoPick chạy hoàn toàn <strong class="text-emerald-600 font-bold">OFFLINE</strong> trên máy của bạn: ảnh không bị tải lên mạng. Khi có phiên bản mới, phần mềm tự hiện thông báo để bạn cập nhật, cài đè lên bản cũ mà vẫn giữ nguyên cài đặt.
+                    </p>
+                    <p class="text-sm text-slate-600 leading-relaxed">
+                        Nếu gặp bất cứ khó khăn nào trong quá trình cài đặt hay sử dụng, đừng ngần ngại nhắn tin trực tiếp cho Facebook cá nhân của mình hoặc tham gia Group để được mọi người trợ giúp nhanh nhất.
+                    </p>
+                </div>
+            </section>
+        </main>
+
+        <!-- Footer -->
+        <footer class="py-12 bg-slate-50 border-t border-slate-100 text-slate-500 text-center relative z-10">
+            <div class="container mx-auto px-4">
+                <p class="text-sm font-bold text-slate-600 mb-2">TÙNG MŨ VÀNG IN - CHIA SẺ VÌ CỘNG ĐỒNG</p>
+                <p class="text-[10px] uppercase tracking-widest opacity-65">© 2026 TMV PhotoPick · Tùng Mũ Vàng.</p>
+            </div>
+        </footer>
+
     </div>
-  </section>
 
-  <!-- ============ TÍNH NĂNG ============ -->
-  <section>
-    <div class="wrap">
-      <span class="kicker">Tính năng</span>
-      <h2 class="sec-title">Mọi thứ để lọc và giao ảnh nhanh</h2>
-      <p class="sec-sub">Thiết kế cho phóng viên ảnh, thợ chụp sự kiện, cưới hỏi, thể thao, những người cần chọn ảnh và gửi đi thật nhanh.</p>
-
-      <div class="grid">
-        <div class="card hl">
-          <div>
-            <div class="ci">✨</div>
-            <h3>AI lọc ảnh tự động</h3>
-            <p>Bấm <kbd>Ctrl</kbd>+<kbd>J</kbd> (Mac: <kbd>⌘</kbd>+<kbd>J</kbd>), PhotoPick quét cả thư mục và gắn nhãn cho từng tấm:</p>
-            <div class="chips"><span class="chip c-dup">TRÙNG</span><span class="chip c-best">★ ĐẸP NHẤT</span><span class="chip c-bad">MỜ</span><span class="chip c-bad">TỐI</span><span class="chip c-bad">CHÁY</span><span class="chip c-eye">NHẮM MẮT</span></div>
-            <ul class="ticks">
-              <li>Gom ảnh chụp liên tiếp, gợi ý <b>tấm đẹp nhất</b> mỗi nhóm</li>
-              <li>Phát hiện ảnh mờ, rung tay, lệch nét</li>
-              <li>Phát hiện người <b>nhắm mắt</b> trong ảnh</li>
-              <li>Một cú bấm: chọn hết ảnh xấu, gắn nhãn đỏ, hoặc tag ảnh đạt</li>
-              <li>Chạy hoàn toàn trên máy, không tải ảnh lên mạng</li>
-            </ul>
-          </div>
-          <img data-zoom src="https://cdn.jsdelivr.net/gh/Tungmuvang/Magimir@539f1ecb7fec26c5592cd961c7021d42e7f0ba83/images/tmv-photopick/phan-tich-ai.webp" alt="Hộp thoại phân tích ảnh tự động" loading="lazy">
+    <!-- Lightbox Modal -->
+    <div id="lightbox" class="hidden fixed inset-0 bg-slate-950/95 z-[2147483647] items-center justify-center select-none backdrop-blur-md">
+        <button id="lb-close" class="absolute top-6 right-6 text-slate-400 hover:text-white text-3xl transition p-2"><i class="fa-solid fa-xmark"></i></button>
+        <button id="lb-prev" class="absolute left-4 top-1/2 -translate-y-1/2 w-12 h-12 rounded-full bg-slate-900/60 hover:bg-slate-800 text-white text-xl flex items-center justify-center border border-slate-800"><i class="fa-solid fa-chevron-left"></i></button>
+        <button id="lb-next" class="absolute right-4 top-1/2 -translate-y-1/2 w-12 h-12 rounded-full bg-slate-900/60 hover:bg-slate-800 text-white text-xl flex items-center justify-center border border-slate-800"><i class="fa-solid fa-chevron-right"></i></button>
+        <div class="w-full h-full flex items-center justify-center p-4 md:p-12" id="lb-container">
+            <img id="lightbox-img" src="" class="max-w-full max-h-full rounded-2xl shadow-2xl object-contain transition-all duration-300">
         </div>
-
-        <div class="card"><div class="ci">⚡</div><h3>Xem RAW tức thì</h3><p>Canon CR2/CR3, Nikon NEF, Sony ARW, Fujifilm RAF, Olympus ORF, Panasonic RW2, DNG… và JPEG, HEIC, PNG, TIFF. Tự xoay đúng ảnh dọc.</p></div>
-        <div class="card"><div class="ci">⭐</div><h3>Chấm sao, nhãn màu, tag</h3><p>Số sao hiện to giữa màn hình để biết chắc đã chấm. Đọc được trong <b>Lightroom, Bridge, Capture One, Photo Mechanic</b>.</p></div>
-        <div class="card"><div class="ci">🔍</div><h3>Phóng to &amp; so sánh</h3><p><kbd>Space</kbd> xem ảnh lớn, <kbd>Z</kbd> phóng 100% để soi nét, <kbd>C</kbd> đặt 2–4 tấm cạnh nhau để chọn.</p></div>
-        <div class="card"><div class="ci">📝</div><h3>Caption IPTC hàng loạt</h3><p>Headline, Caption, Keywords, tác giả, bản quyền… cho nhiều ảnh cùng lúc. Có mẫu (template), Code Replacement (<code style="color:#ffe08a">\23\</code> thành tên VĐV), hỗ trợ tiếng Việt.</p></div>
-        <div class="card"><div class="ci">💾</div><h3>Nhập ảnh từ thẻ nhớ</h3><p>Tự nhận thẻ, copy sang ổ chính <b>và ổ backup cùng lúc</b>, chia thư mục theo ngày, đổi tên theo mẫu, bỏ qua ảnh đã nhập.</p></div>
-        <div class="card"><div class="ci">📤</div><h3>Xuất JPEG gửi đi</h3><p>Thu nhỏ ảnh để gửi tòa soạn, khách hàng hay đăng mạng xã hội, giữ nguyên caption và thông tin bản quyền.</p></div>
-        <div class="card"><div class="ci">🎨</div><h3>6 giao diện màu</h3><p>Tối, Đen tuyền, Mũ Vàng, Xanh đêm, Xám trung tính (đánh giá màu chuẩn), Sáng, kèm màu nhấn tuỳ chọn.</p></div>
-        <div class="card"><div class="ci">🛡️</div><h3>An toàn cho file gốc</h3><p>Không bao giờ sửa file RAW: thông tin được ghi ra file <code style="color:#ffe08a">.xmp</code> đi kèm. Xoá ảnh thì vào Thùng rác, lấy lại được.</p></div>
-        <div class="card"><div class="ci">🔔</div><h3>Tự báo bản mới</h3><p>Có phiên bản mới, app tự hiện thông báo và nút tải đúng bản cho máy của bạn.</p></div>
-      </div>
+        <div id="lightbox-counter" class="absolute bottom-8 left-1/2 -translate-x-1/2 text-white font-bold bg-slate-900/80 px-4 py-1.5 rounded-full border border-slate-800 text-xs"></div>
     </div>
-  </section>
 
-  <!-- ============ ẢNH MÀN HÌNH ============ -->
-  <section style="background:var(--bg2)">
-    <div class="wrap">
-      <span class="kicker">Ảnh thực tế</span>
-      <h2 class="sec-title">Xem PhotoPick hoạt động</h2>
-      <p class="sec-sub">Bấm vào ảnh để phóng to.</p>
-      <div class="gallery">
-        <figure><img data-zoom src="https://cdn.jsdelivr.net/gh/Tungmuvang/Magimir@539f1ecb7fec26c5592cd961c7021d42e7f0ba83/images/tmv-photopick/luoi-anh.webp" alt="Lưới ảnh với nhãn AI" loading="lazy"><figcaption><b>Lưới ảnh sau khi phân tích:</b> nhãn Trùng / Mờ / Tối / Cháy và ★ Đẹp nhất hiện ngay dưới mỗi tấm.</figcaption></figure>
-        <figure><img data-zoom src="https://cdn.jsdelivr.net/gh/Tungmuvang/Magimir@539f1ecb7fec26c5592cd961c7021d42e7f0ba83/images/tmv-photopick/xem-anh-lon.webp" alt="Xem ảnh lớn và chấm sao" loading="lazy"><figcaption><b>Xem ảnh lớn:</b> bấm 1–5 để chấm sao, số sao hiện to giữa màn hình, ảnh đứng yên để bạn kiểm tra.</figcaption></figure>
-        <figure><img data-zoom src="https://cdn.jsdelivr.net/gh/Tungmuvang/Magimir@539f1ecb7fec26c5592cd961c7021d42e7f0ba83/images/tmv-photopick/phan-tich-ai.webp" alt="Kết quả phân tích AI" loading="lazy"><figcaption><b>Kết quả AI:</b> 16 ảnh phân tích trong khoảng 1 giây. Chọn hết ảnh xấu chỉ với một cú bấm.</figcaption></figure>
-        <figure><img data-zoom src="https://cdn.jsdelivr.net/gh/Tungmuvang/Magimir@539f1ecb7fec26c5592cd961c7021d42e7f0ba83/images/tmv-photopick/giao-dien-mau.webp" alt="Chọn giao diện màu" loading="lazy"><figcaption><b>Cài đặt giao diện:</b> 6 giao diện màu và màu nhấn tuỳ thích.</figcaption></figure>
-      </div>
-    </div>
-  </section>
+    <!-- UI Scripts -->
+    <script>
+        (function() {
+            const downloadModal = document.getElementById('download-modal');
+            const root = document.getElementById('landing-page-root');
 
-  <!-- ============ QUY TRÌNH ============ -->
-  <section>
-    <div class="wrap">
-      <span class="kicker">Cách dùng</span>
-      <h2 class="sec-title">Lọc xong một buổi chụp trong 4 bước</h2>
-      <p class="sec-sub">&nbsp;</p>
-      <div class="steps">
-        <div class="step"><h3>Nhập ảnh</h3><p>Cắm thẻ nhớ, bấm <b>Nhập ảnh</b> (<kbd>Ctrl</kbd>+<kbd>G</kbd>). Ảnh được copy sang ổ chính và ổ backup.</p></div>
-        <div class="step"><h3>Để AI lọc</h3><p>Bấm <b>✨ Phân tích</b>. Ảnh trùng, mờ, nhắm mắt được đánh dấu sẵn.</p></div>
-        <div class="step"><h3>Chấm sao</h3><p>Lướt bằng phím mũi tên, bấm <kbd>1</kbd>–<kbd>5</kbd> chấm sao, <kbd>T</kbd> tag ảnh chọn.</p></div>
-        <div class="step"><h3>Gửi đi</h3><p>Gắn caption, rồi <b>Xuất JPEG</b> (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd>) hoặc mở bằng Lightroom.</p></div>
-      </div>
-    </div>
-  </section>
+            // Link tải trực tiếp từ GitHub Releases (đổi số phiên bản khi ra bản mới)
+            const DOWNLOADS = {
+                'win': 'https://github.com/Tungmuvang/Magimir/releases/download/tmv-photopick-v1.1.0/TMV-PhotoPick-Setup-1.1.0.exe',
+                'mac-arm': 'https://github.com/Tungmuvang/Magimir/releases/download/tmv-photopick-v1.1.0/TMV-PhotoPick-1.1.0-mac-arm64.dmg',
+                'mac-intel': 'https://github.com/Tungmuvang/Magimir/releases/download/tmv-photopick-v1.1.0/TMV-PhotoPick-1.1.0-mac-x64.dmg'
+            };
+            const REDIRECT_PAGE = 'https://www.tungmuvang.in/p/chuyen-huong-trang-web_11.html?url=';
 
-  <!-- ============ CÀI ĐẶT ============ -->
-  <section class="install" id="tmvpp-install">
-    <div class="wrap">
-      <span class="kicker">Tải về &amp; cài đặt</span>
-      <h2 class="sec-title">Cài đặt trong 1 phút</h2>
-      <p class="sec-sub">Chọn đúng hệ điều hành của bạn:</p>
-      <div class="tabs">
-        <button type="button" class="tab on" data-tab="win">🪟 Windows</button>
-        <button type="button" class="tab" data-tab="mac">🍎 macOS</button>
-      </div>
+            // Đánh dấu sẵn bản phù hợp với máy người xem
+            const ua = navigator.userAgent || '';
+            const guessOs = /Windows/i.test(ua) ? 'win' : (/Mac OS X|Macintosh/i.test(ua) ? 'mac-arm' : '');
+            if (guessOs) {
+                const rec = downloadModal.querySelector('[data-os="' + guessOs + '"]');
+                if (rec) rec.classList.add('recommended');
+            }
 
-      <div class="pane on" data-pane="win">
-        <a class="btn main" href="https://github.com/Tungmuvang/Magimir/releases/download/tmv-photopick-v1.1.0/TMV-PhotoPick-Setup-1.1.0.exe"><span class="ico">⬇️</span><span>TMV-PhotoPick-Setup-1.1.0.exe<small>Windows 10/11 · 64-bit</small></span></a>
-        <ol>
-          <li>Nhấp đúp file vừa tải.</li>
-          <li>Nếu hiện màn hình xanh <b>"Windows protected your PC"</b>: bấm <b>More info</b> rồi <b>Run anyway</b> (do phần mềm chưa mua chứng chỉ ký số, không phải virus).</li>
-          <li>Chọn thư mục cài (để mặc định cũng được), bấm <b>Install</b>, rồi <b>Finish</b>.</li>
-          <li>Mở <b>TMV PhotoPick</b> từ biểu tượng ngoài Desktop hoặc Start Menu.</li>
-        </ol>
-        <p class="tip">Không muốn cài? Tải bản <b>Portable</b> ở <a href="https://github.com/Tungmuvang/Magimir/releases/latest" target="_blank" rel="noopener">trang phiên bản</a>: nhấp đúp là chạy. Muốn gỡ: <i>Settings → Apps → TMV PhotoPick → Uninstall</i>.</p>
-      </div>
+            // Open Modal
+            window.openDownloadModal = function() {
+                downloadModal.classList.add('active');
+                root.style.overflow = 'hidden';
+            };
 
-      <div class="pane" data-pane="mac">
-        <p style="margin-bottom:10px">Kiểm tra loại chip: menu <b> Apple → About This Mac</b>, xem dòng <b>Chip</b> (Apple M1/M2/M3/M4) hoặc <b>Processor</b> (Intel).</p>
-        <a class="btn main" href="https://github.com/Tungmuvang/Magimir/releases/download/tmv-photopick-v1.1.0/TMV-PhotoPick-1.1.0-mac-arm64.dmg"><span class="ico">🍎</span><span>Mac chip M1–M4<small>TMV-PhotoPick-1.1.0-mac-arm64.dmg</small></span></a>
-        <a class="btn" href="https://github.com/Tungmuvang/Magimir/releases/download/tmv-photopick-v1.1.0/TMV-PhotoPick-1.1.0-mac-x64.dmg"><span class="ico">💻</span><span>Mac chip Intel<small>TMV-PhotoPick-1.1.0-mac-x64.dmg</small></span></a>
-        <ol>
-          <li>Mở file <b>.dmg</b>, kéo <b>TMV PhotoPick</b> vào thư mục <b>Applications</b>.</li>
-          <li>Mở <b>Terminal</b> (bấm <kbd>⌘</kbd>+<kbd>Space</kbd>, gõ <i>Terminal</i>), dán lệnh sau rồi bấm Enter:
-            <div class="code"><code>xattr -cr "/Applications/TMV PhotoPick.app"</code><button type="button" class="copy">Copy</button></div>
-          </li>
-          <li>Mở app từ <b>Launchpad</b>. Muốn giữ ở Dock: chuột phải biểu tượng ở Dock, chọn <i>Options → Keep in Dock</i>.</li>
-        </ol>
-        <p class="tip">Nếu macOS báo <b>"app is damaged"</b> hoặc không mở được, chạy thêm lệnh:</p>
-        <div class="code"><code>codesign --force --deep -s - "/Applications/TMV PhotoPick.app"</code><button type="button" class="copy">Copy</button></div>
-      </div>
-    </div>
-  </section>
+            // Close Modal
+            window.closeDownloadModal = function() {
+                downloadModal.classList.remove('active');
+                root.style.overflow = 'auto';
+            };
+            downloadModal.addEventListener('click', function(e) { if (e.target === downloadModal) closeDownloadModal(); });
 
-  <!-- ============ PHÍM TẮT ============ -->
-  <section>
-    <div class="wrap">
-      <span class="kicker">Phím tắt</span>
-      <h2 class="sec-title">Lọc ảnh không cần chạm chuột</h2>
-      <p class="sec-sub">Trên Mac, dùng <kbd>⌘</kbd> thay cho <kbd>Ctrl</kbd>. Bấm <kbd>F1</kbd> trong app để xem đầy đủ.</p>
-      <table>
-        <tr><td><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd></td><td>Chuyển ảnh (giữ <kbd>Shift</kbd> để chọn nhiều)</td></tr>
-        <tr><td><kbd>Space</kbd></td><td>Xem ảnh lớn / đóng</td></tr>
-        <tr><td><kbd>1</kbd> … <kbd>5</kbd> · <kbd>0</kbd></td><td>Chấm sao · xoá sao</td></tr>
-        <tr><td><kbd>6</kbd> <kbd>7</kbd> <kbd>8</kbd> <kbd>9</kbd> <kbd>P</kbd></td><td>Nhãn Đỏ · Vàng · Xanh lá · Xanh dương · Tím</td></tr>
-        <tr><td><kbd>T</kbd></td><td>Tag / bỏ tag ảnh chọn</td></tr>
-        <tr><td><kbd>Z</kbd></td><td>Phóng to 100% để soi nét</td></tr>
-        <tr><td><kbd>C</kbd></td><td>So sánh 2–4 ảnh cạnh nhau</td></tr>
-        <tr><td><kbd>Ctrl</kbd>+<kbd>J</kbd></td><td>✨ Phân tích AI: trùng, mờ, nhắm mắt, phơi sáng</td></tr>
-        <tr><td><kbd>Ctrl</kbd>+<kbd>G</kbd></td><td>Nhập ảnh từ thẻ nhớ</td></tr>
-        <tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd></td><td>Lưu caption / metadata</td></tr>
-        <tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd></td><td>Xuất JPEG</td></tr>
-        <tr><td><kbd>Delete</kbd></td><td>Chuyển ảnh vào Thùng rác</td></tr>
-      </table>
-    </div>
-  </section>
+            // Chuyển hướng tải theo hệ điều hành
+            window.redirectToDownload = function(os) {
+                const link = DOWNLOADS[os] || DOWNLOADS['win'];
+                if (typeof updateDownloadCount === 'function') {
+                    updateDownloadCount('TMV_PhotoPick');
+                }
+                showToast("Đang chuyển hướng tải phần mềm...");
+                setTimeout(() => {
+                    window.open(REDIRECT_PAGE + encodeURIComponent(link), "_blank");
+                }, 1000);
+            };
 
-  <!-- ============ HỎI ĐÁP ============ -->
-  <section style="background:var(--bg2)">
-    <div class="wrap">
-      <span class="kicker">Hỏi đáp</span>
-      <h2 class="sec-title">Câu hỏi thường gặp</h2>
-      <p class="sec-sub">&nbsp;</p>
-      <details><summary>PhotoPick có sửa file RAW gốc của tôi không?</summary><p>Không. Với file RAW, số sao, nhãn màu và caption được ghi ra file <b>.xmp</b> cùng tên đặt cạnh ảnh (Lightroom, Bridge, Capture One đều đọc được). Với JPEG/TIFF/DNG thì ghi thẳng vào file theo chuẩn IPTC/XMP.</p></details>
-      <details><summary>AI có gửi ảnh của tôi lên mạng không?</summary><p>Không. Toàn bộ phân tích (ảnh trùng, mờ, nhắm mắt, phơi sáng) chạy ngay trên máy của bạn, không cần Internet. Ảnh không rời khỏi máy.</p></details>
-      <details><summary>AI có xoá ảnh tự động không?</summary><p>Không. AI chỉ gắn nhãn gợi ý. Bạn tự xem lại rồi quyết định. Ảnh xoá được chuyển vào Thùng rác, vẫn khôi phục được. Lưu ý: ảnh cố ý xoá phông hoặc lia máy có thể bị coi là "mờ"; khi đó hãy chọn độ nhạy <b>Thấp</b>.</p></details>
-      <details><summary>Nhận diện nhắm mắt chính xác đến đâu?</summary><p>Hoạt động tốt khi khuôn mặt đủ lớn trong khung hình và nhìn tương đối thẳng. Mặt quá nhỏ, quay nghiêng hoặc bị che có thể không được nhận ra.</p></details>
-      <details><summary>Máy tính cần cấu hình thế nào?</summary><p>Windows 10/11 64-bit hoặc macOS (chip Apple M hoặc Intel). Máy văn phòng phổ thông đã chạy mượt; ổ SSD giúp lướt ảnh nhanh hơn.</p></details>
-      <details><summary>Vì sao Windows / macOS cảnh báo khi mở lần đầu?</summary><p>Vì phần mềm chưa mua chứng chỉ ký số của Microsoft/Apple. Đây là cảnh báo chung cho phần mềm chưa ký, không phải virus. Làm theo phần <a href="#tmvpp-install">Cài đặt</a> ở trên để mở.</p></details>
-      <details><summary>Có bản mới thì cập nhật thế nào?</summary><p>App tự hiện thông báo khi có phiên bản mới. Bấm <b>Tải về</b> rồi cài đè lên bản cũ. Cài đặt, mẫu caption và kết quả phân tích được giữ nguyên.</p></details>
-    </div>
-  </section>
+            // Copy lệnh Terminal cho macOS
+            window.copyCmd = function(btn) {
+                const text = btn.parentNode.querySelector('code').textContent;
+                const done = () => { btn.textContent = 'ĐÃ COPY'; setTimeout(() => { btn.textContent = 'COPY'; }, 1800); };
+                if (navigator.clipboard) {
+                    navigator.clipboard.writeText(text).then(done, done);
+                } else {
+                    const t = document.createElement('textarea');
+                    t.value = text; document.body.appendChild(t); t.select();
+                    try { document.execCommand('copy'); } catch (e) {}
+                    t.remove(); done();
+                }
+            };
 
-  <!-- ============ CTA ============ -->
-  <section class="cta">
-    <div class="wrap">
-      <h2 class="sec-title">Sẵn sàng lọc ảnh nhanh hơn?</h2>
-      <p class="sec-sub" style="margin-left:auto;margin-right:auto">Tải TMV PhotoPick và thử ngay với buổi chụp gần nhất của bạn.</p>
-      <div class="dl-row" data-tmvpp-dl>
-        <a class="btn main" data-os="win" href="https://github.com/Tungmuvang/Magimir/releases/download/tmv-photopick-v1.1.0/TMV-PhotoPick-Setup-1.1.0.exe"><span class="ico">🪟</span><span>Tải cho Windows<small>Bộ cài .exe</small></span></a>
-        <a class="btn" data-os="mac-arm" href="https://github.com/Tungmuvang/Magimir/releases/download/tmv-photopick-v1.1.0/TMV-PhotoPick-1.1.0-mac-arm64.dmg"><span class="ico">🍎</span><span>Mac chip M1–M4<small>Apple Silicon</small></span></a>
-        <a class="btn" data-os="mac-intel" href="https://github.com/Tungmuvang/Magimir/releases/download/tmv-photopick-v1.1.0/TMV-PhotoPick-1.1.0-mac-x64.dmg"><span class="ico">💻</span><span>Mac chip Intel<small>Máy Mac đời cũ</small></span></a>
-      </div>
-    </div>
-  </section>
+            // Custom Toast Alert
+            window.showToast = function(message) {
+                let toast = document.getElementById('toast');
+                if (!toast) {
+                    toast = document.createElement('div');
+                    toast.id = 'toast';
+                    toast.className = 'fixed bottom-5 left-1/2 -translate-x-1/2 z-[2147483647] bg-blue-600 text-white text-sm font-bold px-6 py-3.5 rounded-xl shadow-2xl transition-all duration-300 transform translate-y-10 opacity-0 flex items-center gap-2 border border-blue-500';
+                    document.body.appendChild(toast);
+                }
+                toast.innerHTML = `<i class="fa-solid fa-circle-check text-base"></i> <span>${message}</span>`;
 
-  <div class="foot">
-    Cần hỗ trợ? <a href="https://t.me/tungmuvang" target="_blank" rel="noopener">Telegram</a> · <a href="https://www.facebook.com/groups/703766832631717" target="_blank" rel="noopener">Nhóm Facebook</a><br>
-    © TMV · TMV PhotoPick 1.1.0
-  </div>
-</div>
+                setTimeout(() => {
+                    toast.classList.remove('translate-y-10', 'opacity-0');
+                    toast.classList.add('translate-y-0', 'opacity-100');
+                }, 10);
 
-<div id="tmvpp-lb"><img alt=""></div>
+                setTimeout(() => {
+                    toast.classList.remove('translate-y-0', 'opacity-100');
+                    toast.classList.add('translate-y-10', 'opacity-0');
+                }, 3000);
+            };
 
-<script>
-(function () {
-  var root = document.getElementById('tmvpp');
-  if (!root) return;
-  // Đưa nút tải đúng hệ điều hành của người xem lên đầu và làm nổi bật
-  var ua = navigator.userAgent || '';
-  var os = /Windows/i.test(ua) ? 'win' : /Mac OS X|Macintosh/i.test(ua) ? 'mac-arm' : '';
-  if (os) {
-    root.querySelectorAll('[data-tmvpp-dl]').forEach(function (row) {
-      var b = row.querySelector('[data-os="' + os + '"]');
-      if (!b) return;
-      row.querySelectorAll('.btn').forEach(function (x) { x.classList.remove('main'); });
-      b.classList.add('main');
-      row.insertBefore(b, row.firstChild);
-    });
-    if (os !== 'win') {
-      root.querySelectorAll('.tab').forEach(function (t) { t.classList.toggle('on', t.getAttribute('data-tab') === 'mac'); });
-      root.querySelectorAll('.pane').forEach(function (p) { p.classList.toggle('on', p.getAttribute('data-pane') === 'mac'); });
-    }
-  }
-  // Tab Windows / macOS
-  root.querySelectorAll('.tab').forEach(function (t) {
-    t.addEventListener('click', function () {
-      var id = t.getAttribute('data-tab');
-      root.querySelectorAll('.tab').forEach(function (x) { x.classList.toggle('on', x === t); });
-      root.querySelectorAll('.pane').forEach(function (p) { p.classList.toggle('on', p.getAttribute('data-pane') === id); });
-    });
-  });
-  // Nút Copy lệnh Terminal
-  root.querySelectorAll('.copy').forEach(function (b) {
-    b.addEventListener('click', function () {
-      var text = b.parentNode.querySelector('code').textContent;
-      var done = function () { b.textContent = 'Đã copy ✓'; setTimeout(function () { b.textContent = 'Copy'; }, 1800); };
-      if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, done);
-      else { var t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); } catch (e) {} t.remove(); done(); }
-    });
-  });
-  // Bấm ảnh để phóng to
-  var lb = document.getElementById('tmvpp-lb');
-  if (lb && lb.parentNode !== document.body) document.body.appendChild(lb); // tránh bị khung bài viết của Blogspot cắt mất
-  root.querySelectorAll('img[data-zoom]').forEach(function (img) {
-    img.addEventListener('click', function () { lb.querySelector('img').src = img.src; lb.classList.add('on'); });
-  });
-  lb.addEventListener('click', function () { lb.classList.remove('on'); });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') lb.classList.remove('on'); });
-})();
-</script>
+            // Gallery Slider & Lightbox
+            const slider = document.getElementById('slider');
+            const lightbox = document.getElementById('lightbox');
+            const lbImg = document.getElementById('lightbox-img');
+            const lbCounter = document.getElementById('lightbox-counter');
+            const images = Array.from(document.querySelectorAll('#slider img')).map(img => img.src);
+            let currentIdx = 0;
+
+            if (slider && lightbox && lbImg && lbCounter) {
+                const prevBtn = document.getElementById('main-prev');
+                const nextBtn = document.getElementById('main-next');
+
+                if (prevBtn) {
+                    prevBtn.onclick = () => slider.scrollBy({ left: -slider.clientWidth, behavior: 'smooth' });
+                }
+                if (nextBtn) {
+                    nextBtn.onclick = () => slider.scrollBy({ left: slider.clientWidth, behavior: 'smooth' });
+                }
+
+                function updateLB() {
+                    lbImg.style.opacity = '0';
+                    lbImg.style.transform = 'scale(0.95)';
+                    setTimeout(() => {
+                        lbImg.src = images[currentIdx];
+                        lbCounter.innerText = (currentIdx + 1) + " / " + images.length;
+                        lbImg.style.opacity = '1';
+                        lbImg.style.transform = 'scale(1)';
+                    }, 150);
+                }
+
+                window.openLightbox = function(idx) {
+                    currentIdx = parseInt(idx);
+                    updateLB();
+                    lightbox.classList.add('active');
+                    root.style.overflow = 'hidden';
+                };
+
+                function closeLightbox() {
+                    lightbox.classList.remove('active');
+                    root.style.overflow = 'auto';
+                }
+
+                document.querySelectorAll('#slider img').forEach(img => {
+                    img.onclick = function() { openLightbox(this.getAttribute('data-index')); };
+                });
+
+                const lbClose = document.getElementById('lb-close');
+                const lbNext = document.getElementById('lb-next');
+                const lbPrev = document.getElementById('lb-prev');
+
+                if (lbClose) lbClose.onclick = closeLightbox;
+                if (lbNext) {
+                    lbNext.onclick = (e) => {
+                        e.stopPropagation();
+                        currentIdx = (currentIdx + 1) % images.length;
+                        updateLB();
+                    };
+                }
+                if (lbPrev) {
+                    lbPrev.onclick = (e) => {
+                        e.stopPropagation();
+                        currentIdx = (currentIdx - 1 + images.length) % images.length;
+                        updateLB();
+                    };
+                }
+
+                lightbox.onclick = closeLightbox;
+                lbImg.onclick = (e) => e.stopPropagation();
+
+                document.addEventListener('keydown', (e) => {
+                    if (e.key === 'Escape') { closeLightbox(); closeDownloadModal(); }
+                    if (!lightbox.classList.contains('active')) return;
+                    if (e.key === 'ArrowRight') { currentIdx = (currentIdx + 1) % images.length; updateLB(); }
+                    if (e.key === 'ArrowLeft') { currentIdx = (currentIdx - 1 + images.length) % images.length; updateLB(); }
+                });
+            }
+        })();
+    </script>
+
+    <!-- Google Apps Script SDK (Tương thích demo.html) -->
+    <script>
+        var scriptUrl = "https://script.google.com/macros/s/AKfycbwVcshgWYXb-FWD44TJGaqvQlsOI_dsRJyHd1T5aH4RLE1YEgiNd8172M_UOpmr9W9V2g/exec";
+
+        function updateDownloadCount(platform) {
+            fetch(scriptUrl + "?url=" + encodeURIComponent(platform) + "&action=increment")
+                .then(response => response.text())
+                .then(count => {
+                    const countEl = document.getElementById(platform + "-count");
+                    if (countEl) countEl.innerText = count;
+                }).catch(e => console.error(e));
+        }
+
+        function getDownloadCount(platform) {
+            fetch(scriptUrl + "?url=" + encodeURIComponent(platform))
+                .then(response => response.text())
+                .then(count => {
+                    const countEl = document.getElementById(platform + "-count");
+                    if (countEl) countEl.innerText = count;
+                }).catch(e => console.error(e));
+        }
+
+        // Khởi tạo lấy lượt tải của TMV PhotoPick
+        getDownloadCount("TMV_PhotoPick");
+    </script>
+</body>
+</html>
