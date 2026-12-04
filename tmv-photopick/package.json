@@ -8,6 +8,10 @@
   "license": "MIT",
   "author": "TMV",
   "tmvUpdateRepo": "Tungmuvang/Magimir",
+  "tmvAuth": {
+    "googleClientId": "",
+    "licenseUrl": ""
+  },
   "scripts": {
     "start": "electron .",
     "test": "node --test test/*.test.js",
