@@ -13,7 +13,8 @@
 | **Xem ảnh RAW tức thì** | Không giải mã RAW mà lấy ảnh JPEG preview nhúng sẵn trong file → lướt hàng nghìn ảnh rất nhanh. Tự xoay đúng chiều ảnh dọc. Thumbnail được tạo song song ở nền và lưu cache. |
 | **Định dạng** | JPEG, PNG, WebP, HEIC, TIFF, DNG, và RAW: Canon (CR2, CR3, CRW), Nikon (NEF, NRW), Sony (ARW, SR2), Fujifilm (RAF), Olympus/OM (ORF), Panasonic (RW2), Pentax (PEF), Leica, Hasselblad (3FR), Phase One (IIQ), Samsung (SRW)… |
 | **✨ Phân tích tự động (AI)** | Bấm **Phân tích** (`Ctrl/Cmd+J`): tìm **ảnh trùng / chụp liên tiếp gần giống** và gợi ý tấm **đẹp nhất** mỗi nhóm, phát hiện **ảnh mờ / rung**, **quá tối / cháy sáng**, và **nhắm mắt** (nhận diện khuôn mặt chạy offline ngay trên máy, không gửi ảnh đi đâu). Lọc nhanh "Ảnh xấu / Ảnh tốt / Trùng / Đẹp nhất…", rồi một cú bấm để chọn hết ảnh xấu, gắn nhãn đỏ hoặc tag ảnh tốt. Kết quả được lưu lại, mở lại thư mục không phải phân tích lại. |
-| **Lọc ảnh (cull)** | Tag (`T`), chấm 0–5 sao (`0`–`5`), nhãn màu (`6`–`9`, `P`), tự chuyển sang ảnh kế tiếp. Lọc theo tag / số sao / nhãn / loại file / từ khoá; sắp xếp theo ngày chụp, tên, số sao… |
+| **Giao diện màu** | 6 giao diện: Tối, Đen tuyền, Mũ Vàng, Xanh đêm, Xám trung tính (chuẩn để đánh giá màu ảnh), Sáng; cùng 8 màu nhấn có sẵn hoặc tự chọn màu bất kỳ (**Cài đặt**). |
+| **Lọc ảnh (cull)** | Tag (`T`), chấm 0–5 sao (`0`–`5`), nhãn màu (`6`–`9`, `P`), chấm xong hiện to số sao ở giữa phía dưới màn hình và đứng yên ở ảnh đó (bật *Tự chuyển sang ảnh kế tiếp* trong Cài đặt nếu muốn). Lọc theo tag / số sao / nhãn / loại file / từ khoá; sắp xếp theo ngày chụp, tên, số sao… |
 | **Loupe & So sánh** | `Space` xem ảnh lớn, `Z` hoặc nhấp chuột để zoom 100% và kéo để di chuyển; `C` so sánh 2–4 ảnh cạnh nhau. |
 | **Metadata IPTC/XMP** | Headline, Caption, Keywords, Title, Creator, Credit, Copyright, Source, Location, City, State, Country, Instructions. Sửa **nhiều ảnh cùng lúc**, lưu/áp dụng **mẫu (template)**, hỗ trợ tiếng Việt (IPTC UTF-8). |
 | **Code Replacement** | Gõ `\23\` → tự thay bằng "Nguyễn Văn A". Dùng `\23#2\` cho cột thứ 2. File text phân tách bằng Tab (xem `examples/code-replacement-mau.txt`). |
@@ -39,7 +40,13 @@ Bộ cài được GitHub Actions build tự động (workflow `.github/workflow
 2. Tải mục **Artifacts**:
    * `TMV-PhotoPick-Windows`: `TMV-PhotoPick-Setup-x.y.z.exe` (bộ cài) hoặc `TMV-PhotoPick-Portable-x.y.z.exe` (chạy luôn, không cần cài).
    * `TMV-PhotoPick-macOS`: `TMV-PhotoPick-x.y.z-mac-arm64.dmg` (Mac chip M1/M2/M3/M4) hoặc `…-mac-x64.dmg` (Mac Intel).
-3. Muốn tạo bản phát hành chính thức: tạo tag `tmv-photopick-v1.0.0` rồi push, file cài đặt sẽ được đính kèm vào trang **Releases**.
+3. Muốn tạo bản phát hành chính thức: tăng `version` trong `package.json`, tạo tag `tmv-photopick-vX.Y.Z` (trùng số phiên bản) rồi push. File cài đặt được đính kèm vào trang **Releases**.
+
+**Cài trên Windows bằng bộ cài:** chạy `TMV-PhotoPick-Setup-x.y.z.exe` → chọn thư mục → **Install**. Bộ cài tạo biểu tượng **TMV PhotoPick** ngoài Desktop và trong Start Menu, gỡ được trong *Settings → Apps*. Cài bản mới đè lên bản cũ thì cài đặt, mẫu IPTC và kết quả phân tích vẫn được giữ.
+
+### Tự thông báo bản cập nhật
+
+Khi mở, app kiểm tra trang **Releases** của repo (mỗi 6 giờ một lần, cấu hình ở `package.json` → `tmvUpdateRepo`). Nếu có bản phát hành có tag `tmv-photopick-vX.Y.Z` mới hơn bản đang dùng, app hiện thông báo kèm ghi chú phát hành và nút **Tải về** (tự chọn đúng file cho Windows / Mac M-series / Mac Intel). Có thể tắt, hoặc bấm *Kiểm tra cập nhật ngay*, trong **Cài đặt**; hoặc vào menu **Trợ giúp → Kiểm tra cập nhật…**. Repo cần để chế độ public thì app mới đọc được trang Releases.
 
 > **Lưu ý macOS:** bản build chưa được ký bằng chứng chỉ Apple Developer, nên lần đầu mở macOS sẽ báo "không thể xác minh nhà phát triển". Cách mở:
 > chuột phải vào TMV PhotoPick trong thư mục Applications → **Open** → **Open**. Nếu macOS báo "app bị hỏng" hoặc không mở được, chạy 2 lệnh sau trong Terminal:

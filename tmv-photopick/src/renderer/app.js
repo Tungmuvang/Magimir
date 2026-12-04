@@ -63,6 +63,33 @@
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => (t.hidden = true), ms);
   }
+  // Hiện to ở giữa phía dưới màn hình để biết vừa chấm sao / gắn nhãn / tag
+  let markTimer = null;
+  function flashMark(changes, count) {
+    const el = $('#mark-flash');
+    let html = '';
+    if (changes.rating !== undefined) {
+      const n = changes.rating;
+      html = n
+        ? `<span class="mf-stars">${'★'.repeat(n)}<span class="off">${'★'.repeat(5 - n)}</span></span><span class="mf-text">${n} sao</span>`
+        : `<span class="mf-stars"><span class="off">★★★★★</span></span><span class="mf-text">Đã xoá sao</span>`;
+    } else if (changes.label !== undefined) {
+      html = changes.label
+        ? `<span class="dot lab-${changes.label}"></span><span class="mf-text">Nhãn ${LABEL_VI[changes.label] || changes.label}</span>`
+        : `<span class="mf-text">Đã bỏ nhãn màu</span>`;
+    } else if (changes.tagged !== undefined) {
+      html = changes.tagged ? `<span class="mf-tag">✓</span><span class="mf-text">Đã tag</span>` : `<span class="mf-text">Đã bỏ tag</span>`;
+    } else return;
+    if (count > 1) html += `<span class="mf-count">${count} ảnh</span>`;
+    el.innerHTML = html;
+    el.hidden = false;
+    el.classList.remove('show');
+    void el.offsetWidth; // chạy lại hiệu ứng
+    el.classList.add('show');
+    clearTimeout(markTimer);
+    markTimer = setTimeout(() => (el.hidden = true), 1400);
+  }
+
   function status(msg) {
     $('#st-msg').textContent = msg || '';
   }
@@ -494,7 +521,7 @@
     if (star && S.selected.has(S.view[i].path)) {
       const n = Number(star.dataset.star);
       const it = S.view[i];
-      writeMeta(targets(), { rating: it.meta && it.meta.rating === n ? 0 : n });
+      writeMeta(targets(), { rating: it.meta && it.meta.rating === n ? 0 : n }, { flash: true });
       e.preventDefault();
       return;
     }
@@ -546,9 +573,10 @@
   });
 
   // ------------------------- Metadata writes -------------------------
-  async function writeMeta(list, changes, { advance = false } = {}) {
+  async function writeMeta(list, changes, { advance = false, flash = false } = {}) {
     list = list.filter(Boolean);
     if (!list.length) return;
+    if (flash) flashMark(changes, list.length);
     // cập nhật lạc quan để giao diện phản hồi tức thì
     for (const it of list) {
       it.meta = it.meta || { rating: 0, label: null, tagged: false, iptc: {} };
@@ -561,7 +589,7 @@
     updateCount();
     if (S.loupeOpen) updateLoupeBar();
     if (S.compareOpen) renderCompare();
-    if (advance && S.settings.autoAdvance && list.length === 1 && S.focus < S.view.length - 1) setFocus(S.focus + 1);
+    if (advance && S.settings.autoNext && list.length === 1 && S.focus < S.view.length - 1) setFocus(S.focus + 1);
     const res = await rc.writeMeta(list.map((i) => i.path), changes);
     const errs = res.filter((r) => r && r.error);
     for (const r of res) {
@@ -584,19 +612,19 @@
   }
 
   function rate(n) {
-    writeMeta(targets(), { rating: n }, { advance: true });
+    writeMeta(targets(), { rating: n }, { flash: true, advance: true });
   }
   function toggleTag() {
     const list = targets();
     if (!list.length) return;
     const allTagged = list.every((i) => i.meta && i.meta.tagged);
-    writeMeta(list, { tagged: !allTagged }, { advance: true });
+    writeMeta(list, { tagged: !allTagged }, { flash: true, advance: true });
   }
   function toggleLabel(label) {
     const list = targets();
     if (!list.length) return;
     const all = list.every((i) => i.meta && i.meta.label === label);
-    writeMeta(list, { label: all ? null : label }, { advance: true });
+    writeMeta(list, { label: all ? null : label }, { flash: true, advance: true });
   }
 
   // ------------------------- Info panel -------------------------
@@ -698,7 +726,7 @@
     if (!s) return;
     const n = Number(s.dataset.star);
     const it = S.view[S.focus];
-    writeMeta(targets(), { rating: it && it.meta && it.meta.rating === n ? 0 : n });
+    writeMeta(targets(), { rating: it && it.meta && it.meta.rating === n ? 0 : n }, { flash: true });
   });
   $('#q-labels').addEventListener('click', (e) => {
     const d = e.target.closest('[data-label]');
@@ -951,20 +979,20 @@
   function handleRatingKeys(e, list) {
     const k = e.key;
     if (/^[0-5]$/.test(k)) {
-      writeMeta(list(), { rating: Number(k) }, { advance: !S.compareOpen });
+      writeMeta(list(), { rating: Number(k) }, { flash: true, advance: !S.compareOpen });
       return true;
     }
     const labelKeys = { 6: 'Red', 7: 'Yellow', 8: 'Green', 9: 'Blue', p: 'Purple', P: 'Purple' };
     if (labelKeys[k]) {
       const l = list();
       const all = l.every((i) => i.meta && i.meta.label === labelKeys[k]);
-      writeMeta(l, { label: all ? null : labelKeys[k] }, { advance: !S.compareOpen });
+      writeMeta(l, { label: all ? null : labelKeys[k] }, { flash: true, advance: !S.compareOpen });
       return true;
     }
     if (k === 't' || k === 'T') {
       const l = list();
       const all = l.every((i) => i.meta && i.meta.tagged);
-      writeMeta(l, { tagged: !all }, { advance: !S.compareOpen });
+      writeMeta(l, { tagged: !all }, { flash: true, advance: !S.compareOpen });
       return true;
     }
     return false;
@@ -1863,14 +1891,117 @@
   }
 
   // ------------------------- Settings -------------------------
+  // ------------------------- Giao diện màu -------------------------
+  const THEMES = [
+    { id: 'dark', name: 'Tối (mặc định)', sw: ['#1b1c1f', '#2c2e33', '#f0a030'] },
+    { id: 'black', name: 'Đen tuyền', sw: ['#000000', '#18181a', '#f0a030'] },
+    { id: 'gold', name: 'Mũ Vàng', sw: ['#17130b', '#2d2516', '#ffc21a'] },
+    { id: 'navy', name: 'Xanh đêm', sw: ['#0f1724', '#1d2b43', '#4fb3ff'] },
+    { id: 'gray', name: 'Xám trung tính', sw: ['#6b6b6b', '#5e5e5e', '#f0a030'] },
+    { id: 'light', name: 'Sáng', sw: ['#f3f3f5', '#ffffff', '#e08a00'] },
+  ];
+  const ACCENTS = ['#f0a030', '#ffc21a', '#e5484d', '#46a758', '#3d8bfd', '#8e4ec6', '#ff6eb4', '#14b8a6'];
+  function applyTheme(theme, accent) {
+    const root = document.documentElement;
+    if (!theme || theme === 'dark') delete root.dataset.theme;
+    else root.dataset.theme = theme;
+    if (accent) {
+      root.style.setProperty('--accent', accent);
+      const n = parseInt(accent.slice(1), 16);
+      const lum = (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
+      root.style.setProperty('--on-accent', lum > 0.55 ? '#1b1300' : '#ffffff');
+    } else {
+      root.style.removeProperty('--accent');
+      root.style.removeProperty('--on-accent');
+    }
+    try {
+      localStorage.setItem('tmv-theme', JSON.stringify({ theme, accent }));
+    } catch {}
+  }
+  try {
+    const t = JSON.parse(localStorage.getItem('tmv-theme') || 'null');
+    if (t) applyTheme(t.theme, t.accent); // áp ngay khi mở để không bị nháy màu
+  } catch {}
+  function renderThemeSettings() {
+    const s = S.settings;
+    const cur = s.theme || 'dark';
+    $('#set-themes').innerHTML = THEMES.map(
+      (t) => `<button type="button" class="theme-opt ${t.id === cur ? 'on' : ''}" data-theme="${t.id}"><div class="sw">${t.sw.map((c) => `<i style="background:${c}"></i>`).join('')}</div><div class="nm">${t.name}</div></button>`
+    ).join('');
+    const acc = s.accent || '';
+    $('#set-accents').innerHTML =
+      '<span class="muted small">Màu nhấn:</span>' +
+      `<button type="button" class="btn small ${acc ? '' : 'on'}" data-accent="">Theo giao diện</button>` +
+      ACCENTS.map((c) => `<button type="button" class="ac ${acc === c ? 'on' : ''}" data-accent="${c}" style="background:${c}" title="${c}"></button>`).join('') +
+      `<input type="color" id="set-accent-custom" value="${acc || '#f0a030'}" title="Chọn màu khác">`;
+  }
+  async function saveTheme(patch) {
+    S.settings = await rc.setSettings(patch);
+    applyTheme(S.settings.theme, S.settings.accent);
+    renderThemeSettings();
+  }
+  $('#set-themes').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-theme]');
+    if (b) saveTheme({ theme: b.dataset.theme });
+  });
+  $('#set-accents').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-accent]');
+    if (b) saveTheme({ accent: b.dataset.accent });
+  });
+  $('#set-accents').addEventListener('change', (e) => {
+    if (e.target.id === 'set-accent-custom') saveTheme({ accent: e.target.value });
+  });
+
+  // ------------------------- Thông báo cập nhật -------------------------
+  let pendingUpdate = null;
+  function showUpdate(u) {
+    if (!u) return;
+    pendingUpdate = u;
+    $('#uc-version').textContent = 'TMV PhotoPick ' + u.version;
+    rc.appInfo().then((i) => ($('#uc-sub').textContent = `Bạn đang dùng bản ${i.version}` + (u.asset ? ` · ${u.asset.name}` : '')));
+    $('#uc-notes').textContent = (u.notes || '').replace(/\r/g, '').trim();
+    $('#uc-get').textContent = u.asset ? 'Tải về' : 'Xem bản mới';
+    $('#update-card').hidden = false;
+  }
+  rc.onUpdateAvailable(showUpdate);
+  $('#uc-get').onclick = () => {
+    if (!pendingUpdate) return;
+    rc.openUpdate(pendingUpdate.asset ? pendingUpdate.asset.url : pendingUpdate.page);
+    $('#update-card').hidden = true;
+    toast('Đang tải bản mới bằng trình duyệt. Tải xong, mở file để cài đè lên bản cũ (dữ liệu và cài đặt được giữ nguyên).', { ms: 8000 });
+  };
+  $('#uc-later').onclick = () => ($('#update-card').hidden = true);
+  $('#uc-skip').onclick = async () => {
+    if (pendingUpdate) S.settings = await rc.setSettings({ skipVersion: pendingUpdate.version });
+    $('#update-card').hidden = true;
+  };
+  async function manualUpdateCheck() {
+    const msg = $('#set-update-msg');
+    if (msg) msg.textContent = 'Đang kiểm tra…';
+    const r = await rc.checkUpdate();
+    let text;
+    if (!r.ok) text = 'Không kiểm tra được (cần kết nối Internet): ' + r.error;
+    else if (r.update) {
+      text = `Có bản mới ${r.update.version}!`;
+      showUpdate(r.update);
+    } else text = `Bạn đang dùng bản mới nhất (${r.current}).`;
+    if (msg) msg.textContent = text;
+    if (!$('#dlg-settings').open) toast(text, { error: !r.ok, ms: 5000 });
+  }
+  $('#set-update-check').onclick = manualUpdateCheck;
+  $('#set-update-auto').onchange = async (e) => (S.settings = await rc.setSettings({ autoUpdateCheck: e.target.checked }));
+
   async function openSettings() {
     const d = $('#dlg-settings');
     const s = S.settings;
     $('#set-editor').value = s.editorPath || '';
     $('#set-codes').value = s.codeFile ? `${s.codeFile}` : '';
     $('#set-delim').value = s.codeDelim || '\\';
-    $('#set-auto').checked = !!s.autoAdvance;
+    $('#set-auto').checked = !!s.autoNext;
     $('#set-sidecar').checked = !!s.forceSidecar;
+    renderThemeSettings();
+    $('#set-update-auto').checked = s.autoUpdateCheck !== false;
+    $('#set-update-msg').textContent = '';
     const info = await rc.appInfo();
     const ci = await rc.codesInfo();
     $('#set-cache').textContent = `Phiên bản ${info.version} · ${ci.count} code đã nạp`;
@@ -1896,7 +2027,7 @@
     }
   };
   $('#set-delim').onchange = async (e) => (S.settings = await rc.setSettings({ codeDelim: e.target.value || '\\' }));
-  $('#set-auto').onchange = async (e) => (S.settings = await rc.setSettings({ autoAdvance: e.target.checked }));
+  $('#set-auto').onchange = async (e) => (S.settings = await rc.setSettings({ autoNext: e.target.checked }));
   $('#set-sidecar').onchange = async (e) => {
     S.settings = await rc.setSettings({ forceSidecar: e.target.checked });
     for (const it of S.items) it.meta = null;
@@ -1918,6 +2049,7 @@
       case 'refresh': if (S.dir) openFolder(S.dir, { keepSelection: true }); break;
       case 'settings': openSettings(); break;
       case 'help': $('#dlg-help').showModal(); break;
+      case 'check-update': manualUpdateCheck(); break;
       case 'selectAll':
         if (inField) active.select();
         else {
@@ -1991,6 +2123,7 @@
   // ------------------------- Init -------------------------
   (async () => {
     S.settings = await rc.getSettings();
+    applyTheme(S.settings.theme, S.settings.accent);
     S.sort = S.settings.sort || 'date';
     $('#sort').value = S.sort;
     $('#thumb-size').value = S.settings.thumbSize || 180;

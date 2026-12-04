@@ -1,0 +1,68 @@
+'use strict';
+// Kiểm tra bản cập nhật mới qua GitHub Releases.
+// Bản phát hành được đánh dấu bằng tag "tmv-photopick-vX.Y.Z" (do workflow build tự đăng).
+
+const TAG_RE = /^tmv-photopick-v(\d+\.\d+\.\d+)$/;
+
+function parseVersion(v) {
+  const m = /^(\d+)\.(\d+)\.(\d+)/.exec(String(v || '').replace(/^v/, ''));
+  return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null;
+}
+
+/** >0 nếu a mới hơn b, <0 nếu cũ hơn, 0 nếu bằng. */
+function compareVersions(a, b) {
+  const x = parseVersion(a);
+  const y = parseVersion(b);
+  if (!x || !y) return 0;
+  for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] - y[i];
+  return 0;
+}
+
+/** Chọn bản phát hành mới nhất (không phải nháp / thử nghiệm) của app từ danh sách release. */
+function pickLatest(releases) {
+  let best = null;
+  for (const r of releases || []) {
+    if (!r || r.draft || r.prerelease) continue;
+    const m = TAG_RE.exec(r.tag_name || '');
+    if (!m) continue;
+    if (!best || compareVersions(m[1], best.version) > 0) best = { version: m[1], release: r };
+  }
+  return best;
+}
+
+/** Chọn file tải phù hợp với máy đang chạy; không có thì trả về null (mở trang release). */
+function pickAsset(assets, platform, arch) {
+  const list = (assets || []).filter((a) => a && a.name && a.browser_download_url);
+  const find = (re) => list.find((a) => re.test(a.name));
+  let a = null;
+  if (platform === 'win32') a = find(/setup.*\.exe$/i) || find(/\.exe$/i);
+  else if (platform === 'darwin') {
+    const archRe = arch === 'arm64' ? '(arm64|applesilicon)' : '(x64|intel)';
+    a = find(new RegExp(archRe + '.*\\.dmg$', 'i')) || find(new RegExp(archRe + '.*\\.zip$', 'i'));
+  }
+  return a ? { name: a.name, url: a.browser_download_url, size: a.size || 0 } : null;
+}
+
+/**
+ * Hỏi GitHub xem có bản mới hơn currentVersion không.
+ * fetchFn: hàm fetch (Electron net.fetch). Trả về null nếu không có bản mới.
+ */
+async function checkForUpdate({ repo, currentVersion, platform, arch, fetchFn }) {
+  const res = await fetchFn(`https://api.github.com/repos/${repo}/releases?per_page=30`, {
+    headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'TMV-PhotoPick-Updater' },
+  });
+  if (!res.ok) throw new Error('GitHub trả về mã ' + res.status);
+  const latest = pickLatest(await res.json());
+  if (!latest || compareVersions(latest.version, currentVersion) <= 0) return null;
+  const r = latest.release;
+  return {
+    version: latest.version,
+    name: r.name || `TMV PhotoPick ${latest.version}`,
+    notes: String(r.body || '').slice(0, 4000),
+    page: r.html_url,
+    publishedAt: r.published_at,
+    asset: pickAsset(r.assets, platform, arch),
+  };
+}
+
+module.exports = { compareVersions, pickLatest, pickAsset, checkForUpdate, TAG_RE };

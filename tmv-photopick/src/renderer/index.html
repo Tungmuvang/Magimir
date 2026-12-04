@@ -313,6 +313,10 @@
   <dialog id="dlg-settings" class="dlg">
     <form method="dialog">
       <h2>Cài đặt</h2>
+      <div class="field-title">Giao diện màu</div>
+      <div class="theme-grid" id="set-themes"></div>
+      <div class="accent-row" id="set-accents"><span class="muted small">Màu nhấn:</span></div>
+      <hr style="border:none;border-top:1px solid var(--line);margin:12px 0">
       <label>Ứng dụng chỉnh sửa ảnh (Ctrl/Cmd+E)
         <div class="pick"><input id="set-editor" readonly placeholder="Ứng dụng mặc định của hệ thống"><button type="button" class="btn" id="set-editor-pick">Chọn…</button><button type="button" class="btn" id="set-editor-clear">✕</button></div>
       </label>
@@ -320,7 +324,9 @@
         <div class="pick"><input id="set-codes" readonly placeholder="Chưa có"><button type="button" class="btn" id="set-codes-pick">Chọn…</button></div>
       </label>
       <label>Ký tự bao code <input id="set-delim" maxlength="1" style="width:4em"></label>
-      <label class="check"><input type="checkbox" id="set-auto"> Tự chuyển sang ảnh kế tiếp sau khi chấm sao / tag</label>
+      <label class="check"><input type="checkbox" id="set-auto"> Tự chuyển sang ảnh kế tiếp sau khi chấm sao / tag (mặc định tắt)</label>
+      <label class="check"><input type="checkbox" id="set-update-auto"> Tự kiểm tra và thông báo khi có bản cập nhật mới</label>
+      <p><button type="button" class="btn" id="set-update-check">Kiểm tra cập nhật ngay</button> <span id="set-update-msg" class="muted small"></span></p>
       <label class="check"><input type="checkbox" id="set-sidecar"> Luôn ghi metadata ra file .xmp riêng (kể cả JPEG)</label>
       <p class="muted small">Mặc định: JPEG/TIFF/DNG ghi thẳng vào file; RAW ghi ra file <code>.xmp</code> cùng tên (tương thích Lightroom, Bridge, Capture One, Photo Mechanic).</p>
       <p><button type="button" class="btn" id="set-clear-cache">Xoá cache thumbnail</button> <span id="set-cache" class="muted small"></span></p>
@@ -372,7 +378,21 @@
     </form>
   </dialog>
 
+  <div id="update-card" hidden>
+    <img src="icon.png" alt="" class="uc-icon">
+    <div class="uc-body">
+      <div class="uc-title">Có bản mới: <b id="uc-version"></b></div>
+      <div class="uc-sub muted small" id="uc-sub"></div>
+      <div class="uc-notes" id="uc-notes"></div>
+      <div class="uc-actions">
+        <button type="button" class="btn primary" id="uc-get">Tải về</button>
+        <button type="button" class="btn" id="uc-later">Để sau</button>
+        <button type="button" class="btn link" id="uc-skip">Bỏ qua bản này</button>
+      </div>
+    </div>
+  </div>
   <div id="toast" hidden></div>
+  <div id="mark-flash" hidden></div>
   <script src="app.js"></script>
 </body>
 </html>

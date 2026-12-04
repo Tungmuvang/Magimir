@@ -12,6 +12,16 @@ const { listFolder, transfer, companionsOf, uniqueTarget } = require('./fileops'
 const { IngestJob, listVolumes, scanSources } = require('./ingest');
 const { parseCodeFile, applyCodes, expand, sanitize } = require('./template');
 const { isImage, isRaw, extOf } = require('./formats');
+const { checkForUpdate } = require('./updater');
+
+// Kho GitHub chứa bản phát hành (đổi trong package.json > "tmvUpdateRepo")
+const UPDATE_REPO = (() => {
+  try {
+    return require('../../package.json').tmvUpdateRepo || 'Tungmuvang/Magimir';
+  } catch {
+    return 'Tungmuvang/Magimir';
+  }
+})();
 
 const RENDERER_DIR = path.join(__dirname, '..', 'renderer');
 
@@ -161,7 +171,7 @@ function buildMenu() {
       { role: 'togglefullscreen', label: 'Toàn màn hình' },
       { role: 'toggleDevTools', label: 'Công cụ nhà phát triển' },
     ] },
-    { label: 'Trợ giúp', submenu: [{ label: 'Phím tắt', accelerator: 'F1', click: cmd('help') }] },
+    { label: 'Trợ giúp', submenu: [{ label: 'Phím tắt', accelerator: 'F1', click: cmd('help') }, { label: 'Kiểm tra cập nhật…', click: cmd('check-update') }] },
   ];
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
 }
@@ -440,6 +450,42 @@ function registerIpc() {
   });
 
   ipcMain.handle('app:info', () => ({ version: app.getVersion(), platform: process.platform, cacheDir: previews.cacheDir }));
+  ipcMain.handle('update:check', () => runUpdateCheck());
+  ipcMain.handle('update:open', (_e, url) => {
+    // chỉ mở link tải từ GitHub
+    if (/^https:\/\/(github\.com|objects\.githubusercontent\.com)\//.test(String(url))) return shell.openExternal(url);
+  });
+}
+
+// ------------------------- Cập nhật -------------------------
+async function runUpdateCheck() {
+  try {
+    const update = await checkForUpdate({
+      repo: UPDATE_REPO,
+      currentVersion: app.getVersion(),
+      platform: process.platform,
+      arch: process.arch,
+      fetchFn: (url, opts) => net.fetch(url, opts),
+    });
+    settings.set({ lastUpdateCheck: Date.now() });
+    return { ok: true, current: app.getVersion(), update };
+  } catch (err) {
+    return { ok: false, current: app.getVersion(), error: String(err && err.message ? err.message : err) };
+  }
+}
+
+function scheduleUpdateCheck() {
+  const s = settings.get();
+  if (s.autoUpdateCheck === false) return;
+  const SIX_HOURS = 6 * 3600 * 1000;
+  const wait = Math.max(8000, (s.lastUpdateCheck || 0) + SIX_HOURS - Date.now());
+  setTimeout(async () => {
+    if (settings.get().autoUpdateCheck !== false) {
+      const r = await runUpdateCheck();
+      if (r.ok && r.update && r.update.version !== settings.get().skipVersion) send('update-available', r.update);
+    }
+    scheduleUpdateCheck(); // app để mở lâu ngày vẫn được báo
+  }, Math.min(wait, SIX_HOURS));
 }
 
 const gotLock = app.requestSingleInstanceLock();
@@ -473,6 +519,7 @@ if (!gotLock) {
     buildMenu();
     createWindow();
     setTimeout(() => previews.prune().catch(() => {}), 15000);
+    scheduleUpdateCheck();
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow();
     });

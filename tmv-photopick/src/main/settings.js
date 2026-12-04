@@ -6,7 +6,12 @@ const DEFAULTS = {
   recent: [],
   lastDir: '',
   thumbSize: 180,
-  autoAdvance: true,
+  theme: 'dark', // dark | black | gold | navy | gray | light
+  accent: '', // màu nhấn riêng (#rrggbb), rỗng = theo giao diện
+  autoNext: false, // tự chuyển ảnh sau khi chấm sao/tag (mặc định: đứng yên)
+  autoUpdateCheck: true, // tự kiểm tra bản mới
+  skipVersion: '', // bản mà người dùng bấm Bỏ qua
+  lastUpdateCheck: 0,
   sort: 'date',
   showInfoPanel: true,
   forceSidecar: false,
