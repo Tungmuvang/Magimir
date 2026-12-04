@@ -381,9 +381,10 @@
   <div id="update-card" hidden>
     <img src="icon.png" alt="" class="uc-icon">
     <div class="uc-body">
-      <div class="uc-title">Có bản mới: <b id="uc-version"></b></div>
+      <div class="uc-title"><span id="uc-head">Có bản mới:</span> <b id="uc-version"></b></div>
       <div class="uc-sub muted small" id="uc-sub"></div>
       <div class="uc-notes" id="uc-notes"></div>
+      <div id="uc-progress" hidden><progress id="uc-bar" max="1" value="0"></progress><div id="uc-ptext" class="muted small"></div></div>
       <div class="uc-actions">
         <button type="button" class="btn primary" id="uc-get">Tải về</button>
         <button type="button" class="btn" id="uc-later">Để sau</button>

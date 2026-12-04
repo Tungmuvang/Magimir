@@ -1952,27 +1952,115 @@
     if (e.target.id === 'set-accent-custom') saveTheme({ accent: e.target.value });
   });
 
-  // ------------------------- Thông báo cập nhật -------------------------
+  // ------------------------- Thông báo & tự cập nhật -------------------------
   let pendingUpdate = null;
-  function showUpdate(u) {
+  let updState = {};
+  const mb = (b) => (b / 1048576).toFixed(b > 104857600 ? 0 : 1) + ' MB';
+  function renderUpdateCard() {
+    const u = pendingUpdate;
+    if (!u) return;
+    const st = updState || {};
+    const mine = st.version === u.version;
+    const status = mine ? st.status : 'idle';
+    const card = $('#update-card');
+    $('#uc-version').textContent = 'TMV PhotoPick ' + u.version;
+    $('#uc-notes').textContent = status === 'ready' ? '' : (u.notes || '').replace(/\r/g, '').trim();
+    $('#uc-progress').hidden = status !== 'downloading';
+    card.classList.toggle('ready', status === 'ready');
+    const get = $('#uc-get');
+    const later = $('#uc-later');
+    const skip = $('#uc-skip');
+    get.hidden = false;
+    skip.hidden = false;
+    later.textContent = 'Để sau';
+    skip.textContent = 'Bỏ qua bản này';
+    let head = 'Có bản mới:';
+    let sub = st.current ? `Bạn đang dùng bản ${st.current}` : '';
+    if (status === 'ready') {
+      head = 'Đã tải xong bản mới:';
+      get.textContent = 'Khởi động lại để cập nhật';
+      sub = 'Bấm "Để sau" thì bản mới sẽ tự cài khi bạn tắt app.';
+      skip.hidden = true;
+    } else if (status === 'downloading') {
+      head = 'Đang tải bản mới:';
+      get.hidden = true;
+      later.textContent = 'Ẩn';
+      skip.textContent = 'Huỷ, bỏ qua bản này';
+      const total = st.total || 0;
+      $('#uc-bar').value = total ? st.received / total : 0;
+      $('#uc-ptext').textContent = total ? `${mb(st.received)} / ${mb(total)} · ${Math.floor((100 * st.received) / total)}%` : mb(st.received || 0);
+    } else if (status === 'error') {
+      get.textContent = 'Tải bằng trình duyệt';
+      sub = 'Tự tải bị lỗi: ' + (st.error || '') + '.';
+    } else if (st.canAuto) {
+      get.textContent = 'Cập nhật ngay';
+    } else {
+      get.textContent = u.asset ? 'Tải về' : 'Xem bản mới';
+      if (st.autoReason) sub = (sub ? sub + ' · ' : '') + st.autoReason;
+    }
+    $('#uc-head').textContent = head;
+    $('#uc-sub').textContent = sub;
+  }
+  async function refreshUpdateState() {
+    const [st, info] = await Promise.all([rc.updateState(), rc.appInfo()]);
+    updState = { ...st, current: info.version };
+    renderUpdateCard();
+  }
+  async function showUpdate(u) {
     if (!u) return;
     pendingUpdate = u;
-    $('#uc-version').textContent = 'TMV PhotoPick ' + u.version;
-    rc.appInfo().then((i) => ($('#uc-sub').textContent = `Bạn đang dùng bản ${i.version}` + (u.asset ? ` · ${u.asset.name}` : '')));
-    $('#uc-notes').textContent = (u.notes || '').replace(/\r/g, '').trim();
-    $('#uc-get').textContent = u.asset ? 'Tải về' : 'Xem bản mới';
+    await refreshUpdateState();
     $('#update-card').hidden = false;
   }
   rc.onUpdateAvailable(showUpdate);
-  $('#uc-get').onclick = () => {
-    if (!pendingUpdate) return;
-    rc.openUpdate(pendingUpdate.asset ? pendingUpdate.asset.url : pendingUpdate.page);
+  rc.onUpdateProgress((p) => {
+    Object.assign(updState, { status: 'downloading', version: p.version, received: p.received, total: p.total });
+    renderUpdateCard();
+  });
+  rc.onUpdateReady(async (p) => {
+    Object.assign(updState, { status: 'ready', version: p.version });
+    if (!pendingUpdate || pendingUpdate.version !== p.version) pendingUpdate = { version: p.version };
+    renderUpdateCard();
+    $('#update-card').hidden = false; // tải xong thì hiện lại dù trước đó bấm "Ẩn"
+  });
+  rc.onUpdateError((p) => {
+    Object.assign(updState, { status: 'error', version: p.version, error: p.error });
+    if (pendingUpdate) {
+      pendingUpdate.page = pendingUpdate.page || p.page;
+      pendingUpdate.asset = pendingUpdate.asset || p.asset;
+    }
+    renderUpdateCard();
+    $('#update-card').hidden = false;
+  });
+  $('#uc-get').onclick = async () => {
+    const u = pendingUpdate;
+    if (!u) return;
+    const status = updState.version === u.version ? updState.status : 'idle';
+    if (status === 'ready') {
+      const r = await rc.installUpdate();
+      if (r && r.ok) toast('Đang cập nhật… App sẽ tự mở lại sau ít giây.', { ms: 8000 });
+      else toast('Không cài được bản mới: ' + ((r && r.error) || ''), { error: true, ms: 7000 });
+      return;
+    }
+    if (status !== 'error' && updState.canAuto) {
+      await rc.checkUpdate(); // kiểm tra lại và bắt đầu tải
+      await refreshUpdateState();
+      return;
+    }
+    rc.openUpdate(u.asset ? u.asset.url : u.page);
     $('#update-card').hidden = true;
     toast('Đang tải bản mới bằng trình duyệt. Tải xong, mở file để cài đè lên bản cũ (dữ liệu và cài đặt được giữ nguyên).', { ms: 8000 });
   };
-  $('#uc-later').onclick = () => ($('#update-card').hidden = true);
+  $('#uc-later').onclick = () => {
+    $('#update-card').hidden = true;
+    if (updState.status === 'ready') toast('Bản mới sẽ được cài khi bạn tắt app.', { ms: 5000 });
+    else if (updState.status === 'downloading') toast('Đang tải bản mới ở nền. Tải xong sẽ báo bạn.', { ms: 4000 });
+  };
   $('#uc-skip').onclick = async () => {
-    if (pendingUpdate) S.settings = await rc.setSettings({ skipVersion: pendingUpdate.version });
+    if (!pendingUpdate) return;
+    if (['downloading', 'ready'].includes(updState.status)) await rc.cancelUpdate();
+    updState = { ...updState, status: 'idle' };
+    S.settings = await rc.setSettings({ skipVersion: pendingUpdate.version });
     $('#update-card').hidden = true;
   };
   async function manualUpdateCheck() {
@@ -1982,8 +2070,10 @@
     let text;
     if (!r.ok) text = 'Không kiểm tra được (cần kết nối Internet): ' + r.error;
     else if (r.update) {
-      text = `Có bản mới ${r.update.version}!`;
-      showUpdate(r.update);
+      await showUpdate(r.update);
+      text = updState.status === 'downloading' || updState.status === 'ready'
+        ? `Có bản mới ${r.update.version}: đang tải về, xong sẽ báo bạn khởi động lại.`
+        : `Có bản mới ${r.update.version}!`;
     } else text = `Bạn đang dùng bản mới nhất (${r.current}).`;
     if (msg) msg.textContent = text;
     if (!$('#dlg-settings').open) toast(text, { error: !r.ok, ms: 5000 });

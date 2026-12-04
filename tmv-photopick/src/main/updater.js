@@ -2,6 +2,8 @@
 // Kiểm tra bản cập nhật mới qua GitHub Releases.
 // Bản phát hành được đánh dấu bằng tag "tmv-photopick-vX.Y.Z" (do workflow build tự đăng).
 
+const AU = require('./autoupdate');
+
 const TAG_RE = /^tmv-photopick-v(\d+\.\d+\.\d+)$/;
 
 function parseVersion(v) {
@@ -62,6 +64,7 @@ async function checkForUpdate({ repo, currentVersion, platform, arch, fetchFn })
     page: r.html_url,
     publishedAt: r.published_at,
     asset: pickAsset(r.assets, platform, arch),
+    installAsset: AU.pickInstallAsset(r.assets, platform, arch),
   };
 }
 

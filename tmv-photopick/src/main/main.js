@@ -13,6 +13,7 @@ const { IngestJob, listVolumes, scanSources } = require('./ingest');
 const { parseCodeFile, applyCodes, expand, sanitize } = require('./template');
 const { isImage, isRaw, extOf } = require('./formats');
 const { checkForUpdate } = require('./updater');
+const AU = require('./autoupdate');
 
 // Kho GitHub chứa bản phát hành (đổi trong package.json > "tmvUpdateRepo")
 const UPDATE_REPO = (() => {
@@ -450,7 +451,14 @@ function registerIpc() {
   });
 
   ipcMain.handle('app:info', () => ({ version: app.getVersion(), platform: process.platform, cacheDir: previews.cacheDir }));
-  ipcMain.handle('update:check', () => runUpdateCheck());
+  ipcMain.handle('update:check', async () => {
+    const r = await runUpdateCheck();
+    if (r.ok && r.update) startUpdateDownload(r.update); // kiểm tra thủ công: tải luôn
+    return r;
+  });
+  ipcMain.handle('update:state', () => publicUpdateState());
+  ipcMain.handle('update:install', () => installUpdate({ relaunch: true }));
+  ipcMain.handle('update:cancel', () => cancelUpdate());
   ipcMain.handle('update:open', (_e, url) => {
     // chỉ mở link tải từ GitHub
     if (/^https:\/\/(github\.com|objects\.githubusercontent\.com)\//.test(String(url))) return shell.openExternal(url);
@@ -482,10 +490,144 @@ function scheduleUpdateCheck() {
   setTimeout(async () => {
     if (settings.get().autoUpdateCheck !== false) {
       const r = await runUpdateCheck();
-      if (r.ok && r.update && r.update.version !== settings.get().skipVersion) send('update-available', r.update);
+      if (r.ok && r.update && r.update.version !== settings.get().skipVersion) {
+        startUpdateDownload(r.update);
+        send('update-available', { ...r.update, ...publicUpdateState() });
+      }
     }
     scheduleUpdateCheck(); // app để mở lâu ngày vẫn được báo
   }, Math.min(wait, SIX_HOURS));
+}
+
+// ---- Tự tải & cài bản mới ----
+// status: idle | downloading | ready | error | installing
+const upd = { status: 'idle', version: null, received: 0, total: 0, error: null, file: null, bundle: null, abort: null };
+
+function updateCaps() {
+  return AU.installMode({ platform: process.platform, execPath: process.execPath, productName: app.getName() });
+}
+
+function publicUpdateState() {
+  const caps = updateCaps();
+  return {
+    canAuto: !!caps.mode,
+    autoReason: caps.reason || '',
+    status: upd.status,
+    version: upd.version,
+    received: upd.received,
+    total: upd.total,
+    error: upd.error,
+  };
+}
+
+function updatesDir() {
+  return path.join(app.getPath('userData'), 'updates');
+}
+
+/** Xoá các bản tải dở hoặc bản cũ còn sót lại. */
+function cleanUpdatesDir() {
+  try {
+    fs.rmSync(updatesDir(), { recursive: true, force: true });
+  } catch {
+    /* bỏ qua */
+  }
+}
+
+function runQuiet(cmd, args) {
+  return new Promise((resolve, reject) => {
+    const p = spawn(cmd, args, { stdio: 'ignore' });
+    p.on('error', reject);
+    p.on('exit', (code) => (code === 0 ? resolve() : reject(new Error(`${cmd} thoát với mã ${code}`))));
+  });
+}
+
+async function startUpdateDownload(update) {
+  const caps = updateCaps();
+  if (!caps.mode || !update || !update.installAsset) return false;
+  if (upd.version === update.version && ['downloading', 'ready', 'installing'].includes(upd.status)) return true;
+  if (upd.abort) upd.abort.abort();
+  cleanUpdatesDir();
+  const asset = update.installAsset;
+  const dir = path.join(updatesDir(), update.version);
+  Object.assign(upd, { status: 'downloading', version: update.version, received: 0, total: asset.size, error: null, file: null, bundle: null });
+  const ac = new AbortController();
+  upd.abort = ac;
+  try {
+    const { file } = await AU.downloadAsset({
+      asset,
+      dest: path.join(dir, asset.name),
+      fetchFn: (url, opts) => net.fetch(url, opts),
+      signal: ac.signal,
+      onProgress: ({ received, total }) => {
+        upd.received = received;
+        upd.total = total;
+        send('update-progress', { version: update.version, received, total });
+      },
+    });
+    if (caps.mode === 'mac-bundle') {
+      // giải nén sẵn để lúc khởi động lại chỉ cần thay app (ditto giữ nguyên symlink của framework)
+      const out = path.join(dir, 'app');
+      fs.mkdirSync(out, { recursive: true });
+      await runQuiet('/usr/bin/ditto', ['-x', '-k', file, out]);
+      const bundle = AU.findBundle(out);
+      if (!bundle) throw new Error('Không tìm thấy app trong file tải về');
+      upd.bundle = bundle;
+      fs.rmSync(file, { force: true });
+    }
+    upd.file = file;
+    upd.status = 'ready';
+    upd.abort = null;
+    send('update-ready', { version: update.version });
+    return true;
+  } catch (err) {
+    upd.abort = null;
+    if (ac.signal.aborted) {
+      upd.status = 'idle';
+      return false;
+    }
+    upd.status = 'error';
+    upd.error = String(err && err.message ? err.message : err);
+    send('update-error', { version: update.version, error: upd.error, page: update.page, asset: update.asset });
+    return false;
+  }
+}
+
+function cancelUpdate() {
+  if (upd.abort) upd.abort.abort();
+  upd.abort = null;
+  Object.assign(upd, { status: 'idle', version: null, file: null, bundle: null, error: null });
+  cleanUpdatesDir();
+  return true;
+}
+
+/** Chạy bộ cài / script thay app. relaunch=true: mở lại app sau khi cài. */
+function launchInstaller(relaunch) {
+  const caps = updateCaps();
+  if (caps.mode === 'win-nsis' && upd.file) {
+    const p = spawn(upd.file, AU.winInstallArgs(relaunch), { detached: true, stdio: 'ignore' });
+    p.on('error', () => shell.openPath(upd.file)); // dự phòng: mở bộ cài bình thường
+    p.unref();
+    return true;
+  }
+  if (caps.mode === 'mac-bundle' && upd.bundle) {
+    const script = path.join(updatesDir(), 'swap.sh');
+    fs.writeFileSync(
+      script,
+      AU.macSwapScript({ pid: process.pid, bundle: caps.bundle, newBundle: upd.bundle, relaunch, logFile: path.join(app.getPath('userData'), 'update.log') }),
+      { mode: 0o755 }
+    );
+    spawn('/bin/bash', [script], { detached: true, stdio: 'ignore' }).unref();
+    return true;
+  }
+  return false;
+}
+
+function installUpdate({ relaunch }) {
+  if (upd.status !== 'ready') return { ok: false, error: 'Bản cập nhật chưa tải xong' };
+  if (!launchInstaller(relaunch)) return { ok: false, error: 'Không chạy được bộ cài' };
+  upd.status = 'installing';
+  setTimeout(() => app.quit(), 300);
+  return { ok: true };
 }
 
 const gotLock = app.requestSingleInstanceLock();
@@ -519,6 +661,7 @@ if (!gotLock) {
     buildMenu();
     createWindow();
     setTimeout(() => previews.prune().catch(() => {}), 15000);
+    cleanUpdatesDir();
     scheduleUpdateCheck();
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow();
@@ -534,6 +677,14 @@ if (!gotLock) {
     if (ending || !meta) return;
     e.preventDefault();
     ending = true;
+    // đã tải xong bản mới mà người dùng chọn "Để sau": cài luôn khi tắt app (không mở lại)
+    if (upd.status === 'ready') {
+      try {
+        if (launchInstaller(false)) upd.status = 'installing';
+      } catch {
+        /* lần sau thử lại */
+      }
+    }
     settings.flush();
     analysisCache.flush();
     Promise.race([meta.end(), new Promise((r) => setTimeout(r, 2000))]).finally(() => app.quit());
