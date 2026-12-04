@@ -12,7 +12,7 @@
 |---|---|
 | **Xem ảnh RAW tức thì** | Không giải mã RAW mà lấy ảnh JPEG preview nhúng sẵn trong file → lướt hàng nghìn ảnh rất nhanh. Tự xoay đúng chiều ảnh dọc. Thumbnail được tạo song song ở nền và lưu cache. |
 | **Định dạng** | JPEG, PNG, WebP, HEIC, TIFF, DNG, và RAW: Canon (CR2, CR3, CRW), Nikon (NEF, NRW), Sony (ARW, SR2), Fujifilm (RAF), Olympus/OM (ORF), Panasonic (RW2), Pentax (PEF), Leica, Hasselblad (3FR), Phase One (IIQ), Samsung (SRW)… |
-| **✨ Phân tích tự động (AI)** | Bấm **Phân tích** (`Ctrl/Cmd+J`): tìm **ảnh trùng / chụp liên tiếp gần giống** và gợi ý tấm **đẹp nhất** mỗi nhóm, phát hiện **ảnh mờ / rung**, **quá tối / cháy sáng**, và **nhắm mắt** (nhận diện khuôn mặt chạy offline ngay trên máy, không gửi ảnh đi đâu). Lọc nhanh "Ảnh xấu / Ảnh tốt / Trùng / Đẹp nhất…", rồi một cú bấm để chọn hết ảnh xấu, gắn nhãn đỏ hoặc tag ảnh tốt. Kết quả được lưu lại, mở lại thư mục không phải phân tích lại. |
+| **✨ Phân tích tự động (AI)** | Bấm **Phân tích** (`Ctrl/Cmd+J`): tìm **ảnh trùng / chụp liên tiếp gần giống** và gợi ý tấm **đẹp nhất** mỗi nhóm, phát hiện **ảnh mờ / rung**, **quá tối / cháy sáng**, và **nhắm mắt** (quét từng khuôn mặt, kể cả ảnh cưới đông người, phân biệt cười híp mắt / nhìn xuống; chạy offline ngay trên máy, không gửi ảnh đi đâu). Tuỳ chọn **kiểm tra lại bằng Gemini** (online, dùng khoá Gemini API miễn phí của bạn): chỉ gửi ảnh cắt khuôn mặt của các ảnh nghi nhắm mắt. Lọc nhanh "Ảnh xấu / Ảnh tốt / Trùng / Đẹp nhất…", rồi một cú bấm để chọn hết ảnh xấu, gắn nhãn đỏ hoặc tag ảnh tốt. Kết quả được lưu lại, mở lại thư mục không phải phân tích lại. |
 | **Giao diện màu** | 6 giao diện: Tối, Đen tuyền, Mũ Vàng, Xanh đêm, Xám trung tính (chuẩn để đánh giá màu ảnh), Sáng; cùng 8 màu nhấn có sẵn hoặc tự chọn màu bất kỳ (**Cài đặt**). |
 | **Lọc ảnh (cull)** | Tag (`T`), chấm 0–5 sao (`0`–`5`), nhãn màu (`6`–`9`, `P`), chấm xong hiện to số sao ở giữa phía dưới màn hình và đứng yên ở ảnh đó (bật *Tự chuyển sang ảnh kế tiếp* trong Cài đặt nếu muốn). Lọc theo tag / số sao / nhãn / loại file / từ khoá; sắp xếp theo ngày chụp, tên, số sao… |
 | **Loupe & So sánh** | `Space` xem ảnh lớn, `Z` hoặc nhấp chuột để zoom 100% và kéo để di chuyển; `C` so sánh 2–4 ảnh cạnh nhau. |
@@ -57,7 +57,7 @@ Khi mở, app kiểm tra trang **Releases** của repo (mỗi 6 giờ một lầ
 >
 > **Lưu ý Windows:** SmartScreen có thể cảnh báo vì file chưa ký số → bấm **More info → Run anyway**.
 
-> Phân tích tự động chỉ là **gợi ý**: phát hiện nhắm mắt cần mặt đủ lớn và nhìn tương đối thẳng; ảnh cố ý xoá phông/chuyển động có thể bị coi là "mờ". Chọn độ nhạy Thấp/Vừa/Cao trong hộp thoại phân tích.
+> Phân tích tự động chỉ là **gợi ý**: phát hiện nhắm mắt cần mặt đủ lớn (từ khoảng 40 điểm ảnh) và không quay nghiêng hẳn; ảnh cố ý xoá phông/chuyển động có thể bị coi là "mờ". Chọn độ nhạy Thấp/Vừa/Cao trong hộp thoại phân tích.
 
 ## Phím tắt chính
 

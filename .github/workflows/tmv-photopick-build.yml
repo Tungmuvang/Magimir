@@ -44,6 +44,13 @@ jobs:
       - name: Cài thư viện
         run: npm ci
 
+      - name: Kiểm tra mô hình AI (nhận diện khuôn mặt / nhắm mắt)
+        shell: bash
+        run: |
+          for f in src/renderer/models/face_landmarker.task src/renderer/models/face_detector.tflite src/renderer/vendor/mediapipe/vision_bundle.cjs; do
+            test -s "$f" || { echo "Thiếu $f"; exit 1; }
+          done
+
       - name: Chạy test
         run: npm test
 

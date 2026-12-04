@@ -275,7 +275,14 @@
       </label>
       <div id="ai-progress" hidden><progress id="ai-bar" max="1" value="0"></progress><div id="ai-text" class="muted small"></div></div>
       <div id="ai-summary" hidden></div>
-      <p class="muted small">Kết quả chỉ là gợi ý; ảnh không bị xoá hay sửa cho tới khi bạn quyết định. Nhắm mắt chỉ phát hiện được khuôn mặt đủ lớn, nhìn thẳng hoặc hơi nghiêng.</p>
+      <details id="ai-gem">
+        <summary>🌐 Kiểm tra lại nhắm mắt bằng Gemini <span class="muted">(online, tuỳ chọn)</span></summary>
+        <p class="muted small">AI của Google xem lại những ảnh <b>nghi nhắm mắt</b> để bớt báo nhầm (cười híp mắt, nhìn xuống). App chỉ gửi <b>ảnh cắt nhỏ khuôn mặt</b> của các ảnh nghi ngờ, không gửi cả bức ảnh. Cần khoá Gemini API của riêng bạn: miễn phí, có giới hạn số lượt mỗi ngày. <a href="#" data-link="https://aistudio.google.com/apikey">Lấy khoá miễn phí ↗</a></p>
+        <div class="gem-key"><input type="password" id="gem-key" placeholder="Dán khoá Gemini API vào đây" autocomplete="off" spellcheck="false"><button type="button" class="btn" id="gem-save">Lưu khoá</button></div>
+        <div id="gem-status" class="muted small"></div>
+        <div class="gem-run"><button type="button" class="btn" id="gem-run" disabled>Kiểm tra lại</button><span id="gem-text" class="muted small"></span></div>
+      </details>
+      <p class="muted small">Kết quả chỉ là gợi ý; ảnh không bị xoá hay sửa cho tới khi bạn quyết định. AI quét cả ảnh để tìm từng khuôn mặt (kể cả ảnh đông người) rồi đo mắt trên ảnh gốc; mặt quá nhỏ, quay nghiêng hẳn hoặc bị che sẽ được bỏ qua.</p>
       <div class="dlg-actions">
         <button type="button" class="btn" id="ai-close">Đóng</button>
         <button type="button" class="btn primary" id="ai-start">Bắt đầu phân tích</button>

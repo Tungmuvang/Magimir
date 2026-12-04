@@ -10,6 +10,8 @@ const SRC = path.join(ROOT, 'node_modules', '@mediapipe', 'tasks-vision');
 const VENDOR = path.join(ROOT, 'src', 'renderer', 'vendor', 'mediapipe');
 const MODELS = path.join(ROOT, 'src', 'renderer', 'models');
 const MODEL_URL = 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
+// Bộ dò mặt nhanh, dùng để quét từng vùng ảnh tìm mặt nhỏ trong ảnh đông người
+const DETECTOR_URL = 'https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite';
 
 function download(url, dest, redirects = 5) {
   return new Promise((resolve, reject) => {
@@ -45,7 +47,12 @@ async function main() {
     console.log('[prepare-ai] đang tải mô hình nhận diện khuôn mặt…');
     await download(MODEL_URL, model);
   }
-  console.log('[prepare-ai] xong:', path.relative(ROOT, VENDOR), path.relative(ROOT, model));
+  const detector = path.join(MODELS, 'face_detector.tflite');
+  if (!fs.existsSync(detector) || fs.statSync(detector).size < 100_000) {
+    console.log('[prepare-ai] đang tải mô hình dò khuôn mặt…');
+    await download(DETECTOR_URL, detector);
+  }
+  console.log('[prepare-ai] xong:', path.relative(ROOT, VENDOR), path.relative(ROOT, model), path.relative(ROOT, detector));
 }
 
 main().catch((err) => {
