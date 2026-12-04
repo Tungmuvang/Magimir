@@ -1280,10 +1280,11 @@
 
   // ------------------------- Phân tích tự động -------------------------
   const SENS = {
-    low: { blur: 50, rel: 0.15, dark: 30, lo: 0.6, hi: 0.35, eye: 0.62, ham: 4, dupSec: 30 },
-    mid: { blur: 110, rel: 0.25, dark: 45, lo: 0.45, hi: 0.2, eye: 0.5, ham: 7, dupSec: 60 },
-    high: { blur: 220, rel: 0.35, dark: 60, lo: 0.3, hi: 0.12, eye: 0.42, ham: 10, dupSec: 180 },
+    low: { blur: 50, rel: 0.15, dark: 30, lo: 0.6, hi: 0.35, eye: 0.62, eye2: 0.7, ham: 4, dupSec: 30 },
+    mid: { blur: 110, rel: 0.25, dark: 45, lo: 0.45, hi: 0.2, eye: 0.5, eye2: 0.58, ham: 7, dupSec: 60 },
+    high: { blur: 220, rel: 0.35, dark: 60, lo: 0.3, hi: 0.12, eye: 0.42, eye2: 0.46, ham: 10, dupSec: 180 },
   };
+  const FACE_V = 2; // khớp FACE_VERSION trong analyzeworker.js
   const AI = { running: false, cancel: false, workers: [], checks: { dup: true, blur: true, exp: true, eyes: true } };
 
   function popcount32(n) {
@@ -1295,8 +1296,34 @@
     if (!a || !b) return 64;
     return popcount32(parseInt(a.slice(0, 8), 16) ^ parseInt(b.slice(0, 8), 16)) + popcount32(parseInt(a.slice(8), 16) ^ parseInt(b.slice(8), 16));
   }
+  /**
+   * Điểm nhắm mắt của một khuôn mặt (0..1). Kết hợp điểm "chớp mắt" của AI với độ mở mí mắt đo bằng hình học,
+   * bỏ qua mắt bị che khi mặt quay nghiêng, và trừ điểm khi người đó đang nhìn xuống hoặc cười híp mắt.
+   */
+  function eyeClosedScore(f) {
+    if (f.el === undefined) return Math.min(f.l, f.r); // kết quả phân tích bản cũ
+    const one = (blink, ear) => 0.5 * blink + 0.5 * Math.min(1, Math.max(0, (0.22 - ear) / 0.16));
+    const L = one(f.l, f.el);
+    const R = one(f.r, f.er);
+    const wmax = Math.max(f.wl, f.wr);
+    let s = f.wl < wmax * 0.55 ? R : f.wr < wmax * 0.55 ? L : Math.min(L, R);
+    if (f.dn > 0.45) s -= 0.15; // đang nhìn xuống: mí mắt hạ nhưng không phải nhắm
+    if (f.sm > 0.6 && f.sq > 0.35) s -= 0.1; // cười híp mắt
+    return s;
+  }
+  // mặt đủ lớn để xét mắt
+  const faceCounts = (f) => (f.px ? f.px >= 40 && f.size >= 0.02 : f.size >= 0.04);
+  function faceClosed(f, th) {
+    return faceCounts(f) && eyeClosedScore(f) >= (f.el === undefined ? th.eye : th.eye2);
+  }
+  // ảnh "nghi nhắm mắt" để gửi Gemini xem lại: có mặt gần ngưỡng hoặc vượt ngưỡng
+  function eyeSuspect(a, th) {
+    return !!(a.faces && a.fv >= FACE_V && a.faces.some((f) => faceCounts(f) && eyeClosedScore(f) >= th.eye2 - 0.15));
+  }
   function closedFaces(a, th) {
-    return (a.faces || []).filter((f) => f.size >= 0.04 && Math.min(f.l, f.r) >= th.eye).length;
+    // đã có kết quả Gemini thì tin Gemini
+    if (a.gem && Array.isArray(a.gem.eyes)) return a.gem.eyes.filter((e) => e === 'closed').length;
+    return (a.faces || []).filter((f) => faceClosed(f, th)).length;
   }
 
   /** Gắn cờ cho từng ảnh dựa trên kết quả phân tích + độ nhạy + các mục người dùng bật. */
@@ -1323,6 +1350,7 @@
       if (ck.eyes && a.faces) {
         f.eyesN = closedFaces(a, th);
         f.eyes = f.eyesN > 0;
+        f.gem = !!a.gem;
       }
       it.flags = f;
     }
@@ -1398,7 +1426,7 @@
     if (f.blur) c.push('<span class="chip bad">MỜ</span>');
     if (f.dark) c.push('<span class="chip bad">TỐI</span>');
     if (f.bright) c.push('<span class="chip bad">CHÁY</span>');
-    if (f.eyes) c.push('<span class="chip eyes">NHẮM MẮT</span>');
+    if (f.eyes) c.push(`<span class="chip eyes"${f.gem ? ' title="Gemini đã xác nhận"' : ''}>NHẮM MẮT${f.gem ? ' ✓' : ''}</span>`);
     return c.join('');
   }
 
@@ -1408,7 +1436,7 @@
     const parts = [];
     parts.push(`Độ nét ${a.sharp}${f.blur ? ' (mờ)' : ''}`);
     parts.push(`sáng ${Math.round((a.mean / 255) * 100)}%${f.dark ? ' (tối)' : f.bright ? ' (cháy sáng)' : ''}`);
-    if (a.faces) parts.push(`${a.faces.length} khuôn mặt${f.eyesN ? `, ${f.eyesN} nhắm mắt` : ''}`);
+    if (a.faces) parts.push(`${a.faces.length} khuôn mặt${f.eyesN ? `, ${f.eyesN} nhắm mắt` : ''}${a.gem ? ' (Gemini đã xem lại)' : ''}`);
     if (f.group) parts.push(`nhóm ${f.groupSize} ảnh giống nhau${f.best ? ' (đẹp nhất)' : ''}`);
     return parts.join(' · ');
   }
@@ -1470,6 +1498,7 @@
     $('#ai-desc').textContent = `${S.items.length} ảnh trong thư mục${done ? `, đã phân tích ${done}` : ''}.`;
     $('#ai-start').textContent = done === S.items.length ? 'Áp dụng lại' : done ? 'Phân tích tiếp' : 'Bắt đầu phân tích';
     renderAiSummary();
+    refreshGem();
     if (!d.open) d.showModal();
   }
 
@@ -1494,7 +1523,7 @@
     const wantFaces = $('#ai-eyes').checked;
     // ảnh đang hiển thị được phân tích trước
     const todo = S.view.concat(S.items.filter((i) => !S.viewIndex.has(i.path)))
-      .filter((i) => !i.ai || (wantFaces && !i.ai.faces && !i.ai.faceError));
+      .filter((i) => !i.ai || (wantFaces && ((!i.ai.faces && !i.ai.faceError) || (i.ai.faces && !(i.ai.fv >= FACE_V)))));
     if (!todo.length) {
       refreshAi();
       return;
@@ -1551,7 +1580,128 @@
     openAiDialog();
   };
 
+  // ---- Kiểm tra lại bằng Gemini ----
+  const GEM = { running: false, cancel: false, status: { hasKey: false } };
+  function gemCandidates() {
+    const th = SENS[S.settings.aiSens || 'mid'] || SENS.mid;
+    return S.items.filter((i) => i.ai && !i.ai.gem && eyeSuspect(i.ai, th));
+  }
+  function renderGem() {
+    const st = GEM.status;
+    const el = $('#gem-status');
+    el.className = 'muted small';
+    el.textContent = st.hasKey ? `Đã lưu khoá ${st.hint}. Xoá ô trên rồi bấm Lưu khoá để gỡ.` : 'Chưa có khoá.';
+    if (st.hasKey) el.classList.add('ok');
+    if (GEM.running) return;
+    const n = gemCandidates().length;
+    const checked = S.items.filter((i) => i.ai && i.ai.gem).length;
+    $('#gem-run').disabled = !st.hasKey || !n;
+    $('#gem-run').textContent = n ? `Kiểm tra lại ${n} ảnh nghi nhắm mắt` : 'Kiểm tra lại';
+    $('#gem-text').textContent = !S.items.some((i) => i.ai && i.ai.fv >= FACE_V)
+      ? 'Chạy phân tích (có mục Nhắm mắt) trước.'
+      : n ? '' : checked ? `Đã xem lại ${checked} ảnh.` : 'Không có ảnh nghi nhắm mắt.';
+  }
+  async function refreshGem() {
+    GEM.status = await rc.geminiStatus().catch(() => ({ hasKey: false }));
+    renderGem();
+  }
+  $('#gem-save').onclick = async () => {
+    const btn = $('#gem-save');
+    btn.disabled = true;
+    $('#gem-status').textContent = 'Đang kiểm tra khoá…';
+    const r = await rc.geminiSetKey($('#gem-key').value);
+    btn.disabled = false;
+    GEM.status = r;
+    renderGem();
+    if (!r.ok) {
+      $('#gem-status').className = 'muted small err';
+      $('#gem-status').textContent = r.error;
+    } else {
+      $('#gem-key').value = '';
+      toast(r.hasKey ? 'Đã lưu khoá Gemini' : 'Đã gỡ khoá Gemini');
+    }
+  };
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  function cropFaces(w, it, boxes) {
+    return new Promise((resolve) => {
+      const id = Math.random();
+      const fn = (e) => {
+        if (e.data.id !== id) return;
+        w.removeEventListener('message', fn);
+        resolve(e.data);
+      };
+      w.addEventListener('message', fn);
+      w.postMessage({ id, url: previewUrl(it.path), crops: boxes });
+    });
+  }
+  $('#gem-run').onclick = async () => {
+    if (GEM.running) {
+      GEM.cancel = true;
+      return;
+    }
+    const todo = gemCandidates();
+    if (!todo.length) return;
+    if (!S.settings.geminiConsent) {
+      const r = await rc.confirm({
+        message: 'Gửi ảnh khuôn mặt lên Google Gemini?',
+        detail: `App sẽ gửi ảnh cắt nhỏ các khuôn mặt trong ${todo.length} ảnh nghi nhắm mắt lên máy chủ Google để AI xem lại. Với khoá miễn phí, Google có thể dùng dữ liệu gửi lên để cải thiện sản phẩm của họ. Không gửi cả bức ảnh, không gửi tên file hay thông tin khác.`,
+        buttons: ['Đồng ý gửi', 'Huỷ'],
+      });
+      if (r !== 0) return;
+      S.settings = await rc.setSettings({ geminiConsent: true });
+    }
+    GEM.running = true;
+    GEM.cancel = false;
+    const token = S.loadToken;
+    const th = SENS[S.settings.aiSens || 'mid'] || SENS.mid;
+    const [w] = aiWorkers(1);
+    $('#gem-run').textContent = 'Dừng';
+    let done = 0;
+    let changed = 0;
+    let stop = '';
+    for (const it of todo) {
+      if (GEM.cancel || token !== S.loadToken) break;
+      $('#gem-text').textContent = `Đang hỏi Gemini ${done + 1}/${todo.length}…`;
+      $('#st-progress').textContent = `🌐 Gemini ${done + 1}/${todo.length}`;
+      // gửi tối đa 12 mặt lớn nhất đủ điều kiện xét mắt
+      const faces = it.ai.faces.filter(faceCounts).slice(0, 12);
+      const cr = await cropFaces(w, it, faces.map((f) => f.box));
+      if (!cr.ok) {
+        done++;
+        continue;
+      }
+      let r;
+      for (;;) {
+        r = await rc.geminiCheck(cr.crops);
+        if (r.ok || r.code !== 'quota' || GEM.cancel) break;
+        // chạm giới hạn mỗi phút: chờ rồi thử lại
+        for (let s = Math.ceil((r.retryMs || 30000) / 1000); s > 0 && !GEM.cancel; s--) {
+          $('#gem-text').textContent = `Gemini giới hạn số lượt mỗi phút, thử lại sau ${s} giây…`;
+          await sleep(1000);
+        }
+      }
+      if (!r.ok) {
+        stop = r.error;
+        break;
+      }
+      const before = closedFaces(it.ai, th);
+      it.ai.gem = { eyes: r.eyes, model: r.model, at: Date.now() };
+      if (closedFaces(it.ai, th) !== before) changed++;
+      rc.analysisPut({ [it.thumbKey]: it.ai });
+      done++;
+    }
+    GEM.running = false;
+    $('#st-progress').textContent = '';
+    if (token !== S.loadToken) return;
+    refreshAi();
+    renderGem();
+    $('#gem-text').textContent = stop || `${GEM.cancel ? 'Đã dừng' : 'Xong'}: Gemini đã xem lại ${done} ảnh, ${changed} ảnh đổi kết quả.`;
+    if (stop) $('#gem-text').classList.add('err');
+    else $('#gem-text').classList.remove('err');
+  };
+
   function renderAiSummary() {
+    renderGem();
     const box = $('#ai-summary');
     const its = S.items.filter((i) => i.flags);
     if (!its.length) {

@@ -1,5 +1,5 @@
 'use strict';
-const { app, BrowserWindow, ipcMain, dialog, protocol, shell, nativeImage, Menu, net, clipboard } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, protocol, shell, nativeImage, Menu, net, clipboard, safeStorage } = require('electron');
 const fs = require('fs');
 const path = require('path');
 const { spawn } = require('child_process');
@@ -16,6 +16,7 @@ const { checkForUpdate } = require('./updater');
 const AU = require('./autoupdate');
 const ACR = require('./cameraraw');
 const AUTH = require('./auth');
+const GEMINI = require('./gemini');
 
 // Kho GitHub chứa bản phát hành (đổi trong package.json > "tmvUpdateRepo")
 const UPDATE_REPO = (() => {
@@ -60,7 +61,7 @@ function loadCodes() {
 
 const MIME = {
   '.html': 'text/html', '.js': 'text/javascript', '.cjs': 'text/javascript', '.css': 'text/css', '.png': 'image/png',
-  '.svg': 'image/svg+xml', '.wasm': 'application/wasm', '.task': 'application/octet-stream',
+  '.svg': 'image/svg+xml', '.wasm': 'application/wasm', '.task': 'application/octet-stream', '.tflite': 'application/octet-stream',
 };
 
 // Cache kết quả phân tích ảnh (độ nét, trùng lặp, nhắm mắt…) theo khoá thumbnail
@@ -548,6 +549,26 @@ function registerIpc() {
     return authStatus();
   });
 
+  // ---- Kiểm tra nhắm mắt bằng Gemini (tuỳ chọn) ----
+  const geminiKeys = new GEMINI.KeyStore(app.getPath('userData'), safeStorage);
+  // khi chạy thử (chưa đóng gói) có thể trỏ sang máy chủ giả: TMV_GEMINI_BASE=http://127.0.0.1:port
+  const geminiBase = (!app.isPackaged && process.env.TMV_GEMINI_BASE) || GEMINI.API_BASE;
+  const geminiState = {};
+  const geminiFetch = (url, opts) => net.fetch(url, opts);
+  ipcMain.handle('gemini:status', () => geminiKeys.status());
+  ipcMain.handle('gemini:setKey', async (_e, key) => {
+    key = String(key || '').trim();
+    if (key) {
+      const t = await GEMINI.testKey({ key, fetchFn: geminiFetch, base: geminiBase });
+      if (!t.ok) return { ...t, ...geminiKeys.status() };
+    }
+    geminiKeys.set(key);
+    return { ok: true, ...geminiKeys.status() };
+  });
+  ipcMain.handle('gemini:check', (_e, crops) =>
+    GEMINI.checkFaces({ key: geminiKeys.get(), crops: (crops || []).slice(0, 16), fetchFn: geminiFetch, base: geminiBase, state: geminiState })
+  );
+
   ipcMain.handle('app:info', () => ({ version: app.getVersion(), platform: process.platform, cacheDir: previews.cacheDir }));
   ipcMain.handle('update:check', async () => {
     const r = await runUpdateCheck();
@@ -558,12 +579,14 @@ function registerIpc() {
   ipcMain.handle('update:install', () => installUpdate({ relaunch: true }));
   ipcMain.handle('update:cancel', () => cancelUpdate());
   ipcMain.handle('update:open', (_e, url) => {
-    // chỉ mở link tải từ GitHub, trang của Tùng Mũ Vàng (mọi tên miền con tungmuvang.in), Facebook và email liên hệ
+    // chỉ mở link tải từ GitHub, trang của Tùng Mũ Vàng (mọi tên miền con tungmuvang.in), Facebook, email liên hệ
+    // và trang lấy khoá Gemini
     const u = String(url);
     if (
       /^https:\/\/(github\.com|objects\.githubusercontent\.com|([a-z0-9-]+\.)*tungmuvang\.in)(\/|$)/.test(u) ||
       /^https:\/\/www\.facebook\.com\/(TungMuVang|Tungmuvang2|share\/g\/[A-Za-z0-9]+)\/?$/.test(u) ||
-      u === 'mailto:tungmuvang@gmail.com'
+      u === 'mailto:tungmuvang@gmail.com' ||
+      u === 'https://aistudio.google.com/apikey'
     )
       return shell.openExternal(u);
   });

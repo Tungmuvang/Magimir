@@ -242,6 +242,16 @@ progress { width: 100%; height: 10px; accent-color: var(--accent); }
 #ai-summary .row .n { font-weight: 700; min-width: 34px; text-align: right; }
 #ai-summary .row .l { flex: 1; }
 #ai-summary .actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+#ai-gem { margin: 10px 0; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+#ai-gem summary { cursor: pointer; font-weight: 600; }
+#ai-gem p { margin: 8px 0; }
+#ai-gem a { color: var(--accent); }
+#ai-gem .gem-key { display: flex; gap: 6px; }
+#ai-gem .gem-key input { flex: 1; min-width: 0; }
+#ai-gem .gem-run { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+#ai-gem #gem-status.ok { color: #5fd38d; }
+#ai-gem #gem-status.err, #ai-gem #gem-text.err { color: #ff6b6b; }
+.chip.gem { background: #2d6cdf; color: #fff; }
 
 /* Báo chấm sao / nhãn / tag: to, giữa phía dưới màn hình */
 #mark-flash { position: fixed; left: 50%; bottom: 64px; transform: translateX(-50%); z-index: 300; pointer-events: none;
