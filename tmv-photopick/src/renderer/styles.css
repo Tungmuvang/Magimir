@@ -299,3 +299,6 @@ html[data-theme="light"] .cell .badge.raw { background: #ffe6b8; color: #7a4a00;
 #update-card .uc-actions { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; align-items: center; }
 .btn.link { background: none; border-color: transparent; color: var(--muted); padding-left: 4px; padding-right: 4px; }
 @keyframes ucIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
+#update-card #uc-progress { margin-top: 10px; }
+#update-card #uc-progress progress { width: 100%; height: 8px; accent-color: var(--accent); }
+#update-card.ready { border-width: 2px; }

@@ -18,6 +18,7 @@ const DEFAULTS = {
   codeFile: '',
   codeDelim: '\\',
   editorPath: '',
+  photoshopPath: '', // rỗng = tự tìm Photoshop (dùng cho Mở bằng Camera Raw)
   templates: {},
   ingest: {
     dest: '',
