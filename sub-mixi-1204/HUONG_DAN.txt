@@ -1,0 +1,15 @@
+SUB "ANH ĐỘ MIXI" - 1204
+========================
+1. Cài font: nhấp đúp fonts/Baloo2-ExtraBold.ttf -> Install (Cài đặt).
+2. Chọn file sub:
+   - Video ngang 16:9  -> mixi_1204_16x9.ass
+   - Video dọc 9:16 (TikTok/Shorts) -> mixi_1204_9x16.ass
+3. Dùng:
+   - Premiere / CapCut không đọc hiệu ứng .ass -> burn sub bằng ffmpeg:
+       ffmpeg -i video.mp4 -vf "ass=mixi_1204_16x9.ass:fontsdir=fonts" -c:a copy video_sub.mp4
+   - Hoặc mở bằng Aegisub / VLC / MPC-HC để xem thử.
+4. Khớp thời gian với nhạc:
+   - Mở make_sub.py, sửa mốc "start" (giây) của từng câu và thời lượng từng chữ.
+     Chữ có True = ngân dài -> uốn lượn.
+   - Cả bài lệch đều: sửa OFFSET (vd 0.8 = trễ hơn 0.8s, -0.5 = sớm hơn).
+   - Chạy: python make_sub.py  (pip install pillow để căn chữ chuẩn nhất)
