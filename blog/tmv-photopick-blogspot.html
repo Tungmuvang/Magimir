@@ -12,12 +12,12 @@
 <style>
 #tmvpp{--bg:#15110a;--bg2:#1f190f;--bg3:#2b2314;--line:#4a3d22;--fg:#f6eedb;--muted:#bcae8a;--gold:#ffc21a;--gold2:#ff9f0a;--ok:#46c46e;--red:#ff6b6b;
   font-family:'Be Vietnam Pro',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif!important;background:var(--bg);color:var(--fg);line-height:1.65;font-size:16px;
-  border-radius:22px;overflow:hidden;max-width:1100px;margin:0 auto;-webkit-font-smoothing:antialiased;text-align:left}
+  border-radius:22px;overflow:hidden;max-width:1100px;margin:0 auto;-webkit-font-smoothing:antialiased;text-align:left;container-type:inline-size;container-name:tmvpp}
 #tmvpp *{box-sizing:border-box;font-family:inherit!important}
 #tmvpp h1,#tmvpp h2,#tmvpp h3,#tmvpp p,#tmvpp ul,#tmvpp ol{margin:0;padding:0;color:inherit;background:none;border:0;text-shadow:none}
 #tmvpp h1,#tmvpp h2,#tmvpp h3{line-height:1.25;font-weight:800;letter-spacing:-.01em}
 #tmvpp a{color:var(--gold);text-decoration:none}
-#tmvpp img{max-width:100%;height:auto;display:block;border:0!important;padding:0!important;background:none!important;box-shadow:none}
+#tmvpp img{max-width:100%;height:auto;display:block;border:0!important;padding:0!important;margin:0;background:none!important;box-shadow:none!important;border-radius:0}
 #tmvpp section{padding:56px 40px}
 #tmvpp .wrap{max-width:980px;margin:0 auto}
 #tmvpp .kicker{display:inline-block;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--gold);background:rgba(255,194,26,.1);border:1px solid rgba(255,194,26,.35);padding:4px 12px;border-radius:99px;margin-bottom:14px}
@@ -33,6 +33,7 @@
 #tmvpp .badges{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
 #tmvpp .badge{font-size:13px;font-weight:600;padding:4px 10px;border-radius:8px;background:var(--bg3);border:1px solid var(--line);color:var(--fg)}
 #tmvpp .dl-row{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px}
+#tmvpp .dl-row .btn{flex:1 1 230px}
 #tmvpp .btn{display:inline-flex;align-items:center;gap:10px;padding:13px 20px;border-radius:14px;font-weight:700;font-size:15px;border:1px solid var(--line);background:var(--bg3);color:var(--fg)!important;transition:transform .15s,box-shadow .15s}
 #tmvpp .btn:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(0,0,0,.35)}
 #tmvpp .btn small{display:block;font-weight:500;font-size:12px;color:var(--muted);line-height:1.2}
@@ -40,7 +41,7 @@
 #tmvpp .btn.main{background:linear-gradient(135deg,var(--gold),var(--gold2));color:#1b1300!important;border-color:transparent;box-shadow:0 10px 30px rgba(255,170,0,.3)}
 #tmvpp .btn.main small{color:#4a3400}
 #tmvpp .dl-note{font-size:13px;color:var(--muted);margin-top:12px}
-#tmvpp .shot{margin-top:40px;border-radius:16px;overflow:hidden;border:1px solid var(--line);box-shadow:0 30px 80px rgba(0,0,0,.55);cursor:zoom-in}
+#tmvpp .shot{margin-top:40px;border-radius:16px!important;outline:1px solid var(--line);box-shadow:0 30px 80px rgba(0,0,0,.55)!important;cursor:zoom-in}
 /* Vấn đề */
 #tmvpp .pain{background:var(--bg2)}
 #tmvpp .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
@@ -55,7 +56,7 @@
 #tmvpp .card h3{font-size:18px;margin-bottom:6px}
 #tmvpp .card p{color:var(--muted);font-size:15px}
 #tmvpp .card.hl{grid-column:span 3;display:grid;grid-template-columns:1fr 1.25fr;gap:26px;align-items:center;background:linear-gradient(135deg,#2a210d,#1f190f)}
-#tmvpp .card.hl img{border-radius:12px;border:1px solid var(--line)!important;cursor:zoom-in}
+#tmvpp .card.hl img{border-radius:12px;outline:1px solid var(--line);cursor:zoom-in}
 #tmvpp .chips{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
 #tmvpp .chip{font-size:12px;font-weight:700;padding:2px 8px;border-radius:6px}
 #tmvpp .c-dup{background:#4a3b10;color:#ffd98a}#tmvpp .c-best{background:#1f5130;color:#9ff0b4}#tmvpp .c-bad{background:#6b2226;color:#ffb3b3}#tmvpp .c-eye{background:#4c2466;color:#e2b8ff}
@@ -109,15 +110,43 @@
 #tmvpp-lb{position:fixed;inset:0;background:rgba(0,0,0,.88);display:none;align-items:center;justify-content:center;z-index:99999;cursor:zoom-out;padding:20px}
 #tmvpp-lb.on{display:flex}
 #tmvpp-lb img{max-width:96vw;max-height:92vh;border-radius:10px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
-@media (max-width:860px){
-  #tmvpp section{padding:40px 20px}
-  #tmvpp .hero h1{font-size:32px}
-  #tmvpp .hero-icon{width:110px}
+/* Tự co giãn theo độ rộng khung bài viết (Blogspot thường chỉ ~650-750px) */
+@container tmvpp (max-width:820px){
+  #tmvpp section{padding:40px 22px}
+  #tmvpp .hero h1{font-size:30px}
+  #tmvpp .hero .lead{font-size:17px}
+  #tmvpp .hero-icon{width:96px}
   #tmvpp .sec-title{font-size:24px}
-  #tmvpp .grid,#tmvpp .stats,#tmvpp .gallery{grid-template-columns:1fr}
-  #tmvpp .card.hl{grid-column:auto;grid-template-columns:1fr}
+  #tmvpp .grid,#tmvpp .gallery{grid-template-columns:1fr 1fr}
+  #tmvpp .stats{grid-template-columns:1fr}
+  #tmvpp .card.hl{grid-column:1/-1;grid-template-columns:1fr}
   #tmvpp .steps{grid-template-columns:1fr 1fr}
+}
+@container tmvpp (max-width:540px){
+  #tmvpp section{padding:32px 16px}
+  #tmvpp .hero h1{font-size:26px}
+  #tmvpp .grid,#tmvpp .gallery,#tmvpp .steps{grid-template-columns:1fr}
   #tmvpp .btn{width:100%;justify-content:flex-start}
+  #tmvpp td{padding:8px 6px;font-size:14px}
+}
+/* Dự phòng cho trình duyệt cũ */
+@supports not (container-type:inline-size){
+@media (max-width:860px){
+  #tmvpp section{padding:40px 22px}
+  #tmvpp .hero h1{font-size:30px}
+  #tmvpp .hero .lead{font-size:17px}
+  #tmvpp .hero-icon{width:96px}
+  #tmvpp .sec-title{font-size:24px}
+  #tmvpp .grid,#tmvpp .gallery{grid-template-columns:1fr 1fr}
+  #tmvpp .stats{grid-template-columns:1fr}
+  #tmvpp .card.hl{grid-column:1/-1;grid-template-columns:1fr}
+  #tmvpp .steps{grid-template-columns:1fr 1fr}
+  #tmvpp section{padding:32px 16px}
+  #tmvpp .hero h1{font-size:26px}
+  #tmvpp .grid,#tmvpp .gallery,#tmvpp .steps{grid-template-columns:1fr}
+  #tmvpp .btn{width:100%;justify-content:flex-start}
+  #tmvpp td{padding:8px 6px;font-size:14px}
+}
 }
 </style>
 
