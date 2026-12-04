@@ -2232,6 +2232,16 @@
     toast('Đã xoá cache thumbnail');
   };
 
+  // ------------------------- Bản quyền Tùng Mũ Vàng -------------------------
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest && e.target.closest('[data-link]');
+    if (!a) return;
+    e.preventDefault();
+    rc.openUpdate(a.dataset.link);
+  });
+  $$('[data-year]').forEach((el) => (el.textContent = new Date().getFullYear()));
+  rc.appInfo().then((info) => $$('[data-app-ver]').forEach((el) => (el.textContent = info.version)));
+
   // ------------------------- Đăng nhập / bản quyền -------------------------
   const AUTH = { required: false, license: null, guest: { used: 0, limit: 2000, left: 2000 } };
   const locked = () => document.body.classList.contains('locked');

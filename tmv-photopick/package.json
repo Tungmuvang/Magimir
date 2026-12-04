@@ -6,7 +6,7 @@
   "main": "src/main/main.js",
   "private": true,
   "license": "MIT",
-  "author": "TMV",
+  "author": "Tùng Mũ Vàng",
   "tmvUpdateRepo": "Tungmuvang/Magimir",
   "tmvAuth": {
     "googleClientId": "556488568587-e5jt0lks1eenf9dculkfickqojudl7ql.apps.googleusercontent.com",
@@ -31,7 +31,7 @@
   "build": {
     "appId": "vn.tmv.photopick",
     "productName": "TMV PhotoPick",
-    "copyright": "© TMV",
+    "copyright": "© 2026 Tùng Mũ Vàng",
     "directories": {
       "output": "dist",
       "buildResources": "build"
