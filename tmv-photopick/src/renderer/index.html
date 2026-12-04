@@ -20,7 +20,7 @@
         <button data-v="untagged">Chưa tag</button>
       </div>
       <select id="f-ai" title="Lọc theo kết quả phân tích tự động">
-        <option value="">✨ Mọi ảnh</option>
+        <option value="">✨ Tất cả ảnh</option>
         <option value="bad">⚠ Ảnh nên bỏ</option>
         <option value="good">✓ Ảnh đạt</option>
         <option value="dup">Ảnh trùng / giống nhau</option>
@@ -30,7 +30,7 @@
         <option value="eyes">Nhắm mắt</option>
       </select>
       <select id="f-rating" title="Lọc theo số sao tối thiểu">
-        <option value="0">★ Mọi sao</option>
+        <option value="0">★ Tất cả sao</option>
         <option value="1">≥ ★</option>
         <option value="2">≥ ★★</option>
         <option value="3">≥ ★★★</option>
@@ -38,7 +38,7 @@
         <option value="5">★★★★★</option>
       </select>
       <select id="f-label" title="Lọc theo nhãn màu">
-        <option value="">● Mọi nhãn</option>
+        <option value="">● Tất cả nhãn</option>
         <option value="none">Không có nhãn</option>
         <option value="Red">Đỏ</option>
         <option value="Yellow">Vàng</option>
@@ -47,7 +47,7 @@
         <option value="Purple">Tím</option>
       </select>
       <select id="f-type" title="Lọc theo loại file">
-        <option value="">Mọi loại file</option>
+        <option value="">Tất cả loại file</option>
         <option value="raw">Chỉ RAW</option>
         <option value="jpeg">Chỉ JPEG</option>
         <option value="other">Định dạng khác</option>
@@ -157,6 +157,7 @@
     <span id="st-progress" class="muted"></span>
     <span class="spacer"></span>
     <span id="st-msg" class="muted"></span>
+    <a href="#" class="st-copy" data-link="https://photopic.tungmuvang.in/" title="TMV PhotoPick · Bản quyền thuộc về Tùng Mũ Vàng">© Tùng Mũ Vàng</a>
   </footer>
 
   <!-- Xem ảnh lớn -->
@@ -327,12 +328,14 @@
         <div class="pick"><input id="set-codes" readonly placeholder="Chưa có"><button type="button" class="btn" id="set-codes-pick">Chọn…</button></div>
       </label>
       <label>Ký tự bao code <input id="set-delim" maxlength="1" style="width:4em"></label>
+      <label class="check"><input type="checkbox" id="set-pair"> Gộp RAW + JPEG cùng tên thành 1 ảnh (chấm sao, tag, nhãn màu, copy/move áp dụng cho cả 2 file)</label>
       <label class="check"><input type="checkbox" id="set-auto"> Tự chuyển sang ảnh kế tiếp sau khi chấm sao / tag (mặc định tắt)</label>
       <label class="check"><input type="checkbox" id="set-update-auto"> Tự kiểm tra và thông báo khi có bản cập nhật mới</label>
       <p><button type="button" class="btn" id="set-update-check">Kiểm tra cập nhật ngay</button> <span id="set-update-msg" class="muted small"></span></p>
       <label class="check"><input type="checkbox" id="set-sidecar"> Luôn ghi metadata ra file .xmp riêng (kể cả JPEG)</label>
       <p class="muted small">Mặc định: JPEG/TIFF/DNG ghi thẳng vào file; RAW ghi ra file <code>.xmp</code> cùng tên (tương thích Lightroom, Bridge, Capture One, Photo Mechanic).</p>
       <p><button type="button" class="btn" id="set-clear-cache">Xoá cache thumbnail</button> <span id="set-cache" class="muted small"></span></p>
+      <div class="tmv-copy"><img src="icon.png" alt="" width="28" height="28"><div><b>TMV PhotoPick <span data-app-ver></span></b><span>© <span data-year>2026</span> Tùng Mũ Vàng. Bản quyền thuộc về Tùng Mũ Vàng · Miễn phí cho thợ ảnh.</span><span><a href="#" data-link="https://photopic.tungmuvang.in/">photopic.tungmuvang.in</a> · <a href="#" data-link="https://www.facebook.com/Tungmuvang2">Hỗ trợ</a> · <a href="#" data-link="https://www.tungmuvang.in/">tungmuvang.in</a></span></div></div>
       <div class="dlg-actions"><button value="ok" class="btn primary">Đóng</button></div>
     </form>
   </dialog>
@@ -363,6 +366,7 @@
         <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>E</kbd></td><td>Mở bằng ứng dụng chỉnh sửa (Photoshop, Lightroom…)</td></tr>
         <tr><td>Kéo ảnh ra ngoài</td><td>Thả vào Photoshop, email, trình duyệt…</td></tr>
       </table>
+      <div class="tmv-copy"><img src="icon.png" alt="" width="28" height="28"><div><b>TMV PhotoPick <span data-app-ver></span></b><span>© <span data-year>2026</span> Tùng Mũ Vàng. Bản quyền thuộc về Tùng Mũ Vàng · Miễn phí cho thợ ảnh.</span><span><a href="#" data-link="https://photopic.tungmuvang.in/">photopic.tungmuvang.in</a> · <a href="#" data-link="https://www.facebook.com/Tungmuvang2">Hỗ trợ</a> · <a href="#" data-link="https://www.tungmuvang.in/">tungmuvang.in</a></span></div></div>
       <div class="dlg-actions"><button value="ok" class="btn primary">Đóng</button></div>
     </form>
   </dialog>

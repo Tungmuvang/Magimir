@@ -43,7 +43,9 @@ Muốn khoá một khách: sửa ô **Trạng thái** của khách đó thành `
    (đây là script của chính bạn nên Google cảnh báo như vậy).
 4. Copy **Web app URL** (dạng `https://script.google.com/macros/s/.../exec`).
 
-Kiểm tra: mở Web app URL trên trình duyệt, thấy `{"ok":true,"service":"TMV PhotoPick license"}` là đúng.
+Lưu ý: phải chọn đúng **Anyone** (không phải "Anyone with Google account"), nếu không app sẽ báo lỗi **HTTP 401**.
+
+Kiểm tra: mở Web app URL trong **cửa sổ ẩn danh**, thấy `{"ok":true,"service":"TMV PhotoPick license"}` là đúng.
 
 ## Bước 5 — Gửi cho Claude
 

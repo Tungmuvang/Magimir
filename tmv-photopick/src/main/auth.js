@@ -184,7 +184,8 @@ async function login({ config, openUrl, fetchFn, info, onStart }) {
 
 // ---- chế độ dùng thử (chưa đăng nhập): chấm sao tối đa GUEST_STAR_LIMIT ảnh ----
 const GUEST_STAR_LIMIT = 2000;
-const pathKey = (p) => crypto.createHash('sha1').update(String(p).toLowerCase()).digest('base64').slice(0, 12);
+// RAW + JPEG cùng tên tính là 1 ảnh -> bỏ phần đuôi
+const pathKey = (p) => crypto.createHash('sha1').update(String(p).toLowerCase().replace(/\.[^.\\/]+$/, '')).digest('base64').slice(0, 12);
 
 class GuestQuota {
   constructor(dir, limit = GUEST_STAR_LIMIT) {

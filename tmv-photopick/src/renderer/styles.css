@@ -365,3 +365,12 @@ body.locked #update-card, body.locked #update-backdrop { visibility: hidden; }
 #login-limit { margin: 0 0 16px; padding: 12px 14px; border-radius: 10px; background: rgba(245,179,36,.12); border: 1px solid rgba(245,179,36,.45); color: #f3d38a; font-size: 13.5px; line-height: 1.5; }
 #login-limit[hidden] { display: none; }
 #login-limit b { color: #f5b324; }
+
+/* bản quyền Tùng Mũ Vàng */
+.tmv-copy { display: flex; gap: 10px; align-items: center; margin: 14px 0 0; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg3); font-size: 12px; color: var(--muted); }
+.tmv-copy img { border-radius: 7px; flex: none; }
+.tmv-copy div { display: flex; flex-direction: column; gap: 2px; }
+.tmv-copy b { color: var(--fg); font-size: 12.5px; }
+.tmv-copy a, .st-copy { color: var(--accent); text-decoration: none; }
+.tmv-copy a:hover, .st-copy:hover { text-decoration: underline; }
+.st-copy { margin-left: 12px; font-size: 12px; opacity: .85; }

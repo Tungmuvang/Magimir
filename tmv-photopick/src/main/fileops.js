@@ -89,11 +89,29 @@ async function transfer(files, opts) {
         results.push({ from: file, to: file });
         continue;
       }
+      const partners = (opts.pairs && opts.pairs[file]) || []; // RAW đi kèm JPEG: giữ cùng tên mới
       target = await uniqueTarget(destDir, base, ext, reserved);
-      const newBase = path.basename(target, ext);
+      let newBase = path.basename(target, ext);
+      for (let n = 1; partners.length && n < 10000; n++) {
+        const clash = await Promise.all(partners.map((pp) => exists(path.join(destDir, newBase + path.extname(pp)))));
+        if (!clash.some(Boolean)) break;
+        reserved.delete(target.toLowerCase());
+        target = await uniqueTarget(destDir, `${base}-${n}`, ext, reserved);
+        newBase = path.basename(target, ext);
+      }
       const comps = await companionsOf(file);
       if (mode === 'copy') await copyPreserve(file, target);
       else await movePreserve(file, target);
+      for (const pp of partners) {
+        const pTarget = path.join(destDir, newBase + path.extname(pp));
+        if (pTarget === pp) continue;
+        try {
+          if (mode === 'copy') await copyPreserve(pp, pTarget);
+          else await movePreserve(pp, pTarget);
+        } catch (err) {
+          results.push({ from: pp, error: String(err.message || err), partner: true });
+        }
+      }
       for (const c of comps) {
         const cTarget = path.join(destDir, newBase + path.extname(c));
         try {
@@ -109,6 +127,39 @@ async function transfer(files, opts) {
     }
   }
   return results;
+}
+
+/**
+ * Gộp RAW + JPEG cùng tên (cùng thư mục) thành 1 ảnh, như Photo Mechanic.
+ * Ảnh hiển thị là JPEG (xem nhanh); file RAW đi kèm nằm ở `pair`.
+ * Chỉ gộp khi tên gốc có đúng 1 JPEG và 1 RAW.
+ */
+function pairRawJpeg(files, isRawFn) {
+  const groups = new Map();
+  for (const f of files) {
+    const p = f.path;
+    const key = path.join(path.dirname(p), path.basename(p, path.extname(p))).toLowerCase();
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(f);
+  }
+  const drop = new Set();
+  const out = [];
+  for (const f of files) {
+    if (drop.has(f)) continue;
+    const p = f.path;
+    const g = groups.get(path.join(path.dirname(p), path.basename(p, path.extname(p))).toLowerCase());
+    const jpgs = g.filter((x) => /\.(jpe?g)$/i.test(x.path));
+    const raws = g.filter((x) => isRawFn(x.path));
+    if (g.length >= 2 && jpgs.length === 1 && raws.length === 1) {
+      const [j, r] = [jpgs[0], raws[0]];
+      drop.add(j);
+      drop.add(r);
+      out.push({ ...j, pair: r.path, pairName: r.name, pairSize: r.size });
+      continue;
+    }
+    out.push(f);
+  }
+  return out;
 }
 
 /** Liệt kê thư mục: các thư mục con + file ảnh. */
@@ -163,4 +214,4 @@ async function scanRecursive(root, { maxFiles = 100000 } = {}) {
   return out;
 }
 
-module.exports = { transfer, listFolder, scanRecursive, companionsOf, copyPreserve, uniqueTarget, exists, sidecarPath };
+module.exports = { transfer, pairRawJpeg, listFolder, scanRecursive, companionsOf, copyPreserve, uniqueTarget, exists, sidecarPath };

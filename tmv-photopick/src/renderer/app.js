@@ -53,6 +53,10 @@
   const basename = (p) => p.split(/[\\/]/).pop();
   const previewUrl = (p) => `rc://preview/?p=${encodeURIComponent(p)}`;
   const typeOf = (it) => (it.raw ? 'raw' : /^\.(jpe?g)$/.test(it.ext) ? 'jpeg' : 'other');
+  // RAW + JPEG gộp: mọi thao tác áp dụng cho cả 2 file
+  const withPairs = (list) => list.flatMap((it) => (it.pair ? [it.path, it.pair] : [it.path]));
+  // mở chỉnh sửa / Camera Raw: ưu tiên file RAW
+  const editPath = (it) => it.pair || it.path;
 
   let toastTimer = null;
   function toast(msg, { error = false, ms = 2600 } = {}) {
@@ -235,14 +239,22 @@
     let done = 0;
     for (let i = 0; i < todo.length; i += CHUNK) {
       const chunk = todo.slice(i, i + CHUNK);
-      const res = await rc.readMeta(chunk.map((c) => c.path)).catch(() => []);
+      const res = await rc.readMeta(withPairs(chunk)).catch(() => []);
       if (token !== S.loadToken) return;
-      res.forEach((m) => {
-        const it = S.byPath.get(m.path);
-        if (!it) return;
+      const byFile = new Map(res.filter(Boolean).map((m) => [m.path, m]));
+      for (const it of chunk) {
+        const m = byFile.get(it.path);
+        if (!m) continue;
+        // RAW + JPEG: JPEG chưa có sao/nhãn/tag thì lấy từ file RAW (.xmp)
+        const r = it.pair && byFile.get(it.pair);
+        if (r) {
+          if (!m.rating && r.rating) m.rating = r.rating;
+          if (!m.label && r.label) m.label = r.label;
+          if (!m.tagged && r.tagged) m.tagged = r.tagged;
+        }
         it.meta = m;
         updateCell(it);
-      });
+      }
       done += chunk.length;
       $('#st-progress').textContent = `Đang đọc metadata ${done}/${todo.length}…`;
       if (S.focus >= 0 && chunk.some((c) => c === S.view[S.focus])) renderInfo();
@@ -266,7 +278,7 @@
     if (f.rating && (m.rating || 0) < f.rating) return false;
     if (f.label === 'none' && m.label) return false;
     if (f.label && f.label !== 'none' && m.label !== f.label) return false;
-    if (f.type && typeOf(it) !== f.type) return false;
+    if (f.type && typeOf(it) !== f.type && !(it.pair && f.type === 'raw')) return false;
     if (f.ai) {
       const fl = it.flags;
       if (!fl) return false;
@@ -421,8 +433,15 @@
     const m = it.meta || {};
     $('.fname', el).textContent = it.name;
     const badge = $('.badge', el);
-    badge.textContent = it.ext.replace('.', '').toUpperCase();
-    badge.className = 'badge' + (it.raw ? ' raw' : '');
+    if (it.pair) {
+      badge.textContent = it.pairName.slice(it.pairName.lastIndexOf('.') + 1).toUpperCase() + '+JPG';
+      badge.className = 'badge raw pair';
+      badge.title = `${it.name} + ${it.pairName}`;
+    } else {
+      badge.textContent = it.ext.replace('.', '').toUpperCase();
+      badge.className = 'badge' + (it.raw ? ' raw' : '');
+      badge.title = '';
+    }
     $('.stars', el).innerHTML = starsHtml(m.rating || 0);
     $('.tagbox', el).classList.toggle('on', !!m.tagged);
     $('.labelbar', el).className = 'labelbar' + (m.label ? ' lab-' + m.label : '');
@@ -568,7 +587,7 @@
     if (!el) return;
     e.preventDefault();
     const p = el.dataset.path;
-    const files = S.selected.has(p) ? targets().map((t) => t.path) : [p];
+    const files = withPairs(S.selected.has(p) ? targets() : [S.byPath.get(p)].filter(Boolean));
     rc.startDrag(files);
   });
 
@@ -591,7 +610,7 @@
     if (S.loupeOpen) updateLoupeBar();
     if (S.compareOpen) renderCompare();
     if (advance && S.settings.autoNext && list.length === 1 && S.focus < S.view.length - 1) setFocus(S.focus + 1);
-    const res = await rc.writeMeta(list.map((i) => i.path), changes);
+    const res = await rc.writeMeta(withPairs(list), changes);
     if (res.some((r) => r && r.guestLimit)) {
       for (const [it, m] of before) {
         it.meta = m;
@@ -665,7 +684,8 @@
       const exp = [m.shutter && `${m.shutter}s`, m.aperture && `f/${m.aperture}`, m.iso && `ISO ${m.iso}`, m.focal, m.expComp && m.expComp !== '0' ? `${m.expComp} EV` : ''].filter(Boolean).join('  ·  ');
       add('Phơi sáng', exp);
       add('Kích thước', m.width && m.height ? `${m.width} × ${m.height}` : '');
-      add('Dung lượng', fmtSize(it.size));
+      add('Dung lượng', it.pair ? `${fmtSize(it.size)} + ${fmtSize(it.pairSize)} (RAW)` : fmtSize(it.size));
+      if (it.pair) add('File RAW kèm theo', it.pairName);
       add('Serial', m.serial);
       if (it.ai) add('Phân tích', describeAi(it));
       add('Đường dẫn', it.path);
@@ -1097,7 +1117,7 @@
     });
     if (r !== 0) return;
     const focusPath = S.view[Math.min(S.view.length - 1, S.focus + 1)];
-    const res = await rc.trash(list.map((i) => i.path));
+    const res = await rc.trash(withPairs(list));
     const errs = res.filter((x) => x.error);
     if (errs.length) toast(`Không xoá được ${errs.length} file: ${errs[0].error}`, { error: true });
     removeItems(res.filter((x) => x.ok).map((x) => x.path), focusPath && focusPath.path);
@@ -1167,7 +1187,9 @@
     const startSeq = Number($('#tr-seq').value) || 1;
     S.settings = await rc.setSettings({ [key]: { dest, template, seq: startSeq } });
     status('Đang xử lý…');
-    const res = await rc.transfer(list.map((i) => i.path), { mode, destDir: dest, template, startSeq });
+    const pairs = {};
+    for (const it of list) if (it.pair) pairs[it.path] = [it.pair];
+    const res = await rc.transfer(list.map((i) => i.path), { mode, destDir: dest, template, startSeq, pairs });
     status('');
     const errs = res.filter((r) => r.error);
     const ok = res.filter((r) => !r.error);
@@ -1635,7 +1657,7 @@
   async function openCameraRaw() {
     const list = targets();
     if (!list.length) return;
-    const r = await rc.openInCameraRaw(list.map((i) => i.path));
+    const r = await rc.openInCameraRaw(list.map(editPath));
     if (!r.ok) {
       toast(r.error, { error: true, ms: 5000 });
       if (r.notFound) openSettings();
@@ -1647,7 +1669,7 @@
   async function editInApp() {
     const list = targets();
     if (!list.length) return;
-    await rc.openInEditor(list.map((i) => i.path));
+    await rc.openInEditor(list.map(editPath));
   }
 
   // ------------------------- Ingest -------------------------
@@ -2144,6 +2166,7 @@
     $('#set-codes').value = s.codeFile ? `${s.codeFile}` : '';
     $('#set-delim').value = s.codeDelim || '\\';
     $('#set-auto').checked = !!s.autoNext;
+    $('#set-pair').checked = s.pairRawJpeg !== false;
     $('#set-sidecar').checked = !!s.forceSidecar;
     renderThemeSettings();
     $('#set-update-auto').checked = s.autoUpdateCheck !== false;
@@ -2190,6 +2213,15 @@
   };
   $('#set-delim').onchange = async (e) => (S.settings = await rc.setSettings({ codeDelim: e.target.value || '\\' }));
   $('#set-auto').onchange = async (e) => (S.settings = await rc.setSettings({ autoNext: e.target.checked }));
+  $('#set-pair').onchange = async (e) => {
+    S.settings = await rc.setSettings({ pairRawJpeg: e.target.checked });
+    if (S.dir) {
+      const dir = S.dir;
+      S.dir = null; // mở lại thư mục để gộp / tách ảnh
+      await openFolder(dir);
+    }
+    toast(e.target.checked ? 'Đã gộp RAW + JPEG cùng tên thành 1 ảnh' : 'Đã tách RAW và JPEG thành 2 ảnh riêng');
+  };
   $('#set-sidecar').onchange = async (e) => {
     S.settings = await rc.setSettings({ forceSidecar: e.target.checked });
     for (const it of S.items) it.meta = null;
@@ -2199,6 +2231,16 @@
     await rc.clearThumbs();
     toast('Đã xoá cache thumbnail');
   };
+
+  // ------------------------- Bản quyền Tùng Mũ Vàng -------------------------
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest && e.target.closest('[data-link]');
+    if (!a) return;
+    e.preventDefault();
+    rc.openUpdate(a.dataset.link);
+  });
+  $$('[data-year]').forEach((el) => (el.textContent = new Date().getFullYear()));
+  rc.appInfo().then((info) => $$('[data-app-ver]').forEach((el) => (el.textContent = info.version)));
 
   // ------------------------- Đăng nhập / bản quyền -------------------------
   const AUTH = { required: false, license: null, guest: { used: 0, limit: 2000, left: 2000 } };
@@ -2371,7 +2413,7 @@
       case 'trash': trashSelected(); break;
       case 'copyPath': {
         const list = targets();
-        if (list.length) rc.copyText(list.map((i) => i.path).join('\n')).then(() => toast('Đã copy đường dẫn'));
+        if (list.length) rc.copyText(withPairs(list).join('\n')).then(() => toast('Đã copy đường dẫn'));
         break;
       }
       default:
