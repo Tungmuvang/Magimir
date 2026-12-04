@@ -35,7 +35,12 @@ test('nhận biết máy có tự cài được không', () => {
   fs.writeFileSync(path.join(d, 'Uninstall TMV PhotoPick.exe'), '');
   assert.strictEqual(AU.installMode({ platform: 'win32', execPath: exe, env: {} }).mode, 'win-nsis');
   assert.strictEqual(AU.installMode({ platform: 'win32', execPath: exe, env: { PORTABLE_EXECUTABLE_FILE: 'x' } }).mode, null);
+  assert.strictEqual(AU.installMode({ platform: 'linux', execPath: '/opt/x' }).mode, null);
+});
 
+// đường dẫn gói .app chỉ có dạng "/" (macOS) nên phần này không chạy trên Windows
+test('nhận biết gói .app trên macOS', { skip: process.platform === 'win32' }, () => {
+  const d = tmp();
   const apps = path.join(d, 'Applications');
   const bin = path.join(apps, 'TMV PhotoPick.app', 'Contents', 'MacOS');
   fs.mkdirSync(bin, { recursive: true });
@@ -44,7 +49,6 @@ test('nhận biết máy có tự cài được không', () => {
   assert.strictEqual(m.bundle, path.join(apps, 'TMV PhotoPick.app'));
   assert.strictEqual(AU.installMode({ platform: 'darwin', execPath: '/private/var/folders/x/AppTranslocation/y/TMV PhotoPick.app/Contents/MacOS/TMV PhotoPick' }).mode, null);
   assert.strictEqual(AU.installMode({ platform: 'darwin', execPath: '/Volumes/TMV PhotoPick/TMV PhotoPick.app/Contents/MacOS/TMV PhotoPick' }).mode, null);
-  assert.strictEqual(AU.installMode({ platform: 'linux', execPath: '/opt/x' }).mode, null);
 });
 
 function fakeFetch(buf) {
