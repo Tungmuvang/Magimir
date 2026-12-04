@@ -576,6 +576,7 @@
   async function writeMeta(list, changes, { advance = false, flash = false } = {}) {
     list = list.filter(Boolean);
     if (!list.length) return;
+    const before = list.map((it) => [it, it.meta && { ...it.meta }]);
     if (flash) flashMark(changes, list.length);
     // cập nhật lạc quan để giao diện phản hồi tức thì
     for (const it of list) {
@@ -591,6 +592,24 @@
     if (S.compareOpen) renderCompare();
     if (advance && S.settings.autoNext && list.length === 1 && S.focus < S.view.length - 1) setFocus(S.focus + 1);
     const res = await rc.writeMeta(list.map((i) => i.path), changes);
+    if (res.some((r) => r && r.guestLimit)) {
+      for (const [it, m] of before) {
+        it.meta = m;
+        updateCell(it);
+      }
+      renderInfo({ keepForm: true });
+      if (S.loupeOpen) updateLoupeBar();
+      if (S.compareOpen) renderCompare();
+      await refreshGuest();
+      setLocked(true, { limit: true });
+      return res;
+    }
+    if (isGuest() && changes.rating > 0) {
+      const prevLeft = AUTH.guest.left;
+      await refreshGuest();
+      const left = AUTH.guest.left;
+      if (left <= 100 && prevLeft > 100) toast(`Bản dùng thử còn chấm sao được ${left} ảnh. Đăng nhập Google để dùng không giới hạn (Trợ giúp → Thông tin bản quyền).`, { ms: 7000 });
+    }
     const errs = res.filter((r) => r && r.error);
     for (const r of res) {
       if (!r || r.error) continue;
@@ -2033,8 +2052,13 @@
     $('#update-card').hidden = false;
     $('#update-backdrop').hidden = !$('#update-card').classList.contains('center');
   }
+  let updateWhileLocked = null;
   async function showUpdate(u, { manual = false } = {}) {
     if (!u) return;
+    if (document.body.classList.contains('locked')) {
+      updateWhileLocked = u; // hiện sau khi đăng nhập xong
+      return;
+    }
     pendingUpdate = u;
     const firstTime = (S.settings && S.settings.updatePromptShown) !== u.version;
     setUpdateMode(manual || firstTime ? 'center' : 'bottom');
@@ -2176,8 +2200,129 @@
     toast('Đã xoá cache thumbnail');
   };
 
+  // ------------------------- Đăng nhập / bản quyền -------------------------
+  const AUTH = { required: false, license: null, guest: { used: 0, limit: 2000, left: 2000 } };
+  const locked = () => document.body.classList.contains('locked');
+  const isGuest = () => AUTH.required && !AUTH.license;
+
+  function setLocked(on, { limit = false } = {}) {
+    document.body.classList.toggle('locked', on);
+    $('#login-screen').hidden = !on;
+    if (on) {
+      const g = AUTH.guest;
+      $('#login-limit').hidden = !limit;
+      $('#login-limit-n').textContent = g.limit.toLocaleString('vi-VN');
+      $('#login-later').textContent = limit ? 'Để sau (chưa chấm sao thêm được)' : 'Để sau, dùng thử trước';
+      $('#login-guest').textContent = limit
+        ? ''
+        : `Dùng thử: chấm sao tối đa ${g.limit.toLocaleString('vi-VN')} ảnh` + (g.used ? ` · đã dùng ${g.used.toLocaleString('vi-VN')}` : '');
+      $('#login-error').hidden = true;
+      $('#login-go').disabled = false;
+      $('#login-wait').hidden = true;
+      $('#login-go').focus();
+    }
+  }
+  $('#login-later').onclick = () => {
+    rc.cancelLogin();
+    setLocked(false);
+    gridwrap.focus();
+  };
+
+  async function refreshGuest() {
+    try {
+      const st = await rc.authStatus();
+      AUTH.license = st.license;
+      if (st.guest) AUTH.guest = st.guest;
+    } catch {
+      /* bỏ qua */
+    }
+  }
+
+  function showLicense(lic, { first = false } = {}) {
+    if (!lic) {
+      if (AUTH.required) setLocked(true);
+      else toast('Bản này không cần đăng nhập');
+      return;
+    }
+    const name = lic.name || lic.email.split('@')[0];
+    $('#lic-avatar').textContent = (name.trim()[0] || '?').toUpperCase();
+    $('#lic-name').textContent = name;
+    $('#lic-email').textContent = lic.email;
+    $('#lic-id').textContent = lic.id;
+    const d = new Date(lic.issuedAt || lic.savedAt || Date.now());
+    $('#lic-date').textContent = isNaN(d) ? '' : d.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    $('#lic-thanks').hidden = !first;
+    $('#lic-ok').textContent = first ? 'Bắt đầu sử dụng' : 'Đóng';
+    $('#lic-logout').hidden = first;
+    $('#dlg-license').showModal();
+    $('#lic-ok').focus();
+  }
+  $('#lic-ok').onclick = () => $('#dlg-license').close();
+  $('#dlg-license').addEventListener('close', () => gridwrap.focus());
+  $('#lic-logout').onclick = async () => {
+    const r = await rc.confirm({ message: 'Đăng xuất khỏi TMV PhotoPick?', detail: 'Bạn cần đăng nhập Google lại để tiếp tục dùng app.', buttons: ['Đăng xuất', 'Huỷ'] });
+    if (r !== 0) return;
+    const st = await rc.logout();
+    AUTH.license = st.license;
+    $('#dlg-license').close();
+    if (AUTH.required && !AUTH.license) setLocked(true);
+  };
+
+  $('#login-go').onclick = async () => {
+    $('#login-error').hidden = true;
+    $('#login-go').disabled = true;
+    $('#login-wait').hidden = false;
+    const r = await rc.login();
+    $('#login-wait').hidden = true;
+    $('#login-go').disabled = false;
+    if (r.ok) {
+      AUTH.license = r.license;
+      setLocked(false);
+      showLicense(r.license, { first: true });
+      if (updateWhileLocked) {
+        const u = updateWhileLocked;
+        updateWhileLocked = null;
+        $('#dlg-license').addEventListener('close', () => showUpdate(u), { once: true });
+      }
+    } else if (!r.cancelled) {
+      $('#login-error').textContent = r.error || 'Đăng nhập không thành công, vui lòng thử lại.';
+      $('#login-error').hidden = false;
+    }
+  };
+  $('#login-cancel').onclick = () => rc.cancelLogin();
+
+  // khi đang khoá: chặn mọi phím tắt của app
+  document.addEventListener(
+    'keydown',
+    (e) => {
+      if (!locked()) return;
+      if (e.target.closest && e.target.closest('#login-screen') && (e.key === 'Enter' || e.key === ' ' || e.key === 'Tab')) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    },
+    true
+  );
+
+  async function checkAuth() {
+    try {
+      const st = await rc.authStatus();
+      AUTH.required = st.required;
+      AUTH.license = st.license;
+      if (st.guest) AUTH.guest = st.guest;
+    } catch {
+      AUTH.required = false;
+    }
+    setLocked(AUTH.required && !AUTH.license);
+    return !locked();
+  }
+
   // ------------------------- Menu commands -------------------------
   rc.onMenu((id) => {
+    if (locked()) return;
+    if (id === 'license') {
+      if (!$$('dialog[open]').length) showLicense(AUTH.license);
+      return;
+    }
     if ($$('dialog[open]').length && id !== 'selectAll') return;
     const active = document.activeElement;
     const inField = active && active.matches('input, textarea');
@@ -2272,7 +2417,8 @@
     renderVolumes();
     renderInfo();
     layout();
+    const unlocked = await checkAuth();
     if (S.settings.lastDir) openFolder(S.settings.lastDir);
-    gridwrap.focus();
+    if (unlocked) gridwrap.focus();
   })();
 })();

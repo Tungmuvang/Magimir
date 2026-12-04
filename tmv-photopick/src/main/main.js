@@ -15,6 +15,7 @@ const { isImage, isRaw, extOf } = require('./formats');
 const { checkForUpdate } = require('./updater');
 const AU = require('./autoupdate');
 const ACR = require('./cameraraw');
+const AUTH = require('./auth');
 
 // Kho GitHub chứa bản phát hành (đổi trong package.json > "tmvUpdateRepo")
 const UPDATE_REPO = (() => {
@@ -38,6 +39,9 @@ let win = null;
 let meta = null;
 let previews = null;
 let settings = null;
+let _guestQuota = null;
+const guestQuota = () => _guestQuota || (_guestQuota = new AUTH.GuestQuota(app.getPath('userData'), authConfig.guestLimit || AUTH.GUEST_STAR_LIMIT));
+const authConfig = AUTH.loadConfig({ pkg: require('../../package.json'), packaged: app.isPackaged });
 let codes = new Map();
 let watcher = null;
 let ingestJob = null;
@@ -174,7 +178,15 @@ function buildMenu() {
       { role: 'togglefullscreen', label: 'Toàn màn hình' },
       { role: 'toggleDevTools', label: 'Công cụ nhà phát triển' },
     ] },
-    { label: 'Trợ giúp', submenu: [{ label: 'Phím tắt', accelerator: 'F1', click: cmd('help') }, { label: 'Kiểm tra cập nhật…', click: cmd('check-update') }] },
+    {
+      label: 'Trợ giúp',
+      submenu: [
+        { label: 'Phím tắt', accelerator: 'F1', click: cmd('help') },
+        { label: 'Kiểm tra cập nhật…', click: cmd('check-update') },
+        { type: 'separator' },
+        { label: 'Thông tin bản quyền', click: cmd('license') },
+      ],
+    },
   ];
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
 }
@@ -300,6 +312,18 @@ function registerIpc() {
 
   ipcMain.handle('meta:read', async (e, files) => meta.readMany(files));
   ipcMain.handle('meta:write', async (e, files, changes) => {
+    // dùng thử chưa đăng nhập: giới hạn số ảnh được chấm sao
+    const guestRating = authConfig.enabled && changes && changes.rating > 0 && !AUTH.readLicense(app.getPath('userData'));
+    if (guestRating && !guestQuota().allows(files)) {
+      const q = guestQuota().info();
+      return files.map((p) => ({ path: p, error: `Bản dùng thử chỉ chấm sao được ${q.limit} ảnh.`, guestLimit: true }));
+    }
+    const out = await writeMetaFiles(files, changes);
+    if (guestRating) guestQuota().add(out.filter((r) => r && !r.error).map((r) => r.path));
+    return out;
+  });
+
+  async function writeMetaFiles(files, changes) {
     const out = [];
     let seq = 1;
     // giới hạn song song để không làm nghẽn exiftool
@@ -315,7 +339,7 @@ function registerIpc() {
       send('meta-progress', { done: Math.min(i + CONC, files.length), total: files.length });
     }
     return out;
-  });
+  }
   ipcMain.handle('codes:load', async () => {
     const f = await dialog.showOpenDialog(win, { title: 'Chọn file Code Replacement (.txt, phân tách bằng Tab)', properties: ['openFile'], filters: [{ name: 'Text', extensions: ['txt', 'tsv', 'csv'] }] });
     if (f.canceled) return null;
@@ -481,6 +505,45 @@ function registerIpc() {
   ipcMain.handle('ingest:cancel', () => {
     if (ingestJob) ingestJob.cancel();
     return true;
+  });
+
+  // ---- đăng nhập Google / bản quyền ----
+  let loginCancel = null;
+  const authStatus = () => ({ required: authConfig.enabled, license: AUTH.readLicense(app.getPath('userData')), guest: guestQuota().info() });
+  ipcMain.handle('auth:status', () => authStatus());
+  ipcMain.handle('auth:login', async () => {
+    if (!authConfig.enabled) return { ok: false, error: 'Chưa cấu hình đăng nhập.' };
+    if (loginCancel) loginCancel();
+    try {
+      const license = await AUTH.login({
+        config: authConfig,
+        openUrl: (url) => shell.openExternal(url),
+        fetchFn: (url, opts) => net.fetch(url, opts),
+        info: { version: app.getVersion(), platform: process.platform + '-' + process.arch, machine: AUTH.machineId() },
+        onStart: (cancel) => (loginCancel = cancel),
+      });
+      if (!license) return { ok: false, cancelled: true };
+      license.savedAt = new Date().toISOString();
+      AUTH.writeLicense(app.getPath('userData'), license);
+      if (win && !win.isDestroyed()) {
+        if (win.isMinimized()) win.restore();
+        win.show();
+        win.focus();
+      }
+      return { ok: true, license };
+    } catch (err) {
+      return { ok: false, error: err.message };
+    } finally {
+      loginCancel = null;
+    }
+  });
+  ipcMain.handle('auth:cancel', () => {
+    if (loginCancel) loginCancel();
+    return true;
+  });
+  ipcMain.handle('auth:logout', () => {
+    AUTH.removeLicense(app.getPath('userData'));
+    return authStatus();
   });
 
   ipcMain.handle('app:info', () => ({ version: app.getVersion(), platform: process.platform, cacheDir: previews.cacheDir }));
