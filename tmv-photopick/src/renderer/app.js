@@ -2341,7 +2341,7 @@
 
   // ------------------------- Sản phẩm khác của Tùng Mũ Vàng -------------------------
   const PROMOS = [
-    { id: 'magimir', icon: '✨', bg: 'linear-gradient(135deg,#7b5cff,#c86bfa)', title: 'MagiMir', text: 'Phần mềm chỉnh ảnh không giới hạn.', cta: 'Tìm hiểu MagiMir →', url: 'https://magimir.tungmuvang.in/' },
+    { id: 'magimir', icon: '✨', bg: 'linear-gradient(135deg,#7b5cff,#c86bfa)', title: 'MagiMir', text: 'Phần mềm chỉnh ảnh không giới hạn.', cta: 'Tìm hiểu MagiMir →', url: 'https://buymagimir.tungmuvang.in/' },
     { id: 'tmv3d', icon: '📷', bg: 'linear-gradient(135deg,#f5b324,#f37a24)', title: 'TMV IN3D', text: 'Phụ kiện máy ảnh cho thợ ảnh.', cta: 'Xem cửa hàng →', url: 'https://tmv3d.tungmuvang.in/' },
   ];
   const promoHtml = (p) =>
