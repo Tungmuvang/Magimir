@@ -659,8 +659,9 @@ footer a:hover{color:var(--text)}
     btn.disabled = true;
     btn.textContent = 'Đang gửi…';
     msg('');
+    var sentText = $('rv-text').value.trim();
     fetch('/api/review', { method: 'POST', headers: { 'content-type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ action: 'review', idToken: RV.token, stars: RV.stars, text: $('rv-text').value.trim(), idea: $('rv-idea').value.trim() }) })
+      body: JSON.stringify({ action: 'review', idToken: RV.token, stars: RV.stars, text: sentText, idea: $('rv-idea').value.trim() }) })
       .then(function (r) { return r.json(); })
       .then(function (d) {
         if (!d.ok) {
@@ -669,7 +670,8 @@ footer a:hover{color:var(--text)}
         }
         // hiện ngay đánh giá vừa gửi
         if (d.review && d.review.text) RV.mine = { name: d.review.name, stars: d.review.stars, text: d.review.text, date: new Date().toISOString(), source: 'Web' };
-        msg(d.updated ? 'Đã cập nhật đánh giá của bạn. Cảm ơn bạn!' : 'Cảm ơn bạn đã đánh giá TMV PhotoPick!', 'ok');
+        if (sentText && !(d.review && d.review.text)) msg('Đã lưu số sao nhưng máy chủ không nhận được lời cảm nhận. Hãy báo Tùng Mũ Vàng.', 'err');
+        else msg(d.updated ? 'Đã cập nhật đánh giá của bạn. Cảm ơn bạn!' : 'Cảm ơn bạn đã đánh giá TMV PhotoPick!', 'ok');
         btn.textContent = 'Cập nhật đánh giá';
         renderList();
         setTimeout(loadReviews, 800);
