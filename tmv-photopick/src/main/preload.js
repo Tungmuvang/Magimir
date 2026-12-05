@@ -43,6 +43,7 @@ contextBridge.exposeInMainWorld('rc', {
   login: () => ipcRenderer.invoke('auth:login'),
   cancelLogin: () => ipcRenderer.invoke('auth:cancel'),
   logout: () => ipcRenderer.invoke('auth:logout'),
+  submitReview: (r) => ipcRenderer.invoke('review:submit', r),
   geminiStatus: () => ipcRenderer.invoke('gemini:status'),
   geminiSetKey: (key) => ipcRenderer.invoke('gemini:setKey', key),
   geminiCheck: (crops) => ipcRenderer.invoke('gemini:check', crops),

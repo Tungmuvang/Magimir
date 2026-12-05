@@ -56,3 +56,33 @@ Claude sẽ điền vào app (`package.json` → `tmvAuth`), phát hành bản m
 Khách có thể bấm **Để sau** để dùng thử (chấm sao tối đa 2000 ảnh). Khi đăng nhập, khách nhận thẻ **Bản quyền vĩnh viễn**, và tên + email hiện ngay trong Sheet của bạn.
 
 > Sửa mã Apps Script sau này: **Deploy → Manage deployments → ✏ → Version: New version → Deploy** (giữ nguyên URL).
+
+## Đánh giá & góp ý (từ bản 1.6.3)
+
+Cùng một Apps Script nhận đánh giá từ app và từ trang web. Sheet **Đánh giá** được tạo tự động ở lần đánh giá đầu tiên:
+
+| Cột | Ý nghĩa |
+| --- | --- |
+| Cảm nhận (công khai) | Hiện trên photopick.tungmuvang.in kèm tên Google |
+| Góp ý (riêng) | Chỉ bạn xem, không bao giờ hiện lên web |
+| Nguồn | App hoặc Web |
+| Hiển thị | Gõ **Ẩn** để ẩn một đánh giá khỏi trang web |
+
+Mỗi email chỉ có một dòng: khách đánh giá lại thì dòng cũ được cập nhật.
+
+### Cập nhật mã Apps Script
+
+1. Mở Apps Script, thay toàn bộ `Code.gs` bằng `server/license.gs` mới.
+2. Trong `CONFIG` ở đầu file, điền `GOOGLE_CLIENT_SECRET` (client Desktop, như cũ) hoặc để trống nếu bạn đã lưu trong Script properties.
+3. **Deploy → Manage deployments → ✏ → Version: New version → Deploy** (giữ nguyên URL).
+
+### Cho phép đăng nhập đánh giá trên trang web
+
+1. Google Cloud → **APIs & Services → Credentials → Create credentials → OAuth client ID**.
+2. Application type: **Web application**, tên: `TMV PhotoPick Web`.
+3. **Authorized JavaScript origins**: `https://photopick.tungmuvang.in` (không cần Redirect URI).
+4. Bấm **Create**, copy **Client ID** (loại này không cần secret).
+5. Điền Client ID vào `GOOGLE_WEB_CLIENT_ID` trong `CONFIG` của Apps Script, rồi deploy **New version** như trên.
+6. Gửi Client ID cho Claude để điền vào trang web (`GOOGLE_WEB_CLIENT_ID` trong `web/photopick/index.html`).
+
+Chưa có Client ID Web thì trang web vẫn hiện điểm và các đánh giá, ô viết đánh giá chỉ hướng dẫn đánh giá trong app.

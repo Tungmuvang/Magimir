@@ -9,6 +9,7 @@ const DEFAULTS = {
   theme: 'dark', // dark | black | gold | navy | gray | light
   accent: '', // màu nhấn riêng (#rrggbb), rỗng = theo giao diện
   autoNext: false, // tự chuyển ảnh sau khi chấm sao/tag (mặc định: đứng yên)
+  reviewed: null, // đã đánh giá app: { stars, text, idea, version, at }
   loupeWheel: 'zoom', // con lăn chuột trong ảnh lớn: zoom | nav (chuyển ảnh)
   showSplash: true, // hiệu ứng khởi động
   pairRawJpeg: true, // gộp RAW + JPEG cùng tên thành 1 ảnh (chấm sao/tag/màu áp dụng cho cả 2)

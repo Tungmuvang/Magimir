@@ -159,6 +159,43 @@ h2{font-size:clamp(28px,3.6vw,40px);line-height:1.15;letter-spacing:-.02em;margi
 .dl-meta{margin-top:24px;font-size:13.5px;color:var(--muted)}
 .dl-meta a{color:var(--gold2)}
 
+/* đánh giá */
+.rv-grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:22px;align-items:start}
+.rv-sum,.rv-form,.rv-card{background:var(--card);border:1px solid var(--line2);border-radius:var(--r);padding:24px}
+.rv-avg{display:flex;align-items:center;gap:16px;margin-bottom:16px}
+.rv-avg b{font-size:56px;line-height:1;font-weight:800}
+.rv-st{color:#ffc42e;font-size:20px;letter-spacing:2px}
+.rv-st .off{color:#3a3a42}
+.rv-bar{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted);margin:6px 0}
+.rv-bar i{flex:1;height:8px;background:#24242a;border-radius:9px;overflow:hidden}
+.rv-bar i span{display:block;height:100%;background:var(--gold);border-radius:9px}
+.rv-bar em{font-style:normal;width:28px;text-align:right}
+.rv-form h3{margin:0 0 10px;font-size:20px}
+.rv-form label{display:block;margin-top:14px;font-weight:600;font-size:14px}
+.rv-form label .muted{font-weight:400}
+.rv-form textarea{display:block;width:100%;margin-top:6px;background:#111114;color:var(--text);border:1px solid var(--line2);border-radius:10px;padding:10px 12px;font:15px/1.5 'Be Vietnam Pro',sans-serif;resize:vertical}
+.rv-form textarea:focus{outline:none;border-color:var(--gold)}
+.rv-who{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--muted)}
+.rv-who img{width:30px;height:30px;border-radius:50%;background:#2a2a30}
+.rv-who img[src=""]{display:none}
+.rv-who a{margin-left:auto;color:var(--gold2);font-size:13px}
+.rv-pick{display:flex;align-items:center;gap:4px;margin-top:14px}
+.rv-pick button{background:none;border:0;cursor:pointer;font-size:36px;line-height:1;color:#3a3a42;padding:0 2px;transition:transform .12s,color .12s}
+.rv-pick button.on{color:#ffc42e}
+.rv-pick button:hover{transform:scale(1.15)}
+.rv-pick span{margin-left:10px;font-weight:600;color:var(--muted)}
+.rv-msg{min-height:22px;margin:12px 0 8px;font-size:14px}
+.rv-msg.err{color:var(--red)}
+.rv-msg.ok{color:var(--green)}
+.rv-list{columns:3 300px;column-gap:22px;margin-top:22px}
+.rv-card{break-inside:avoid;margin:0 0 22px;padding:20px}
+.rv-card p{margin:10px 0 12px;white-space:pre-line}
+.rv-card .who{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted)}
+.rv-card .av{width:32px;height:32px;border-radius:50%;background:#2a2a30;color:var(--gold2);display:grid;place-items:center;font-weight:800}
+.rv-card .who b{color:var(--text);display:block}
+.rv-more{text-align:center}
+@media(max-width:860px){.rv-grid{grid-template-columns:1fr}}
+
 /* faq */
 .faq{max-width:820px}
 details{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:10px;padding:0 20px}
@@ -206,6 +243,7 @@ footer a:hover{color:var(--text)}
       <a href="#ai">Lọc ảnh AI</a>
       <a href="#tinh-nang">Tính năng</a>
       <a href="#cach-dung">Cách dùng</a>
+      <a href="#danh-gia">Đánh giá</a>
       <a href="#hoi-dap">Hỏi đáp</a>
       <a href="/huongdan">Hướng dẫn</a>
     </nav>
@@ -402,6 +440,38 @@ footer a:hover{color:var(--text)}
   </div>
 </section>
 
+<section id="danh-gia">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="kicker">Đánh giá &amp; góp ý</span>
+      <h2>Người dùng nói gì về TMV PhotoPick</h2>
+      <p>Đã dùng app? Đăng nhập Google để chấm sao, chia sẻ cảm nhận và gửi góp ý cho Tùng Mũ Vàng.</p>
+    </div>
+    <div class="rv-grid">
+      <div class="rv-sum" id="rv-sum">
+        <div class="rv-avg"><b id="rv-avg">–</b><div><div class="rv-st" id="rv-avg-st"></div><span class="muted" id="rv-count">Đang tải đánh giá…</span></div></div>
+        <div id="rv-dist"></div>
+      </div>
+      <form class="rv-form" id="rv-form" onsubmit="return false">
+        <h3>Viết đánh giá của bạn</h3>
+        <div id="rv-login">
+          <p class="muted" id="rv-login-msg">Đăng nhập bằng tài khoản Google để gửi đánh giá. Chỉ tên hiển thị của bạn được công khai, email được giữ kín.</p>
+          <div id="rv-gbtn"></div>
+        </div>
+        <div id="rv-body" hidden>
+          <div class="rv-who"><img id="rv-pic" alt=""><span>Đang đánh giá với tên <b id="rv-name"></b></span><a href="#" id="rv-out">Đổi tài khoản</a></div>
+          <div class="rv-pick" id="rv-pick" role="radiogroup" aria-label="Số sao"><button type="button" data-v="1" aria-label="1 sao">★</button><button type="button" data-v="2" aria-label="2 sao">★</button><button type="button" data-v="3" aria-label="3 sao">★</button><button type="button" data-v="4" aria-label="4 sao">★</button><button type="button" data-v="5" aria-label="5 sao">★</button><span id="rv-pick-hint">Chọn số sao</span></div>
+          <label>Cảm nhận <span class="muted">(hiện công khai)</span><textarea id="rv-text" rows="3" maxlength="1500" placeholder="Điều bạn thích ở app…"></textarea></label>
+          <label>Góp ý, lỗi gặp phải, tính năng muốn có <span class="muted">(chỉ Tùng Mũ Vàng xem)</span><textarea id="rv-idea" rows="3" maxlength="3000" placeholder="Ví dụ: muốn có thêm…"></textarea></label>
+          <div class="rv-msg" id="rv-msg"></div>
+          <button class="btn btn-gold" id="rv-send" type="button">Gửi đánh giá</button>
+        </div>
+      </form>
+    </div>
+    <div class="rv-list" id="rv-list"></div>
+  </div>
+</section>
+
 <section id="hoi-dap">
   <div class="wrap faq">
     <div class="sec-head">
@@ -498,6 +568,112 @@ footer a:hover{color:var(--text)}
   });
   lb.addEventListener('click', function () { lb.classList.remove('on'); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') lb.classList.remove('on'); });
+
+  // ---------- Đánh giá & góp ý ----------
+  // OAuth client loại "Web application" (Authorized JavaScript origins: https://photopick.tungmuvang.in)
+  var GOOGLE_WEB_CLIENT_ID = '';
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); };
+  var starsHtml = function (n) { var s = ''; for (var i = 1; i <= 5; i++) s += i <= Math.round(n) ? '★' : '<span class="off">★</span>'; return s; };
+  var fmtDate = function (d) { var t = new Date(d); return isNaN(t) ? '' : t.toLocaleDateString('vi-VN'); };
+  var SHOW = 9, allItems = [];
+  function renderList() {
+    var html = allItems.slice(0, SHOW).map(function (it) {
+      return '<div class="rv-card"><div class="rv-st">' + starsHtml(it.stars) + '</div><p>' + esc(it.text) + '</p><div class="who"><span class="av">' +
+        esc((it.name || '?').trim().charAt(0).toUpperCase()) + '</span><span><b>' + esc(it.name || 'Người dùng') + '</b>' + fmtDate(it.date) +
+        (it.source === 'App' ? ' · đánh giá trong app' : '') + '</span></div></div>';
+    }).join('');
+    $('rv-list').innerHTML = html;
+    var more = document.querySelector('.rv-more');
+    if (more) more.remove();
+    if (allItems.length > SHOW) {
+      var d = document.createElement('div');
+      d.className = 'rv-more';
+      d.innerHTML = '<button class="btn btn-ghost btn-sm" type="button">Xem thêm đánh giá</button>';
+      d.firstChild.onclick = function () { SHOW += 9; renderList(); };
+      $('rv-list').after(d);
+    }
+  }
+  function loadReviews() {
+    fetch('/api/reviews').then(function (r) { return r.json(); }).then(function (d) {
+      if (!d || !d.ok) throw 0;
+      $('rv-avg').textContent = d.count ? String(d.avg).replace('.', ',') : '–';
+      $('rv-avg-st').innerHTML = starsHtml(d.avg || 0);
+      $('rv-count').textContent = d.count ? d.count.toLocaleString('vi-VN') + ' lượt đánh giá' : 'Chưa có đánh giá, hãy là người đầu tiên!';
+      var max = Math.max.apply(null, d.dist.concat([1]));
+      var bars = '';
+      for (var s = 5; s >= 1; s--) bars += '<div class="rv-bar">' + s + ' ★<i><span style="width:' + Math.round((d.dist[s - 1] / max) * 100) + '%"></span></i><em>' + d.dist[s - 1] + '</em></div>';
+      $('rv-dist').innerHTML = bars;
+      allItems = d.items || [];
+      renderList();
+    }).catch(function () { $('rv-count').textContent = 'Chưa tải được đánh giá.'; });
+  }
+  loadReviews();
+
+  var RV = { token: '', stars: 0 };
+  var HINT = ['Chọn số sao', 'Tệ', 'Chưa tốt', 'Tạm được', 'Tốt', 'Tuyệt vời!'];
+  var pick = document.querySelectorAll('#rv-pick button');
+  function setStars(n, keep) {
+    if (!keep) RV.stars = n;
+    pick.forEach(function (b) { b.classList.toggle('on', +b.getAttribute('data-v') <= n); });
+    $('rv-pick-hint').textContent = HINT[n] || HINT[0];
+  }
+  pick.forEach(function (b) {
+    b.onclick = function () { setStars(+b.getAttribute('data-v')); };
+    b.onmouseenter = function () { setStars(+b.getAttribute('data-v'), true); };
+  });
+  $('rv-pick').onmouseleave = function () { setStars(RV.stars); };
+  function msg(t, cls) { $('rv-msg').textContent = t; $('rv-msg').className = 'rv-msg ' + (cls || ''); }
+  function jwt(t) {
+    try { return JSON.parse(decodeURIComponent(escape(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))))); } catch (e) { return {}; }
+  }
+  function signedIn(resp) {
+    RV.token = resp.credential;
+    var p = jwt(RV.token);
+    $('rv-name').textContent = p.name || p.email || '';
+    $('rv-pic').src = p.picture || '';
+    $('rv-login').hidden = true;
+    $('rv-body').hidden = false;
+    msg('');
+  }
+  $('rv-out').onclick = function (e) {
+    e.preventDefault();
+    RV.token = '';
+    if (window.google && google.accounts) google.accounts.id.disableAutoSelect();
+    $('rv-body').hidden = true;
+    $('rv-login').hidden = false;
+  };
+  $('rv-send').onclick = function () {
+    if (!RV.stars) return msg('Hãy chọn số sao (bấm vào ngôi sao).', 'err');
+    var btn = this;
+    btn.disabled = true;
+    btn.textContent = 'Đang gửi…';
+    msg('');
+    fetch('/api/review', { method: 'POST', headers: { 'content-type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action: 'review', idToken: RV.token, stars: RV.stars, text: $('rv-text').value.trim(), idea: $('rv-idea').value.trim() }) })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (!d.ok) throw new Error(d.error || 'Không gửi được đánh giá.');
+        msg(d.updated ? 'Đã cập nhật đánh giá của bạn. Cảm ơn bạn!' : 'Cảm ơn bạn đã đánh giá TMV PhotoPick!', 'ok');
+        btn.textContent = 'Cập nhật đánh giá';
+        setTimeout(loadReviews, 800);
+      })
+      .catch(function (e) { msg(e.message || 'Không gửi được, thử lại sau.', 'err'); btn.textContent = 'Gửi lại'; })
+      .then(function () { btn.disabled = false; });
+  };
+  if (!GOOGLE_WEB_CLIENT_ID) {
+    $('rv-login-msg').innerHTML = 'Đánh giá ngay trong app: menu <b>Trợ giúp → Đánh giá &amp; góp ý</b>. Đăng nhập đánh giá trên web sắp có.';
+  } else {
+    var gs = document.createElement('script');
+    gs.src = 'https://accounts.google.com/gsi/client';
+    gs.async = true;
+    gs.onload = function () {
+      google.accounts.id.initialize({ client_id: GOOGLE_WEB_CLIENT_ID, callback: signedIn, ux_mode: 'popup' });
+      google.accounts.id.renderButton($('rv-gbtn'), { theme: 'filled_black', size: 'large', shape: 'pill', text: 'signin_with', locale: 'vi' });
+    };
+    gs.onerror = function () { $('rv-login-msg').textContent = 'Không tải được nút đăng nhập Google. Tắt chặn quảng cáo rồi tải lại trang.'; };
+    document.head.appendChild(gs);
+  }
 
   document.getElementById('copy-x').addEventListener('click', function () {
     var btn = this;

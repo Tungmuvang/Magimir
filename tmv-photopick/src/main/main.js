@@ -185,6 +185,7 @@ function buildMenu() {
         { label: 'Hướng dẫn sử dụng', click: () => shell.openExternal('https://photopick.tungmuvang.in/huongdan') },
         { label: 'Phím tắt', accelerator: 'F1', click: cmd('help') },
         { label: 'Kiểm tra cập nhật…', click: cmd('check-update') },
+        { label: 'Đánh giá & góp ý…', click: cmd('review') },
         { type: 'separator' },
         { label: 'Thông tin bản quyền', click: cmd('license') },
       ],
@@ -548,6 +549,22 @@ function registerIpc() {
   ipcMain.handle('auth:logout', () => {
     AUTH.removeLicense(app.getPath('userData'));
     return authStatus();
+  });
+
+  // ---- Đánh giá & góp ý ----
+  ipcMain.handle('review:submit', async (_e, review) => {
+    if (!authConfig.licenseUrl) return { ok: false, error: 'Chưa cấu hình máy chủ.' };
+    const r = await AUTH.submitReview({
+      fetchFn: (url, opts) => net.fetch(url, opts),
+      licenseUrl: authConfig.licenseUrl,
+      license: AUTH.readLicense(app.getPath('userData')),
+      review,
+      info: { version: app.getVersion(), platform: `${process.platform}-${process.arch}` },
+    });
+    if (r.ok) {
+      settings.set({ reviewed: { stars: Math.round(review.stars), text: String(review.text || ''), idea: String(review.idea || ''), version: app.getVersion(), at: Date.now() } });
+    }
+    return r;
   });
 
   // ---- Kiểm tra nhắm mắt bằng Gemini (tuỳ chọn) ----

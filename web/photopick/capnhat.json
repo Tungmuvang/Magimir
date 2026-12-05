@@ -1,6 +1,15 @@
 {
   "versions": [
     {
+      "version": "1.6.3",
+      "date": "2026-12-05",
+      "items": [
+        "**Đánh giá & góp ý ngay trong app**: chấm 1–5 sao, viết cảm nhận (hiện công khai trên trang web) và góp ý riêng gửi thẳng cho Tùng Mũ Vàng. Mở ở menu **Trợ giúp → Đánh giá & góp ý** hoặc **Cài đặt → Giới thiệu**.",
+        "Xong một bộ ảnh (xuất JPEG, copy hoặc di chuyển từ 10 ảnh trở lên), app mời bạn đánh giá **một lần**. Đánh giá rồi thì không hỏi lại; muốn sửa đánh giá thì mở lại từ menu.",
+        "Trang **photopick.tungmuvang.in** có mục **Đánh giá** hiện điểm trung bình và cảm nhận của người dùng."
+      ]
+    },
+    {
       "version": "1.6.2",
       "date": "2026-12-05",
       "items": [

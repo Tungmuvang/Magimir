@@ -123,10 +123,8 @@ test('máy chủ báo lỗi → thông báo rõ ràng', async () => {
 });
 
 // ---- Apps Script (server/license.gs) chạy với Google Sheet giả ----
-function loadGs({ tokenResponse }) {
-  const rows = [];
-  const fetched = [];
-  const sheet = {
+function fakeSheet(rows) {
+  return {
     appendRow: (r) => rows.push(r.slice()),
     setFrozenRows() {},
     getRange: (row, col, nr = 1, nc = 1) => ({
@@ -136,12 +134,21 @@ function loadGs({ tokenResponse }) {
     }),
     getDataRange: () => ({ getValues: () => rows.map((r) => r.slice()) }),
   };
-  let created = false;
+}
+
+function loadGs({ tokenResponse, tokenInfo = {}, webClientId = '' }) {
+  const rows = [];
+  const reviewRows = [];
+  const fetched = [];
+  const sheets = {};
+  const all = { 'Khách hàng': fakeSheet(rows), 'Đánh giá': fakeSheet(reviewRows) };
   const ctx = {
-    PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => ({ GOOGLE_CLIENT_ID: 'cid', GOOGLE_CLIENT_SECRET: 'sec' })[k] }) },
-    UrlFetchApp: { fetch: (url, opts) => (fetched.push([url, opts]), { getContentText: () => JSON.stringify(tokenResponse) }) },
+    PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => ({ GOOGLE_CLIENT_ID: 'cid', GOOGLE_CLIENT_SECRET: 'sec', GOOGLE_WEB_CLIENT_ID: webClientId })[k] }) },
+    UrlFetchApp: {
+      fetch: (url, opts) => (fetched.push([url, opts]), { getContentText: () => JSON.stringify(url.includes('tokeninfo') ? tokenInfo : tokenResponse) }),
+    },
     LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
-    SpreadsheetApp: { getActiveSpreadsheet: () => ({ getSheetByName: () => (created ? sheet : null), insertSheet: () => ((created = true), sheet) }) },
+    SpreadsheetApp: { getActiveSpreadsheet: () => ({ getSheetByName: (n) => sheets[n] || null, insertSheet: (n) => (sheets[n] = all[n]) }) },
     Utilities: {
       base64Decode: (s) => [...Buffer.from(s, 'base64')],
       newBlob: (bytes) => ({ getDataAsString: () => Buffer.from(bytes).toString('utf8') }),
@@ -150,8 +157,11 @@ function loadGs({ tokenResponse }) {
   };
   vm.createContext(ctx);
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'server', 'license.gs'), 'utf8'), ctx);
+  // dùng giá trị trong Script properties giả thay cho CONFIG thật
+  vm.runInContext("CONFIG.GOOGLE_CLIENT_ID = ''; CONFIG.GOOGLE_CLIENT_SECRET = ''; CONFIG.GOOGLE_WEB_CLIENT_ID = '';", ctx);
   const post = (req) => JSON.parse(ctx.doPost({ postData: { contents: JSON.stringify(req) } }).body);
-  return { post, rows, fetched };
+  const get = (parameter) => JSON.parse(ctx.doGet({ parameter }).body);
+  return { post, get, rows, reviewRows, fetched };
 }
 
 const jwt = (payload) => 'h.' + Buffer.from(JSON.stringify(payload)).toString('base64url') + '.s';
@@ -222,4 +232,57 @@ test('Apps Script trả về link ảnh đại diện', () => {
   const gs = loadGs({ tokenResponse: { id_token: jwt({ aud: 'cid', email: 'a@b.c', email_verified: true, name: 'A', picture: 'https://lh3.googleusercontent.com/a/P=s96-c' }) } });
   assert.strictEqual(gs.post(REQ).license.picture, 'https://lh3.googleusercontent.com/a/P=s96-c');
   assert.strictEqual(gs.post(REQ).license.picture, 'https://lh3.googleusercontent.com/a/P=s96-c');
+});
+
+test('Apps Script: đánh giá từ app (email + mã bản quyền) và từ web (Google ID token)', () => {
+  const gs = loadGs({
+    tokenResponse: { id_token: jwt({ aud: 'cid', email: 'khach@gmail.com', email_verified: true, name: 'Khách A' }) },
+    tokenInfo: { aud: 'webid', email: 'Web@Gmail.com', email_verified: 'true', name: 'Bạn Web' },
+    webClientId: 'webid',
+  });
+  const lic = gs.post(REQ).license;
+  // app: sai mã bản quyền -> từ chối
+  assert.match(gs.post({ action: 'review', licenseId: 'TMV-SAI', email: lic.email, stars: 5 }).error, /Không tìm thấy/);
+  assert.match(gs.post({ action: 'review', stars: 5 }).error, /đăng nhập Google/);
+  assert.match(gs.post({ action: 'review', licenseId: lic.id, email: lic.email, stars: 9 }).error, /1 đến 5/);
+  let r = gs.post({ action: 'review', licenseId: lic.id, email: 'KHACH@gmail.com', stars: 4, text: 'App nhanh', idea: 'Thêm tính năng X', version: '1.6.3' });
+  assert.deepStrictEqual([r.ok, r.updated], [true, false]);
+  // gửi lại: cập nhật đúng dòng cũ, không thêm dòng
+  r = gs.post({ action: 'review', licenseId: lic.id, email: lic.email, stars: 5, text: 'Rất tốt <b>', idea: 'Ý kiến riêng' });
+  assert.deepStrictEqual([r.ok, r.updated], [true, true]);
+  assert.strictEqual(gs.reviewRows.length, 2);
+  assert.deepStrictEqual([...gs.reviewRows[1].slice(1, 9)], ['khach@gmail.com', 'Khách A', 5, 'Rất tốt <b>', 'Ý kiến riêng', 'App', '', 'Có']);
+  // web
+  r = gs.post({ action: 'review', idToken: 'tok', stars: 3, text: '' });
+  assert.strictEqual(r.ok, true);
+  assert.ok(gs.fetched.some(([u]) => u === 'https://oauth2.googleapis.com/tokeninfo?id_token=tok'));
+  assert.strictEqual(gs.reviewRows[2][1], 'web@gmail.com');
+  // danh sách công khai: không lộ email, không lộ góp ý; đánh giá không có chữ vẫn tính điểm
+  let list = gs.get({ action: 'reviews' });
+  assert.deepStrictEqual([list.count, list.avg, list.dist], [2, 4, [0, 0, 1, 0, 1]]);
+  assert.strictEqual(list.items.length, 1);
+  assert.deepStrictEqual(Object.keys(list.items[0]).sort(), ['date', 'name', 'source', 'stars', 'text']);
+  assert.ok(!JSON.stringify(list).includes('@') && !JSON.stringify(list).includes('Ý kiến riêng'));
+  // chủ app ẩn một đánh giá
+  gs.reviewRows[1][8] = 'Ẩn';
+  list = gs.get({ action: 'reviews' });
+  assert.strictEqual(list.count, 1);
+  // token web sai ứng dụng
+  const bad = loadGs({ tokenResponse: {}, tokenInfo: { aud: 'khac', email: 'x@y.z' }, webClientId: 'webid' });
+  assert.match(bad.post({ action: 'review', idToken: 't', stars: 5 }).error, /không hợp lệ/);
+  assert.match(loadGs({ tokenResponse: {} }).post({ action: 'review', idToken: 't', stars: 5 }).error, /chưa được cấu hình/);
+});
+
+test('submitReview: gửi kèm mã bản quyền, báo lỗi rõ ràng', async () => {
+  const lic = { id: 'TMV-A', email: 'a@b.c' };
+  let sent;
+  const fetchFn = async (url, o) => ((sent = JSON.parse(o.body)), { status: 200, text: async () => '{"ok":true,"updated":true}' });
+  assert.deepStrictEqual(await AUTH.submitReview({ fetchFn, licenseUrl: 'u', license: lic, review: { stars: 4.6, text: 'hay' }, info: { version: '1.6.3' } }), { ok: true, updated: true });
+  assert.deepStrictEqual([sent.action, sent.licenseId, sent.email, sent.stars, sent.version], ['review', 'TMV-A', 'a@b.c', 5, '1.6.3']);
+  assert.strictEqual((await AUTH.submitReview({ fetchFn, licenseUrl: 'u', license: null, review: { stars: 5 } })).needLogin, true);
+  assert.match((await AUTH.submitReview({ fetchFn, licenseUrl: 'u', license: lic, review: { stars: 0 } })).error, /1 đến 5/);
+  const html = async () => ({ status: 200, text: async () => '<html>' });
+  assert.match((await AUTH.submitReview({ fetchFn: html, licenseUrl: 'u', license: lic, review: { stars: 5 } })).error, /chưa được cập nhật/);
+  const down = async () => { throw new Error('x'); };
+  assert.match((await AUTH.submitReview({ fetchFn: down, licenseUrl: 'u', license: lic, review: { stars: 5 } })).error, /mạng/);
 });
