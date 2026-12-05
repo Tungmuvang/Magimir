@@ -240,7 +240,40 @@ async function fetchAvatar(url, fetchFn) {
   }
 }
 
+// Gửi đánh giá & góp ý lên máy chủ (xác thực bằng email + mã bản quyền đã cấp)
+async function submitReview({ fetchFn, licenseUrl, license, review, info = {} }) {
+  if (!validLicense(license)) return { ok: false, needLogin: true, error: 'Đăng nhập Google để gửi đánh giá.' };
+  const stars = Math.round(Number(review && review.stars));
+  if (!(stars >= 1 && stars <= 5)) return { ok: false, error: 'Hãy chọn từ 1 đến 5 sao.' };
+  let res;
+  try {
+    res = await fetchFn(licenseUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({
+        action: 'review',
+        licenseId: license.id,
+        email: license.email,
+        stars,
+        text: String(review.text || '').slice(0, 1500),
+        idea: String(review.idea || '').slice(0, 3000),
+        ...info,
+      }),
+      redirect: 'follow',
+    });
+  } catch {
+    return { ok: false, error: 'Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.' };
+  }
+  try {
+    const data = JSON.parse(await res.text());
+    return data.ok ? { ok: true, updated: !!data.updated } : { ok: false, error: data.error || 'Không gửi được đánh giá.' };
+  } catch {
+    return { ok: false, error: 'Máy chủ trả lời không hợp lệ (HTTP ' + res.status + '). Có thể máy chủ chưa được cập nhật.' };
+  }
+}
+
 module.exports = {
+  submitReview,
   fetchAvatar,
   GUEST_STAR_LIMIT,
   GuestQuota,

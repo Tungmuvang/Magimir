@@ -505,3 +505,16 @@ body.locked #update-card, body.locked #update-backdrop { visibility: hidden; }
 @keyframes lpZoom { 0%, 45% { opacity: 1; } 100% { opacity: 0; } }
 #update-card .uc-all { margin-left: auto; font-size: 12px; color: var(--muted); }
 #update-card.bottom .uc-all { display: none; }
+
+/* Đánh giá app */
+#dlg-review { width: 520px; }
+#dlg-review label { display: block; margin-top: 12px; }
+#dlg-review textarea { width: 100%; margin-top: 4px; resize: vertical; }
+.rv-stars { display: flex; justify-content: center; gap: 6px; margin: 14px 0 2px; }
+.rv-stars button { background: none; border: 0; cursor: pointer; font-size: 40px; line-height: 1; color: rgba(255,255,255,.16); padding: 0 2px; transition: transform .12s, color .12s; }
+.rv-stars button.on { color: #ffc42e; text-shadow: 0 2px 10px rgba(255,196,46,.35); }
+.rv-stars button:hover { transform: scale(1.15); }
+.rv-hint { text-align: center; font-weight: 600; min-height: 20px; color: var(--muted); }
+.rv-err { color: #ff6b6b; font-size: 13px; min-height: 18px; margin-top: 8px; }
+#dlg-review .dlg-actions { align-items: center; }
+#dlg-review .rv-web { margin-right: auto; font-size: 12px; color: var(--muted); }

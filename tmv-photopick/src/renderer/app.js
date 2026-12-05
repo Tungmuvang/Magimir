@@ -1379,6 +1379,7 @@
     const ok = res.filter((r) => !r.error);
     if (errs.length) toast(`${errs.length} file lỗi: ${errs[0].error}`, { error: true, ms: 6000 });
     else toast(`Xong: ${ok.length} ảnh`);
+    if (mode !== 'rename') maybeAskReview(ok.length);
     if (mode === 'move') removeItems(ok.map((r) => r.from));
     if (mode === 'rename') await openFolder(S.dir, { keepSelection: false });
   }
@@ -1968,6 +1969,7 @@
         d.close();
         toast(`Đã xuất ${ok.length} ảnh JPEG`);
         rc.reveal(ok[0]);
+        maybeAskReview(ok.length);
       }
     };
     d.addEventListener('cancel', (e) => { if (EX.running) e.preventDefault(); }, { once: true });
@@ -2372,6 +2374,78 @@
   $('#set-accents').addEventListener('change', (e) => {
     if (e.target.id === 'set-accent-custom') saveTheme({ accent: e.target.value });
   });
+
+  // ------------------------- Đánh giá & góp ý -------------------------
+  // Xong một bộ ảnh (xuất JPEG / copy / di chuyển từ MIN ảnh trở lên) mà chưa đánh giá: mời đánh giá.
+  // Mỗi lần mở app hỏi tối đa 1 lần; đã đánh giá thì không hỏi nữa.
+  const RV = { stars: 0, askedThisSession: false, MIN: 10 };
+  const RV_HINT = ['Chọn số sao', 'Tệ', 'Chưa tốt', 'Tạm được', 'Tốt', 'Tuyệt vời!'];
+  function setRvStars(n) {
+    RV.stars = n;
+    $$('#rv-stars button').forEach((b) => b.classList.toggle('on', Number(b.dataset.v) <= n));
+    $('#rv-hint').textContent = RV_HINT[n] || RV_HINT[0];
+  }
+  $$('#rv-stars button').forEach((b) => {
+    b.onclick = () => {
+      setRvStars(Number(b.dataset.v));
+      $('#rv-err').textContent = '';
+    };
+    b.onmouseenter = () => $$('#rv-stars button').forEach((x) => x.classList.toggle('on', Number(x.dataset.v) <= Number(b.dataset.v)));
+  });
+  $('#rv-stars').onmouseleave = () => setRvStars(RV.stars);
+  function openReview({ auto = false } = {}) {
+    if (!AUTH.license) {
+      toast('Đăng nhập Google (miễn phí) để gửi đánh giá', { ms: 4000 });
+      openSettings('account');
+      return;
+    }
+    const d = $('#dlg-review');
+    if (d.open || $$('dialog[open]').length) return;
+    const prev = S.settings.reviewed;
+    $('#rv-sub').textContent = auto
+      ? 'Vừa xong một bộ ảnh! Dành 30 giây đánh giá để Tùng Mũ Vàng làm app tốt hơn nhé.'
+      : prev
+        ? 'Bạn đã đánh giá rồi. Sửa lại nếu muốn, đánh giá mới sẽ thay đánh giá cũ.'
+        : 'Đánh giá và góp ý giúp Tùng Mũ Vàng làm app tốt hơn.';
+    setRvStars(prev ? prev.stars : 0);
+    $('#rv-text').value = prev ? prev.text || '' : '';
+    $('#rv-idea').value = prev ? prev.idea || '' : '';
+    $('#rv-err').textContent = '';
+    $('#rv-send').disabled = false;
+    $('#rv-send').textContent = prev ? 'Cập nhật đánh giá' : 'Gửi đánh giá';
+    d.showModal();
+  }
+  function maybeAskReview(count) {
+    if (RV.askedThisSession || count < RV.MIN || !AUTH.license || (S.settings && S.settings.reviewed)) return;
+    RV.askedThisSession = true;
+    setTimeout(() => openReview({ auto: true }), 1500);
+  }
+  $('#rv-later').onclick = () => $('#dlg-review').close();
+  $('#rv-send').onclick = async () => {
+    if (!RV.stars) {
+      $('#rv-err').textContent = 'Hãy chọn số sao (bấm vào ngôi sao).';
+      return;
+    }
+    const btn = $('#rv-send');
+    btn.disabled = true;
+    btn.textContent = 'Đang gửi…';
+    $('#rv-err').textContent = '';
+    const r = await rc.submitReview({ stars: RV.stars, text: $('#rv-text').value.trim(), idea: $('#rv-idea').value.trim() });
+    btn.disabled = false;
+    if (!r.ok) {
+      btn.textContent = 'Gửi lại';
+      $('#rv-err').textContent = r.error || 'Không gửi được đánh giá.';
+      return;
+    }
+    S.settings = await rc.getSettings();
+    $('#dlg-review').close();
+    toast(r.updated ? 'Đã cập nhật đánh giá. Cảm ơn bạn!' : '💛 Cảm ơn bạn đã đánh giá TMV PhotoPick!', { ms: 4000 });
+  };
+  $('#about-review').onclick = (e) => {
+    e.preventDefault();
+    $('#dlg-settings').close();
+    openReview();
+  };
 
   // ------------------------- Thông báo & tự cập nhật -------------------------
   let pendingUpdate = null;
@@ -2896,6 +2970,7 @@
       case 'settings': openSettings(); break;
       case 'help': $('#dlg-help').showModal(); break;
       case 'check-update': manualUpdateCheck(); break;
+      case 'review': openReview(); break;
       case 'selectAll':
         if (isTextField(active)) active.select();
         else if (!$$('dialog[open]').length) selectAllView();

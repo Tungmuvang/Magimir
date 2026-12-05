@@ -1,7 +1,7 @@
 {
   "name": "tmv-photopick",
   "productName": "TMV PhotoPick",
-  "version": "1.6.2",
+  "version": "1.6.3",
   "description": "Trình xem, lọc (cull) và gắn metadata ảnh siêu nhanh cho Windows và macOS",
   "main": "src/main/main.js",
   "private": true,

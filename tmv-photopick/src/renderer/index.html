@@ -266,6 +266,28 @@
     </form>
   </dialog>
 
+  <!-- Đánh giá & góp ý -->
+  <dialog id="dlg-review" class="dlg">
+    <form method="dialog">
+      <h2>⭐ Bạn thấy TMV PhotoPick thế nào?</h2>
+      <p class="muted" id="rv-sub"></p>
+      <div class="rv-stars" id="rv-stars" role="radiogroup" aria-label="Số sao">
+        <button type="button" data-v="1" aria-label="1 sao">★</button><button type="button" data-v="2" aria-label="2 sao">★</button><button type="button" data-v="3" aria-label="3 sao">★</button><button type="button" data-v="4" aria-label="4 sao">★</button><button type="button" data-v="5" aria-label="5 sao">★</button>
+      </div>
+      <div class="rv-hint" id="rv-hint">Chọn số sao</div>
+      <label>Cảm nhận của bạn <span class="muted small">(hiện công khai trên photopick.tungmuvang.in kèm tên Google của bạn)</span>
+        <textarea id="rv-text" rows="3" maxlength="1500" placeholder="Điều bạn thích ở app…"></textarea></label>
+      <label>Góp ý, lỗi gặp phải, tính năng muốn có <span class="muted small">(chỉ Tùng Mũ Vàng xem)</span>
+        <textarea id="rv-idea" rows="3" maxlength="3000" placeholder="Ví dụ: muốn có thêm…"></textarea></label>
+      <div id="rv-err" class="rv-err"></div>
+      <div class="dlg-actions">
+        <a href="#" class="rv-web" data-link="https://photopick.tungmuvang.in/#danh-gia">Xem đánh giá trên web ↗</a>
+        <button type="button" class="btn" id="rv-later">Để sau</button>
+        <button type="button" class="btn primary" id="rv-send">Gửi đánh giá</button>
+      </div>
+    </form>
+  </dialog>
+
   <!-- Phân tích tự động -->
   <dialog id="dlg-ai" class="dlg">
     <form method="dialog">
@@ -406,6 +428,7 @@
             <ul class="contact">
               <li><span>Facebook</span><a href="#" data-link="https://www.facebook.com/TungMuVang">facebook.com/TungMuVang</a></li>
               <li><span>Email</span><a href="#" data-link="mailto:tungmuvang@gmail.com">tungmuvang@gmail.com</a></li>
+              <li><span>Đánh giá</span><a href="#" id="about-review">⭐ Đánh giá &amp; góp ý cho app</a></li>
               <li><span>Hướng dẫn</span><a href="#" data-link="https://photopick.tungmuvang.in/huongdan">photopick.tungmuvang.in/huongdan</a></li>
               <li><span>Website app</span><a href="#" data-link="https://photopick.tungmuvang.in/">photopick.tungmuvang.in</a></li>
               <li><span>Website</span><a href="#" data-link="https://www.tungmuvang.in/">tungmuvang.in</a></li>
