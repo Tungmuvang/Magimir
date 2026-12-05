@@ -577,7 +577,12 @@ footer a:hover{color:var(--text)}
   var starsHtml = function (n) { var s = ''; for (var i = 1; i <= 5; i++) s += i <= Math.round(n) ? '★' : '<span class="off">★</span>'; return s; };
   var fmtDate = function (d) { var t = new Date(d); return isNaN(t) ? '' : t.toLocaleDateString('vi-VN'); };
   var SHOW = 9, allItems = [];
+  var RV = { token: '', stars: 0, mine: null };
   function renderList() {
+    if (RV.mine) {
+      allItems = allItems.filter(function (it) { return it.name !== RV.mine.name; });
+      allItems.unshift(RV.mine);
+    }
     var html = allItems.slice(0, SHOW).map(function (it) {
       return '<div class="rv-card"><div class="rv-st">' + starsHtml(it.stars) + '</div><p>' + esc(it.text) + '</p><div class="who"><span class="av">' +
         esc((it.name || '?').trim().charAt(0).toUpperCase()) + '</span><span><b>' + esc(it.name || 'Người dùng') + '</b>' + fmtDate(it.date) +
@@ -596,7 +601,7 @@ footer a:hover{color:var(--text)}
   }
   function loadReviews() {
     fetch('/api/reviews?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
-      if (!d || !d.ok) throw 0;
+      if (!d || !d.ok) throw new Error((d && d.error) || 'máy chủ trả lời không đúng');
       d.dist = d.dist || [0, 0, 0, 0, 0];
       d.count = d.count || 0;
       $('rv-avg').textContent = d.count ? String(d.avg).replace('.', ',') : '–';
@@ -608,11 +613,11 @@ footer a:hover{color:var(--text)}
       $('rv-dist').innerHTML = bars;
       allItems = d.items || [];
       renderList();
-    }).catch(function () { $('rv-count').textContent = 'Chưa tải được đánh giá.'; });
+      if (d.count && !allItems.length) $('rv-list').innerHTML = '<p class="muted">Các đánh giá hiện chỉ có số sao, chưa có lời cảm nhận.</p>';
+    }).catch(function (e) { $('rv-count').textContent = 'Chưa tải được đánh giá' + (e && e.message ? ' (' + e.message + ')' : '') + '.'; });
   }
   loadReviews();
 
-  var RV = { token: '', stars: 0 };
   var HINT = ['Chọn số sao', 'Tệ', 'Chưa tốt', 'Tạm được', 'Tốt', 'Tuyệt vời!'];
   var pick = document.querySelectorAll('#rv-pick button');
   function setStars(n, keep) {
@@ -629,8 +634,10 @@ footer a:hover{color:var(--text)}
   function jwt(t) {
     try { return JSON.parse(decodeURIComponent(escape(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))))); } catch (e) { return {}; }
   }
+  var TOK_KEY = 'tmv_rv_token';
   function signedIn(resp) {
     RV.token = resp.credential;
+    try { localStorage.setItem(TOK_KEY, RV.token); localStorage.setItem('tmv_rv_auto', '1'); } catch (e) {}
     var p = jwt(RV.token);
     $('rv-name').textContent = p.name || p.email || '';
     $('rv-pic').src = p.picture || '';
@@ -641,6 +648,7 @@ footer a:hover{color:var(--text)}
   $('rv-out').onclick = function (e) {
     e.preventDefault();
     RV.token = '';
+    try { localStorage.removeItem(TOK_KEY); localStorage.removeItem('tmv_rv_auto'); } catch (e) {}
     if (window.google && google.accounts) google.accounts.id.disableAutoSelect();
     $('rv-body').hidden = true;
     $('rv-login').hidden = false;
@@ -655,14 +663,25 @@ footer a:hover{color:var(--text)}
       body: JSON.stringify({ action: 'review', idToken: RV.token, stars: RV.stars, text: $('rv-text').value.trim(), idea: $('rv-idea').value.trim() }) })
       .then(function (r) { return r.json(); })
       .then(function (d) {
-        if (!d.ok) throw new Error(d.error || 'Không gửi được đánh giá.');
+        if (!d.ok) {
+          if (/đăng nhập/i.test(d.error || '')) { $('rv-out').onclick({ preventDefault: function () {} }); $('rv-login-msg').textContent = 'Phiên đăng nhập đã hết hạn, đăng nhập lại để gửi.'; }
+          throw new Error(d.error || 'Không gửi được đánh giá.');
+        }
+        // hiện ngay đánh giá vừa gửi
+        if (d.review && d.review.text) RV.mine = { name: d.review.name, stars: d.review.stars, text: d.review.text, date: new Date().toISOString(), source: 'Web' };
         msg(d.updated ? 'Đã cập nhật đánh giá của bạn. Cảm ơn bạn!' : 'Cảm ơn bạn đã đánh giá TMV PhotoPick!', 'ok');
         btn.textContent = 'Cập nhật đánh giá';
+        renderList();
         setTimeout(loadReviews, 800);
       })
       .catch(function (e) { msg(e.message || 'Không gửi được, thử lại sau.', 'err'); btn.textContent = 'Gửi lại'; })
       .then(function () { btn.disabled = false; });
   };
+  // phiên đăng nhập còn hạn (ID token Google sống ~1 giờ): giữ qua F5
+  try {
+    var saved = localStorage.getItem(TOK_KEY);
+    if (saved && (jwt(saved).exp || 0) * 1000 > Date.now() + 120000) signedIn({ credential: saved });
+  } catch (e) {}
   if (!GOOGLE_WEB_CLIENT_ID) {
     $('rv-login-msg').innerHTML = 'Đánh giá ngay trong app: menu <b>Trợ giúp → Đánh giá &amp; góp ý</b>. Đăng nhập đánh giá trên web sắp có.';
   } else {
@@ -670,8 +689,12 @@ footer a:hover{color:var(--text)}
     gs.src = 'https://accounts.google.com/gsi/client';
     gs.async = true;
     gs.onload = function () {
-      google.accounts.id.initialize({ client_id: GOOGLE_WEB_CLIENT_ID, callback: signedIn, ux_mode: 'popup' });
+      google.accounts.id.initialize({ client_id: GOOGLE_WEB_CLIENT_ID, callback: signedIn, ux_mode: 'popup', auto_select: true, cancel_on_tap_outside: true });
       google.accounts.id.renderButton($('rv-gbtn'), { theme: 'filled_black', size: 'large', shape: 'pill', text: 'signin_with', locale: 'vi' });
+      // đã đăng nhập trước đó mà phiên hết hạn: Google tự đăng nhập lại (không cần bấm)
+      var auto = false;
+      try { auto = localStorage.getItem('tmv_rv_auto') === '1'; } catch (e) {}
+      if (auto && !RV.token) google.accounts.id.prompt();
     };
     gs.onerror = function () { $('rv-login-msg').textContent = 'Không tải được nút đăng nhập Google. Tắt chặn quảng cáo rồi tải lại trang.'; };
     document.head.appendChild(gs);
