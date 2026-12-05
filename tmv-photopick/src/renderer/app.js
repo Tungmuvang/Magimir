@@ -2409,7 +2409,6 @@
         : 'Đánh giá và góp ý giúp Tùng Mũ Vàng làm app tốt hơn.';
     setRvStars(prev ? prev.stars : 0);
     $('#rv-text').value = prev ? prev.text || '' : '';
-    $('#rv-idea').value = prev ? prev.idea || '' : '';
     $('#rv-err').textContent = '';
     $('#rv-send').disabled = false;
     $('#rv-send').textContent = prev ? 'Cập nhật đánh giá' : 'Gửi đánh giá';
@@ -2430,7 +2429,7 @@
     btn.disabled = true;
     btn.textContent = 'Đang gửi…';
     $('#rv-err').textContent = '';
-    const r = await rc.submitReview({ stars: RV.stars, text: $('#rv-text').value.trim(), idea: $('#rv-idea').value.trim() });
+    const r = await rc.submitReview({ stars: RV.stars, text: $('#rv-text').value.trim() });
     btn.disabled = false;
     if (!r.ok) {
       btn.textContent = 'Gửi lại';

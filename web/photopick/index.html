@@ -184,6 +184,9 @@ h2{font-size:clamp(28px,3.6vw,40px);line-height:1.15;letter-spacing:-.02em;margi
 .rv-pick button.on{color:#ffc42e}
 .rv-pick button:hover{transform:scale(1.15)}
 .rv-pick span{margin-left:10px;font-weight:600;color:var(--muted)}
+.rv-done-h{margin:16px 0 8px;font-weight:700;color:var(--green)}
+.rv-done-t{margin:8px 0 16px;color:var(--text);white-space:pre-line}
+.rv-done-t:empty{display:none}
 .rv-msg{min-height:22px;margin:12px 0 8px;font-size:14px}
 .rv-msg.err{color:var(--red)}
 .rv-msg.ok{color:var(--green)}
@@ -453,18 +456,25 @@ footer a:hover{color:var(--text)}
         <div id="rv-dist"></div>
       </div>
       <form class="rv-form" id="rv-form" onsubmit="return false">
-        <h3>Viết đánh giá của bạn</h3>
+        <h3 id="rv-h">Viết đánh giá của bạn</h3>
         <div id="rv-login">
           <p class="muted" id="rv-login-msg">Đăng nhập bằng tài khoản Google để gửi đánh giá. Chỉ tên hiển thị của bạn được công khai, email được giữ kín.</p>
           <div id="rv-gbtn"></div>
         </div>
         <div id="rv-body" hidden>
           <div class="rv-who"><img id="rv-pic" alt=""><span>Đang đánh giá với tên <b id="rv-name"></b></span><a href="#" id="rv-out">Đổi tài khoản</a></div>
+          <div id="rv-done" hidden>
+            <p class="rv-done-h">✓ Bạn đã đánh giá TMV PhotoPick. Cảm ơn bạn!</p>
+            <div class="rv-st" id="rv-done-st"></div>
+            <p class="rv-done-t" id="rv-done-t"></p>
+            <button class="btn btn-ghost btn-sm" id="rv-edit" type="button">✎ Sửa đánh giá</button>
+          </div>
+          <div id="rv-editbox">
           <div class="rv-pick" id="rv-pick" role="radiogroup" aria-label="Số sao"><button type="button" data-v="1" aria-label="1 sao">★</button><button type="button" data-v="2" aria-label="2 sao">★</button><button type="button" data-v="3" aria-label="3 sao">★</button><button type="button" data-v="4" aria-label="4 sao">★</button><button type="button" data-v="5" aria-label="5 sao">★</button><span id="rv-pick-hint">Chọn số sao</span></div>
-          <label>Cảm nhận <span class="muted">(hiện công khai)</span><textarea id="rv-text" rows="3" maxlength="1500" placeholder="Điều bạn thích ở app…"></textarea></label>
-          <label>Góp ý, lỗi gặp phải, tính năng muốn có <span class="muted">(chỉ Tùng Mũ Vàng xem)</span><textarea id="rv-idea" rows="3" maxlength="3000" placeholder="Ví dụ: muốn có thêm…"></textarea></label>
+          <label>Cảm nhận của bạn <span class="muted">(hiện công khai)</span><textarea id="rv-text" rows="4" maxlength="1500" placeholder="Bạn thấy app thế nào? Thích điểm gì, muốn thêm gì…"></textarea></label>
           <div class="rv-msg" id="rv-msg"></div>
           <button class="btn btn-gold" id="rv-send" type="button">Gửi đánh giá</button>
+          </div>
         </div>
       </form>
     </div>
@@ -635,6 +645,29 @@ footer a:hover{color:var(--text)}
     try { return JSON.parse(decodeURIComponent(escape(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))))); } catch (e) { return {}; }
   }
   var TOK_KEY = 'tmv_rv_token';
+  function mineKey() { return 'tmv_rv_mine_' + String(jwt(RV.token).email || '').toLowerCase(); }
+  function showMine() {
+    var m = null;
+    try { m = JSON.parse(localStorage.getItem(mineKey()) || 'null'); } catch (e) {}
+    $('rv-done').hidden = !m;
+    $('rv-editbox').hidden = !!m;
+    $('rv-h').textContent = m ? 'Đánh giá của bạn' : 'Viết đánh giá của bạn';
+    if (m) {
+      $('rv-done-st').innerHTML = starsHtml(m.stars);
+      $('rv-done-t').textContent = m.text || '';
+    }
+    return m;
+  }
+  $('rv-edit').onclick = function () {
+    var m = showMine() || {};
+    setStars(m.stars || 0);
+    $('rv-text').value = m.text || '';
+    $('rv-send').textContent = 'Cập nhật đánh giá';
+    msg('');
+    $('rv-done').hidden = true;
+    $('rv-editbox').hidden = false;
+    $('rv-text').focus();
+  };
   function signedIn(resp) {
     RV.token = resp.credential;
     try { localStorage.setItem(TOK_KEY, RV.token); localStorage.setItem('tmv_rv_auto', '1'); } catch (e) {}
@@ -644,6 +677,7 @@ footer a:hover{color:var(--text)}
     $('rv-login').hidden = true;
     $('rv-body').hidden = false;
     msg('');
+    showMine();
   }
   $('rv-out').onclick = function (e) {
     e.preventDefault();
@@ -661,7 +695,7 @@ footer a:hover{color:var(--text)}
     msg('');
     var sentText = $('rv-text').value.trim();
     fetch('/api/review', { method: 'POST', headers: { 'content-type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ action: 'review', idToken: RV.token, stars: RV.stars, text: sentText, idea: $('rv-idea').value.trim() }) })
+      body: JSON.stringify({ action: 'review', idToken: RV.token, stars: RV.stars, text: sentText }) })
       .then(function (r) { return r.json(); })
       .then(function (d) {
         if (!d.ok) {
@@ -671,7 +705,10 @@ footer a:hover{color:var(--text)}
         // hiện ngay đánh giá vừa gửi
         if (d.review && d.review.text) RV.mine = { name: d.review.name, stars: d.review.stars, text: d.review.text, date: new Date().toISOString(), source: 'Web' };
         if (sentText && !(d.review && d.review.text)) msg('Đã lưu số sao nhưng máy chủ không nhận được lời cảm nhận. Hãy báo Tùng Mũ Vàng.', 'err');
-        else msg(d.updated ? 'Đã cập nhật đánh giá của bạn. Cảm ơn bạn!' : 'Cảm ơn bạn đã đánh giá TMV PhotoPick!', 'ok');
+        else {
+          try { localStorage.setItem(mineKey(), JSON.stringify({ stars: RV.stars, text: sentText })); } catch (e) {}
+          showMine();
+        }
         btn.textContent = 'Cập nhật đánh giá';
         renderList();
         setTimeout(loadReviews, 800);
