@@ -227,7 +227,7 @@ footer a:hover{color:var(--text)}
     <figure><img src="/img/luoi-anh.webp" alt="Giao diện lưới ảnh TMV PhotoPick" loading="lazy"><figcaption>Màn hình chính: thư mục bên trái, lưới ảnh ở giữa, bảng thông tin &amp; metadata bên phải.</figcaption></figure>
     <div class="grid2">
       <div class="card"><h4>Thanh công cụ (trên cùng)</h4><p>Mở thư mục, Nhập ảnh, ✨ Phân tích, các bộ lọc (tag, sao, nhãn, loại file, AI), ô tìm kiếm, sắp xếp, cỡ thumbnail, tài khoản, Cài đặt, Trợ giúp.</p></div>
-      <div class="card"><h4>Cột trái</h4><p>Thư mục đang mở, nút Thư mục cha, danh sách thư mục <b>Gần đây</b>, và <b>Ổ đĩa / thẻ nhớ</b> đang cắm vào máy.</p></div>
+      <div class="card"><h4>Cột trái</h4><p><b>Thư mục đang mở</b> dạng sơ đồ từng cấp (bấm cấp nào mở cấp đó) kèm thư mục con, danh sách <b>Gần đây</b> và <b>Ổ đĩa / thẻ nhớ</b> đang cắm vào máy.</p></div>
       <div class="card"><h4>Lưới ảnh (giữa)</h4><p>Mỗi ô hiện tên file, số sao, nhãn màu, dấu tag, loại file (JPG, NEF, NEF+JPG…) và chip AI (TRÙNG, MỜ, NHẮM MẮT…).</p></div>
       <div class="card"><h4>Bảng thông tin (phải)</h4><p>Ngày chụp, máy ảnh, ống kính, thông số phơi sáng, kết quả phân tích, và khung sửa <b>Metadata IPTC</b>. Ẩn/hiện bằng nút ⓘ.</p></div>
     </div>
@@ -240,6 +240,8 @@ footer a:hover{color:var(--text)}
     <ul>
       <li>Bấm <b>📂 Mở thư mục</b> (menu <b>Tệp → Mở thư mục…</b>), chọn thư mục chứa ảnh.</li>
       <li>Hoặc bấm vào thư mục trong <b>Gần đây</b> / <b>Ổ đĩa</b> ở cột trái, hoặc kéo thả thư mục vào cửa sổ app.</li>
+      <li><b>Sơ đồ thư mục</b> ở cột trái hiện đường dẫn từng cấp, ví dụ <code>E:</code> → <code>2026</code> → <code>T11</code> → <code>Cưới</code>. Bấm vào cấp nào thì mở cấp đó; thư mục con hiện ngay bên dưới thư mục đang mở (tô màu). Nút <b>↰</b> để lên thư mục cha; bấm vào ô đường dẫn đầy đủ để copy.</li>
+      <li>Mục <b>Gần đây</b> hiện thêm đường dẫn mờ bên dưới tên, để phân biệt các thư mục trùng tên.</li>
       <li>Ảnh RAW hiện <b>ngay tức thì</b> vì app dùng ảnh JPEG xem trước có sẵn trong file RAW, không phải giải mã RAW. Thumbnail được tạo ở nền và lưu cache, mở lại thư mục rất nhanh.</li>
     </ul>
     <p><b>Định dạng hỗ trợ:</b> JPEG, PNG, WebP, HEIC, TIFF, DNG và RAW của Canon (CR2, CR3, CRW), Nikon (NEF, NRW), Sony (ARW, SR2), Fujifilm (RAF), Olympus/OM (ORF), Panasonic (RW2), Pentax (PEF), Leica, Hasselblad (3FR), Phase One (IIQ), Samsung (SRW)…</p>
@@ -274,7 +276,9 @@ footer a:hover{color:var(--text)}
     <figure><img src="/img/xem-anh-lon.webp" alt="Xem ảnh lớn trong TMV PhotoPick" loading="lazy"><figcaption>Chế độ xem ảnh lớn (Loupe).</figcaption></figure>
     <ul>
       <li><b>Xem ảnh lớn (Loupe):</b> <kbd>Space</kbd>, <kbd>Enter</kbd> hoặc nhấp đúp vào ảnh. Nhấn lại để về lưới. Dùng <kbd>←</kbd> <kbd>→</kbd> để chuyển ảnh, vẫn chấm sao/tag bình thường.</li>
-      <li><b>Zoom 100% kiểm tra nét:</b> nhấn <kbd>Z</kbd> hoặc nhấp chuột vào ảnh; kéo chuột để di chuyển. Nhấn lại để vừa màn hình.</li>
+      <li><b>Zoom bằng con lăn chuột:</b> lăn lên để phóng to, lăn xuống để thu nhỏ, ngay tại vị trí con trỏ (tới 400%). Mức zoom hiện giữa màn hình.</li>
+      <li><b>Zoom 100% kiểm tra nét:</b> bấm <b>nút giữa</b> (nhấn con lăn), nhấp chuột trái hoặc nhấn <kbd>Z</kbd>; bấm lại để vừa màn hình. Phím <kbd>+</kbd> <kbd>−</kbd> cũng zoom được. Kéo chuột để di chuyển ảnh khi đang zoom.</li>
+      <li>Thích dùng con lăn để chuyển ảnh trước/sau? Vào <b>Cài đặt → Chọn ảnh &amp; metadata → Con lăn chuột khi xem ảnh lớn</b>, chọn <b>Chuyển ảnh</b> (khi đó giữ <kbd>Ctrl</kbd> + lăn để zoom).</li>
       <li><b>So sánh 2–4 ảnh cạnh nhau:</b> chọn các ảnh (giữ <kbd>Ctrl/Cmd</kbd> hoặc <kbd>Shift</kbd> khi bấm), nhấn <kbd>C</kbd>. Rất tiện để chọn tấm đẹp nhất trong loạt chụp liên tiếp.</li>
       <li><b>Toàn màn hình:</b> menu <b>Xem → Toàn màn hình</b>. Ẩn/hiện bảng thông tin: <b>Xem → Ẩn/hiện bảng thông tin</b>.</li>
       <li><b>Cỡ thumbnail:</b> kéo thanh trượt trên thanh công cụ.</li>
@@ -507,9 +511,10 @@ footer a:hover{color:var(--text)}
   <section id="cap-nhat">
     <h2><span class="n">20</span>Cập nhật bản mới</h2>
     <ul>
-      <li>Khi có bản mới, app hiện thông báo kèm nội dung thay đổi và nút <b>Cập nhật ngay</b> / <b>Tải về</b>. App tự chọn đúng file cho Windows / Mac chip Apple / Mac Intel.</li>
+      <li>Mỗi lần mở app mà bạn còn dùng bản cũ, <b>bảng cập nhật hiện giữa màn hình</b>, ghi rõ các tính năng mới. Xem xong, bấm <b>Cập nhật ngay</b> / <b>Tải về</b> để cập nhật, hoặc <b>Bỏ qua</b> để dùng tiếp bản đang có. App chỉ tải khi bạn bấm và tự chọn đúng file cho Windows / Mac chip Apple / Mac Intel.</li>
+      <li>Xem lịch sử mọi phiên bản: <a href="/capnhat">Có gì mới</a>.</li>
       <li>Kiểm tra thủ công: menu <b>Trợ giúp → Kiểm tra cập nhật…</b> hoặc <b>Cài đặt → Cập nhật &amp; bộ nhớ → Kiểm tra cập nhật ngay</b>.</li>
-      <li>Không muốn nhắc lại một bản nào đó: bấm <b>Không hiện lại</b> trên thông báo.</li>
+      <li>Không muốn nhắc lại một bản nào đó: bấm <b>Không nhắc bản này nữa</b>.</li>
     </ul>
   </section>
 
@@ -521,7 +526,8 @@ footer a:hover{color:var(--text)}
       <tr><th>Phím</th><th>Chức năng</th></tr>
       <tr><td><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd></td><td>Di chuyển (giữ <kbd>Shift</kbd> để chọn nhiều)</td></tr>
       <tr><td><kbd>Space</kbd> / <kbd>Enter</kbd> / nhấp đúp</td><td>Xem ảnh lớn / đóng</td></tr>
-      <tr><td><kbd>Z</kbd> hoặc nhấp chuột</td><td>Trong ảnh lớn: zoom 100% / vừa màn hình</td></tr>
+      <tr><td><kbd>Z</kbd>, nút giữa hoặc nhấp chuột</td><td>Trong ảnh lớn: zoom 100% / vừa màn hình</td></tr>
+      <tr><td>Lăn chuột, <kbd>+</kbd> <kbd>−</kbd></td><td>Trong ảnh lớn: phóng to / thu nhỏ</td></tr>
       <tr><td><kbd>T</kbd></td><td>Tag / bỏ tag</td></tr>
       <tr><td><kbd>1</kbd>…<kbd>5</kbd>, <kbd>0</kbd></td><td>Chấm sao, xoá sao</td></tr>
       <tr><td><kbd>6</kbd> <kbd>7</kbd> <kbd>8</kbd> <kbd>9</kbd> <kbd>P</kbd></td><td>Nhãn Đỏ, Vàng, Xanh lá, Xanh dương, Tím</td></tr>
@@ -612,6 +618,7 @@ footer a:hover{color:var(--text)}
     <div>© 2026 TMV PhotoPick · Tùng Mũ Vàng</div>
     <div>
       <a href="/">Trang chủ</a>
+      <a href="/capnhat">Có gì mới</a>
       <a href="https://www.facebook.com/TungMuVang" target="_blank" rel="noopener">Hỗ trợ</a>
       <a href="https://www.tungmuvang.in/" target="_blank" rel="noopener">tungmuvang.in</a>
     </div>

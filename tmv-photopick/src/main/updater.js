@@ -45,22 +45,61 @@ function pickAsset(assets, platform, arch) {
   return a ? { name: a.name, url: a.browser_download_url, size: a.size || 0 } : null;
 }
 
+// Danh sách thay đổi do Tùng Mũ Vàng soạn, đặt trên trang web (dùng khi ghi chú trên GitHub để trống)
+const CHANGELOG_URL = 'https://photopick.tungmuvang.in/capnhat.json';
+const newer = (v, current, latest) => compareVersions(v, current) > 0 && compareVersions(v, latest) <= 0;
+
+/** Ghi chú từ changelog trên web: mọi bản mới hơn bản đang dùng, mới nhất lên đầu. */
+function notesFromChangelog(data, current, latest) {
+  const list = ((data && data.versions) || [])
+    .filter((v) => v && v.version && Array.isArray(v.items) && newer(v.version, current, latest))
+    .sort((a, b) => compareVersions(b.version, a.version));
+  return list.map((v) => `### Bản ${v.version}\n` + v.items.map((i) => '- ' + String(i)).join('\n')).join('\n\n');
+}
+
+/** Ghi chú từ GitHub Releases: gộp nội dung mọi bản mới hơn bản đang dùng. */
+function notesFromReleases(releases, current, latest) {
+  const list = [];
+  for (const r of releases || []) {
+    const m = r && !r.draft && !r.prerelease && TAG_RE.exec(r.tag_name || '');
+    if (m && newer(m[1], current, latest) && String(r.body || '').trim()) list.push({ v: m[1], body: String(r.body).trim() });
+  }
+  list.sort((a, b) => compareVersions(b.v, a.v));
+  if (list.length === 1) return list[0].body;
+  return list.map((x) => `### Bản ${x.v}\n${x.body}`).join('\n\n');
+}
+
+async function fetchChangelog(fetchFn, url) {
+  try {
+    const ctl = typeof AbortController === 'function' ? new AbortController() : null;
+    const timer = ctl && setTimeout(() => ctl.abort(), 6000);
+    const res = await fetchFn(url, { headers: { Accept: 'application/json' }, signal: ctl ? ctl.signal : undefined });
+    if (timer) clearTimeout(timer);
+    return res.ok ? await res.json() : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Hỏi GitHub xem có bản mới hơn currentVersion không.
  * fetchFn: hàm fetch (Electron net.fetch). Trả về null nếu không có bản mới.
  */
-async function checkForUpdate({ repo, currentVersion, platform, arch, fetchFn }) {
+async function checkForUpdate({ repo, currentVersion, platform, arch, fetchFn, changelogUrl = CHANGELOG_URL }) {
   const res = await fetchFn(`https://api.github.com/repos/${repo}/releases?per_page=30`, {
     headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'TMV-PhotoPick-Updater' },
   });
   if (!res.ok) throw new Error('GitHub trả về mã ' + res.status);
-  const latest = pickLatest(await res.json());
+  const releases = await res.json();
+  const latest = pickLatest(releases);
   if (!latest || compareVersions(latest.version, currentVersion) <= 0) return null;
   const r = latest.release;
+  let notes = changelogUrl ? notesFromChangelog(await fetchChangelog(fetchFn, changelogUrl), currentVersion, latest.version) : '';
+  if (!notes) notes = notesFromReleases(releases, currentVersion, latest.version);
   return {
     version: latest.version,
     name: r.name || `TMV PhotoPick ${latest.version}`,
-    notes: String(r.body || '').slice(0, 4000),
+    notes: notes.slice(0, 6000),
     page: r.html_url,
     publishedAt: r.published_at,
     asset: pickAsset(r.assets, platform, arch),
@@ -68,4 +107,4 @@ async function checkForUpdate({ repo, currentVersion, platform, arch, fetchFn })
   };
 }
 
-module.exports = { compareVersions, pickLatest, pickAsset, checkForUpdate, TAG_RE };
+module.exports = { compareVersions, pickLatest, pickAsset, checkForUpdate, notesFromChangelog, notesFromReleases, CHANGELOG_URL, TAG_RE };

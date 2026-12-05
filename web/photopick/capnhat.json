@@ -1,0 +1,64 @@
+{
+  "versions": [
+    {
+      "version": "1.6.2",
+      "date": "2026-12-05",
+      "items": [
+        "**Zoom bằng con lăn chuột** khi xem ảnh lớn: lăn để phóng to / thu nhỏ quanh con trỏ (tới 400%), bấm nút giữa hoặc nhấp chuột để chuyển nhanh vừa màn hình ↔ 100%. Phím + và − cũng zoom được.",
+        "Sửa lỗi **Ctrl+A không chọn được tất cả ảnh** trên Windows. Ctrl+D (bỏ chọn) và Ctrl+Shift+T (chọn ảnh đã tag) cũng chạy ổn định hơn.",
+        "**Cột thư mục mới**: sơ đồ đường dẫn từng cấp có icon thư mục, bấm vào cấp nào mở cấp đó; thư mục con hiện ngay bên dưới; mục Gần đây hiện thêm đường dẫn để phân biệt thư mục trùng tên; các mục có đường kẻ phân cách rõ ràng.",
+        "**Bảng cập nhật hiện giữa màn hình** mỗi khi mở app mà còn bản cũ, ghi rõ các tính năng mới. Chỉ tải về khi bạn bấm **Cập nhật ngay**, không muốn thì bấm **Bỏ qua**."
+      ]
+    },
+    {
+      "version": "1.6.1",
+      "date": "2026-12-04",
+      "items": [
+        "**Trang hướng dẫn sử dụng đầy đủ**: menu **Trợ giúp → Hướng dẫn sử dụng** (photopick.tungmuvang.in/huongdan), có mục lục và ô tìm kiếm.",
+        "Link hướng dẫn trong bảng phím tắt (F1), mục Giới thiệu và màn hình chào."
+      ]
+    },
+    {
+      "version": "1.6.0",
+      "date": "2026-12-04",
+      "items": [
+        "**Lọc ảnh nhắm mắt chính xác hơn nhiều**: AI quét từng vùng ảnh để tìm mọi khuôn mặt, kể cả ảnh cưới, ảnh tập thể đông người.",
+        "Bớt báo nhầm: phân biệt người **cười híp mắt** hoặc **nhìn xuống** với nhắm mắt thật.",
+        "**Kiểm tra lại bằng Gemini** (tuỳ chọn): dùng khoá Gemini miễn phí của bạn để AI Google xem lại các ảnh nghi nhắm mắt. Chỉ gửi ảnh cắt khuôn mặt, không gửi cả bức ảnh."
+      ]
+    },
+    {
+      "version": "1.5.1",
+      "date": "2026-12-04",
+      "items": [
+        "Hiện **ảnh đại diện tài khoản Google** trên thanh công cụ (không có thì app tự tạo ảnh đại diện).",
+        "Link MagiMir mới: buymagimir.tungmuvang.in."
+      ]
+    },
+    {
+      "version": "1.5.0",
+      "date": "2026-12-04",
+      "items": [
+        "Mục **Tài khoản & bản quyền**: xem mã bản quyền, giấy chứng nhận, đăng xuất.",
+        "**Cài đặt chia thành từng mục** rõ ràng: Tài khoản, Giao diện, Chọn ảnh, Ứng dụng chỉnh sửa, Cập nhật, Giới thiệu.",
+        "Thông tin liên hệ Tùng Mũ Vàng; hiệu ứng khởi động khi mở app."
+      ]
+    },
+    {
+      "version": "1.4.0",
+      "date": "2026-12-04",
+      "items": [
+        "**Gộp RAW + JPEG cùng tên thành 1 ảnh**: chấm sao, tag, nhãn màu, copy, đổi tên áp dụng cho cả 2 file (bật/tắt trong Cài đặt).",
+        "Bộ lọc ghi \"Tất cả\" thay cho \"Mọi\"; thêm thông tin bản quyền Tùng Mũ Vàng trong app."
+      ]
+    },
+    {
+      "version": "1.3.0",
+      "date": "2026-12-04",
+      "items": [
+        "**Đăng nhập Google một lần, nhận bản quyền vĩnh viễn miễn phí**.",
+        "Chế độ dùng thử (bấm Để sau): đủ tính năng, chấm sao tối đa 2.000 ảnh."
+      ]
+    }
+  ]
+}

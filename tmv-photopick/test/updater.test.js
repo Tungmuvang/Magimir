@@ -43,3 +43,20 @@ test('checkForUpdate chỉ báo khi có bản mới hơn', async () => {
   assert.strictEqual(await checkForUpdate({ repo: 'x/y', currentVersion: '1.2.0', platform: 'win32', arch: 'x64', fetchFn }), null);
   await assert.rejects(checkForUpdate({ repo: 'x/y', currentVersion: '1.0.0', fetchFn: async () => ({ ok: false, status: 404 }) }));
 });
+
+test('ghi chú cập nhật: gộp mọi bản mới hơn bản đang dùng, ưu tiên changelog trên web', async () => {
+  const U = require('../src/main/updater');
+  const rel = (v, body) => ({ tag_name: 'tmv-photopick-v' + v, body, html_url: 'h', assets: [] });
+  const releases = [rel('1.6.2', 'B162'), rel('1.6.1', ''), rel('1.6.0', 'B160'), rel('1.5.1', 'B151')];
+  assert.strictEqual(U.notesFromReleases(releases, '1.6.0', '1.6.2'), 'B162');
+  assert.strictEqual(U.notesFromReleases(releases, '1.5.1', '1.6.2'), '### Bản 1.6.2\nB162\n\n### Bản 1.6.0\nB160');
+  const log = { versions: [{ version: '1.6.2', items: ['A', 'B'] }, { version: '1.6.1', items: ['C'] }, { version: '1.6.0', items: ['D'] }] };
+  assert.strictEqual(U.notesFromChangelog(log, '1.6.0', '1.6.2'), '### Bản 1.6.2\n- A\n- B\n\n### Bản 1.6.1\n- C');
+  const fetchFn = async (url) => ({ ok: true, status: 200, json: async () => (url === U.CHANGELOG_URL ? log : releases) });
+  const u = await U.checkForUpdate({ repo: 'o/r', currentVersion: '1.6.1', platform: 'win32', arch: 'x64', fetchFn });
+  assert.strictEqual(u.version, '1.6.2');
+  assert.strictEqual(u.notes, '### Bản 1.6.2\n- A\n- B');
+  // web lỗi -> dùng ghi chú GitHub
+  const f2 = async (url) => (url === U.CHANGELOG_URL ? { ok: false, status: 404 } : { ok: true, status: 200, json: async () => releases });
+  assert.strictEqual((await U.checkForUpdate({ repo: 'o/r', currentVersion: '1.6.1', platform: 'win32', arch: 'x64', fetchFn: f2 })).notes, 'B162');
+});
