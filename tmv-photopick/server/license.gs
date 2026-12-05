@@ -15,7 +15,7 @@
 var CONFIG = {
   GOOGLE_CLIENT_ID: '556488568587-e5jt0lks1eenf9dculkfickqojudl7ql.apps.googleusercontent.com', // OAuth client loại Desktop (app)
   GOOGLE_CLIENT_SECRET: '', // mã bí mật của client Desktop (để trống thì đọc Script properties)
-  GOOGLE_WEB_CLIENT_ID: '', // OAuth client loại Web application (đăng nhập trên trang web để đánh giá)
+  GOOGLE_WEB_CLIENT_ID: '556488568587-1ittf1auldl34pq2o9ll9r2unj47c638.apps.googleusercontent.com', // OAuth client loại Web application (đăng nhập trên trang web để đánh giá)
 };
 
 var SHEET_NAME = 'Khách hàng';
