@@ -597,6 +597,8 @@ footer a:hover{color:var(--text)}
   function loadReviews() {
     fetch('/api/reviews').then(function (r) { return r.json(); }).then(function (d) {
       if (!d || !d.ok) throw 0;
+      d.dist = d.dist || [0, 0, 0, 0, 0];
+      d.count = d.count || 0;
       $('rv-avg').textContent = d.count ? String(d.avg).replace('.', ',') : '–';
       $('rv-avg-st').innerHTML = starsHtml(d.avg || 0);
       $('rv-count').textContent = d.count ? d.count.toLocaleString('vi-VN') + ' lượt đánh giá' : 'Chưa có đánh giá, hãy là người đầu tiên!';
