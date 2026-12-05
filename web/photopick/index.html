@@ -595,7 +595,7 @@ footer a:hover{color:var(--text)}
     }
   }
   function loadReviews() {
-    fetch('/api/reviews').then(function (r) { return r.json(); }).then(function (d) {
+    fetch('/api/reviews?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
       if (!d || !d.ok) throw 0;
       d.dist = d.dist || [0, 0, 0, 0, 0];
       d.count = d.count || 0;
