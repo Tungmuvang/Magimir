@@ -47,7 +47,7 @@ contextBridge.exposeInMainWorld('rc', {
   geminiSetKey: (key) => ipcRenderer.invoke('gemini:setKey', key),
   geminiCheck: (crops) => ipcRenderer.invoke('gemini:check', crops),
   appInfo: () => ipcRenderer.invoke('app:info'),
-  checkUpdate: () => ipcRenderer.invoke('update:check'),
+  checkUpdate: (opts) => ipcRenderer.invoke('update:check', opts),
   openUpdate: (url) => ipcRenderer.invoke('update:open', url),
   onUpdateAvailable: on('update-available'),
   updateState: () => ipcRenderer.invoke('update:state'),

@@ -9,7 +9,7 @@ import base64, json, os, sys
 
 SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'photopick')
 TYPES = {'.html': 'text/html; charset=utf-8', '.webp': 'image/webp', '.jpg': 'image/jpeg',
-         '.png': 'image/png', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml'}
+         '.png': 'image/png', '.json': 'application/json; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml'}
 
 files = {}
 for root, _, names in os.walk(SRC):

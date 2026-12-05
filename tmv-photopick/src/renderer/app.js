@@ -298,6 +298,7 @@
       for (const p of [...S.selected]) if (!S.byPath.has(p)) S.selected.delete(p);
     }
     renderSidebar();
+    if (!sameDir) renderVolumes();
     applyView({ keepFocus: sameDir });
     $('#empty').hidden = items.length > 0;
     document.title = `TMV PhotoPick — ${listing.dir}`;
@@ -939,7 +940,7 @@
   }
 
   // ------------------------- Loupe -------------------------
-  const lp = { zoom: false, token: 0 };
+  const lp = { zoom: false, scale: 0, token: 0 };
   function openLoupe() {
     if (S.focus < 0) return;
     S.loupeOpen = true;
@@ -968,6 +969,7 @@
     const it = S.view[S.focus];
     if (!it) return closeLoupe();
     updateLoupeBar();
+    setZoom(false);
     const img = $('#lp-img');
     const token = ++lp.token;
     const url = previewUrl(it.path);
@@ -992,33 +994,90 @@
       if (n) new Image().src = previewUrl(n.path);
     }
   }
+  // ---- Zoom trong ảnh lớn ----
+  // lp.scale: tỉ lệ so với kích thước thật của ảnh (1 = 100%). Không zoom = vừa màn hình.
+  const ZOOM_MAX = 4;
+  function fitScale() {
+    const stage = $('#lp-stage');
+    const img = $('#lp-img');
+    if (!img.naturalWidth) return 1;
+    return Math.min(stage.clientWidth / img.naturalWidth, stage.clientHeight / img.naturalHeight, 1);
+  }
+  function showZoomLevel() {
+    const el = $('#lp-zoom');
+    if (!el) return;
+    el.textContent = lp.zoom ? Math.round(lp.scale * 100) + '%' : '';
+    el.classList.remove('flash');
+    void el.offsetWidth;
+    if (lp.zoom) el.classList.add('flash');
+  }
+  /** Zoom tới tỉ lệ scale, giữ nguyên điểm ảnh nằm dưới (cx, cy) (toạ độ màn hình). */
+  function zoomTo(scale, cx, cy) {
+    const stage = $('#lp-stage');
+    const img = $('#lp-img');
+    if (!img.naturalWidth) return;
+    const fit = fitScale();
+    scale = Math.min(ZOOM_MAX, scale);
+    if (scale <= fit * 1.02) return setZoom(false);
+    const sr = stage.getBoundingClientRect();
+    if (cx == null) {
+      cx = sr.left + sr.width / 2;
+      cy = sr.top + sr.height / 2;
+    }
+    // điểm (theo pixel ảnh thật) đang nằm dưới con trỏ
+    const r = img.getBoundingClientRect();
+    const cur = r.width / img.naturalWidth || fit;
+    const ax = Math.min(img.naturalWidth, Math.max(0, (cx - r.left) / cur));
+    const ay = Math.min(img.naturalHeight, Math.max(0, (cy - r.top) / cur));
+    lp.zoom = true;
+    lp.scale = scale;
+    stage.classList.add('zoom');
+    const w = img.naturalWidth * scale;
+    const h = img.naturalHeight * scale;
+    const ml = Math.max(0, (stage.clientWidth - w) / 2);
+    const mt = Math.max(0, (stage.clientHeight - h) / 2);
+    img.style.width = w + 'px';
+    img.style.height = h + 'px';
+    img.style.margin = `${mt}px 0 0 ${ml}px`;
+    stage.scrollLeft = ax * scale + ml - (cx - sr.left);
+    stage.scrollTop = ay * scale + mt - (cy - sr.top);
+    showZoomLevel();
+  }
   function setZoom(on, ev) {
     const stage = $('#lp-stage');
     const img = $('#lp-img');
-    if (on === lp.zoom) return;
-    lp.zoom = on;
     if (!on) {
+      if (!lp.zoom) return;
+      lp.zoom = false;
+      lp.scale = 0;
       stage.classList.remove('zoom');
+      img.style.width = img.style.height = img.style.margin = '';
+      showZoomLevel();
       return;
     }
-    const r = img.getBoundingClientRect();
-    const fx = ev ? (ev.clientX - r.left) / r.width : 0.5;
-    const fy = ev ? (ev.clientY - r.top) / r.height : 0.5;
-    stage.classList.add('zoom');
-    requestAnimationFrame(() => {
-      stage.scrollLeft = Math.max(0, img.naturalWidth * fx - stage.clientWidth / 2);
-      stage.scrollTop = Math.max(0, img.naturalHeight * fy - stage.clientHeight / 2);
-    });
+    zoomTo(1, ev && ev.clientX, ev && ev.clientY); // 100%
   }
+  // ảnh nhỏ (thumbnail) được thay bằng ảnh lớn khi đang zoom: giữ nguyên kích thước hiển thị
+  $('#lp-img').addEventListener('load', () => {
+    const img = $('#lp-img');
+    if (lp.zoom && img.naturalWidth) lp.scale = parseFloat(img.style.width) / img.naturalWidth;
+  });
   {
     const stage = $('#lp-stage');
     let pan = null;
     stage.addEventListener('mousedown', (e) => {
-      if (lp.zoom) {
+      // nút giữa (bấm con lăn): vừa màn hình <-> 100% tại vị trí con trỏ
+      if (e.button === 1) {
+        e.preventDefault();
+        setZoom(!lp.zoom, e);
+        return;
+      }
+      if (e.button === 0 && lp.zoom) {
         pan = { x: e.clientX, y: e.clientY, sl: stage.scrollLeft, st: stage.scrollTop, moved: false };
         stage.classList.add('panning');
       }
     });
+    stage.addEventListener('auxclick', (e) => e.preventDefault());
     window.addEventListener('mousemove', (e) => {
       if (!pan) return;
       const dx = e.clientX - pan.x;
@@ -1032,15 +1091,26 @@
       setTimeout(() => (pan = null), 0);
     });
     stage.addEventListener('click', (e) => {
-      if (pan && pan.moved) return;
+      if (e.button !== 0 || (pan && pan.moved)) return;
       setZoom(!lp.zoom, e);
     });
+    // Con lăn chuột: phóng to / thu nhỏ quanh con trỏ (mặc định), hoặc chuyển ảnh (tuỳ chọn trong Cài đặt)
+    let navLock = 0;
     stage.addEventListener('wheel', (e) => {
-      if (lp.zoom) return;
       e.preventDefault();
-      if (Math.abs(e.deltaY) < 10) return;
-      setFocus(S.focus + (e.deltaY > 0 ? 1 : -1));
+      const nav = S.settings && S.settings.loupeWheel === 'nav';
+      if (nav && !e.ctrlKey && !lp.zoom) {
+        if (Math.abs(e.deltaY) < 10 || Date.now() < navLock) return;
+        navLock = Date.now() + 120;
+        setFocus(S.focus + (e.deltaY > 0 ? 1 : -1));
+        return;
+      }
+      const dy = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY; // chuột cũ báo theo dòng
+      const factor = Math.exp(-Math.max(-300, Math.min(300, dy)) * 0.0022);
+      const base = lp.zoom ? lp.scale : fitScale();
+      zoomTo(base * factor, e.clientX, e.clientY);
     }, { passive: false });
+    window.addEventListener('resize', () => lp.zoom && zoomTo(lp.scale));
   }
   $('#lp-close').onclick = closeLoupe;
   $('#lp-prev').onclick = () => setFocus(S.focus - 1);
@@ -1115,6 +1185,20 @@
     return false;
   }
 
+  // chọn ảnh hàng loạt (dùng chung cho phím tắt và menu)
+  function selectPaths(paths) {
+    S.selected = new Set(paths);
+    refreshSelectionClasses();
+    renderInfo();
+    updateCount();
+  }
+  const selectAllView = () => selectPaths(S.view.map((it) => it.path));
+  const selectNone = () => selectPaths([]);
+  const selectTagged = () => selectPaths(S.view.filter((i) => i.meta && i.meta.tagged).map((i) => i.path));
+  // ô gõ chữ thật sự (không tính thanh trượt, ô tick, nút chọn)
+  const isTextField = (el) =>
+    !!(el && el.matches && el.matches('input, textarea, [contenteditable="true"]') && !el.matches('[type=range], [type=checkbox], [type=radio], [type=button], [type=color]'));
+
   document.addEventListener('keydown', (e) => {
     const inField = e.target.matches('input, textarea, select') && !e.target.matches('[type=range], [type=checkbox]');
     const mod = isMac ? e.metaKey : e.ctrlKey;
@@ -1124,6 +1208,26 @@
       return;
     }
     if ($$('dialog[open]').length) return;
+    // Ctrl/Cmd+A, Ctrl/Cmd+D, Ctrl/Cmd+Shift+T xử lý ngay tại đây: trên Windows, Chromium tự dùng
+    // Ctrl+A để bôi đen chữ trên trang nên phím tắt của menu không chạy tới.
+    if (mod && !e.altKey && !isTextField(e.target)) {
+      const k = e.key.toLowerCase();
+      if (k === 'a' && !e.shiftKey) {
+        e.preventDefault();
+        selectAllView();
+        return;
+      }
+      if (k === 'd' && !e.shiftKey) {
+        e.preventDefault();
+        selectNone();
+        return;
+      }
+      if (k === 't' && e.shiftKey) {
+        e.preventDefault();
+        selectTagged();
+        return;
+      }
+    }
     if (inField) {
       if (e.key === 'Escape') e.target.blur();
       return;
@@ -1147,6 +1251,8 @@
         case 'Home': setFocus(0); break;
         case 'End': setFocus(S.view.length - 1); break;
         case 'z': case 'Z': setZoom(!lp.zoom); break;
+        case '+': case '=': zoomTo((lp.zoom ? lp.scale : fitScale()) * 1.25); break;
+        case '-': case '_': if (lp.zoom) zoomTo(lp.scale / 1.25); break;
         case 'Delete': case 'Backspace': trashSelected(); break;
         default:
           if (!handleRatingKeys(e, () => [S.view[S.focus]].filter(Boolean))) return;
@@ -2068,23 +2174,56 @@
   });
 
   // ------------------------- Sidebar -------------------------
+  const icon = (id) => `<svg class="ic"><use href="#${id}"/></svg>`;
+  /** Tách đường dẫn thành các cấp: [{ name, path }] (Windows: E:\\ ; Mac: /) */
+  function pathParts(dir) {
+    const win = /^[A-Za-z]:[\\/]/.test(dir) || dir.startsWith('\\\\');
+    const sep = win ? '\\' : '/';
+    const parts = dir.split(/[\\/]+/).filter(Boolean);
+    const out = [];
+    let acc = '';
+    parts.forEach((p, i) => {
+      if (i === 0) acc = win ? (dir.startsWith('\\\\') ? '\\\\' + p : p + sep) : '/' + p;
+      else acc = acc.replace(/[\\/]$/, '') + sep + p;
+      out.push({ name: i === 0 && win ? p.toUpperCase() : p, path: acc });
+    });
+    if (!win) out.unshift({ name: '/', path: '/' });
+    return out;
+  }
   function renderSidebar() {
     const l = S.listing;
-    $('#crumb').textContent = l ? l.dir : 'Chưa mở thư mục';
-    const ul = $('#subdirs');
+    const crumb = $('#crumb');
+    crumb.textContent = l ? l.dir : '';
+    crumb.hidden = !l;
+    $('#btn-up').hidden = !(l && l.parent);
     let html = '';
-    if (l && l.parent) html += `<li class="up" data-dir="${esc(l.parent)}">↰ Thư mục cha</li>`;
-    if (l) {
+    if (!l) html = '<li class="muted empty">Chưa mở thư mục</li>';
+    else {
+      // sơ đồ đường dẫn: mỗi cấp một dòng, thụt vào dần; quá sâu thì gộp các cấp giữa
+      let parts = pathParts(l.dir);
+      if (parts.length > 7) parts = [parts[0], { name: '…', path: parts[parts.length - 6].path, more: true }, ...parts.slice(-5)];
+      parts.forEach((p, i) => {
+        const cur = i === parts.length - 1;
+        html += `<li class="node${cur ? ' cur' : ''}" style="--d:${i}" data-dir="${esc(p.path)}" title="${esc(p.path)}">${icon(cur ? 'i-folder-open' : 'i-folder')}<span>${esc(p.name)}</span>${cur && S.items ? `<em>${S.items.length}</em>` : ''}</li>`;
+      });
       const sep = l.dir.includes('\\') ? '\\' : '/';
-      for (const sd of l.subdirs) html += `<li data-dir="${esc(l.dir.replace(/[\\/]$/, '') + sep + sd)}">📁 ${esc(sd)}</li>`;
+      const d = parts.length;
+      for (const sd of l.subdirs) html += `<li class="node sub" style="--d:${d}" data-dir="${esc(l.dir.replace(/[\\/]$/, '') + sep + sd)}" title="${esc(sd)}">${icon('i-folder')}<span>${esc(sd)}</span></li>`;
     }
-    ul.innerHTML = html;
-    $('#recent').innerHTML = (S.settings.recent || []).map((d) => `<li data-dir="${esc(d)}" title="${esc(d)}">${esc(basename(d) || d)}</li>`).join('') || '<li class="muted">—</li>';
+    $('#tree').innerHTML = html;
+    const cur = l ? l.dir : '';
+    $('#recent').innerHTML = (S.settings.recent || []).map((d) => {
+      const parent = d.replace(/[\\/][^\\/]+[\\/]?$/, '');
+      return `<li class="rec${d === cur ? ' cur' : ''}" data-dir="${esc(d)}" title="${esc(d)}">${icon('i-folder')}<span class="nm">${esc(basename(d) || d)}<small>${esc(parent && parent !== d ? (parent.length > 30 ? '…' + parent.slice(-29) : parent) : '')}</small></span></li>`;
+    }).join('') || '<li class="muted empty">—</li>';
   }
   async function renderVolumes() {
     const vols = await rc.listVolumes().catch(() => []);
-    $('#volumes').innerHTML = vols.map((v) => `<li data-dir="${esc(v.path)}" title="${esc(v.path)}">${v.hasDCIM ? '💾' : '🖴'} ${esc(v.label)}${v.hasDCIM ? '<span class="dcim">DCIM</span>' : ''}</li>`).join('') || '<li class="muted">—</li>';
+    const cur = S.listing ? S.listing.dir.toLowerCase() : '';
+    $('#volumes').innerHTML = vols.map((v) => `<li class="vol${v.hasDCIM ? ' card' : ''}${cur.startsWith(String(v.path).toLowerCase()) ? ' cur' : ''}" data-dir="${esc(v.path)}" title="${esc(v.path)}">${icon(v.hasDCIM ? 'i-card' : 'i-drive')}<span>${esc(v.label)}</span>${v.hasDCIM ? '<span class="dcim">THẺ NHỚ</span>' : ''}</li>`).join('') || '<li class="muted empty">—</li>';
   }
+  $('#btn-up').onclick = () => S.listing && S.listing.parent && openFolder(S.listing.parent);
+  $('#crumb').onclick = () => S.listing && rc.copyText(S.listing.dir).then(() => toast('Đã copy đường dẫn thư mục'));
   $('#sidebar').addEventListener('click', (e) => {
     const li = e.target.closest('li[data-dir]');
     if (li) openFolder(li.dataset.dir);
@@ -2238,6 +2377,32 @@
   let pendingUpdate = null;
   let updState = {};
   const mb = (b) => (b / 1048576).toFixed(b > 104857600 ? 0 : 1) + ' MB';
+  // Ghi chú cập nhật (markdown đơn giản: tiêu đề #, gạch đầu dòng -, *, chữ đậm **...**) -> HTML an toàn
+  function notesHtml(md) {
+    const text = String(md || '').replace(/\r/g, '').trim();
+    if (!text) return '';
+    const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const inline = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code>$1</code>');
+    let html = '';
+    let inList = false;
+    for (const raw of text.split('\n')) {
+      const line = raw.trim();
+      const li = /^[-*•]\s+(.*)$/.exec(line);
+      if (li) {
+        if (!inList) html += '<ul>';
+        inList = true;
+        html += `<li>${inline(li[1])}</li>`;
+        continue;
+      }
+      if (inList) html += '</ul>';
+      inList = false;
+      const h = /^#{1,6}\s+(.*)$/.exec(line);
+      if (h) html += `<h4>${inline(h[1])}</h4>`;
+      else if (line) html += `<p>${inline(line)}</p>`;
+    }
+    if (inList) html += '</ul>';
+    return html;
+  }
   function renderUpdateCard() {
     const u = pendingUpdate;
     if (!u) return;
@@ -2246,7 +2411,7 @@
     const status = mine ? st.status : 'idle';
     const card = $('#update-card');
     $('#uc-version').textContent = 'TMV PhotoPick ' + u.version;
-    $('#uc-notes').textContent = status === 'ready' ? '' : (u.notes || '').replace(/\r/g, '').trim();
+    $('#uc-notes').innerHTML = status === 'ready' ? '' : notesHtml(u.notes);
     $('#uc-progress').hidden = status !== 'downloading';
     card.classList.toggle('ready', status === 'ready');
     const get = $('#uc-get');
@@ -2254,8 +2419,8 @@
     const skip = $('#uc-skip');
     get.hidden = false;
     skip.hidden = false;
-    later.textContent = card.classList.contains('bottom') ? 'Đóng' : 'Để sau';
-    skip.textContent = 'Không hiện lại';
+    later.textContent = 'Bỏ qua';
+    skip.textContent = 'Không nhắc bản này nữa';
     let head = 'Có bản mới:';
     let sub = st.current ? `Bạn đang dùng bản ${st.current}` : '';
     if (status === 'ready') {
@@ -2288,8 +2453,9 @@
     updState = { ...st, current: info.version };
     renderUpdateCard();
   }
-  // Lần đầu gặp một bản mới: hiện giữa màn hình. Những lần mở app sau (vẫn chưa cập nhật):
-  // hiện thanh nhỏ phía dưới, có nút Đóng và Không hiện lại.
+  // Mỗi lần mở app mà còn bản cũ: hiện giữa màn hình kèm nội dung cập nhật, người dùng xem rồi mới bấm tải.
+  // Đã bấm Bỏ qua thì trong lần mở app đó, lần kiểm tra định kỳ sau chỉ hiện thanh nhỏ phía dưới.
+  let updateDismissed = false;
   function setUpdateMode(mode) {
     const card = $('#update-card');
     card.classList.toggle('center', mode === 'center');
@@ -2311,9 +2477,7 @@
       return;
     }
     pendingUpdate = u;
-    const firstTime = (S.settings && S.settings.updatePromptShown) !== u.version;
-    setUpdateMode(manual || firstTime ? 'center' : 'bottom');
-    if (firstTime) S.settings = await rc.setSettings({ updatePromptShown: u.version });
+    setUpdateMode(manual || !updateDismissed ? 'center' : 'bottom');
     await refreshUpdateState();
     revealUpdate();
   }
@@ -2357,6 +2521,7 @@
     toast('Đang tải bản mới bằng trình duyệt. Tải xong, mở file để cài đè lên bản cũ (dữ liệu và cài đặt được giữ nguyên).', { ms: 8000 });
   };
   $('#uc-later').onclick = () => {
+    updateDismissed = true;
     hideUpdate();
     if (updState.status === 'ready') toast('Bản mới sẽ được cài khi bạn tắt app.', { ms: 5000 });
     else if (updState.status === 'downloading') toast('Đang tải bản mới ở nền. Tải xong sẽ báo bạn.', { ms: 4000 });
@@ -2372,14 +2537,12 @@
   async function manualUpdateCheck() {
     const msg = $('#set-update-msg');
     if (msg) msg.textContent = 'Đang kiểm tra…';
-    const r = await rc.checkUpdate();
+    const r = await rc.checkUpdate({ download: false });
     let text;
     if (!r.ok) text = 'Không kiểm tra được (cần kết nối Internet): ' + r.error;
     else if (r.update) {
       await showUpdate(r.update, { manual: true });
-      text = updState.status === 'downloading' || updState.status === 'ready'
-        ? `Có bản mới ${r.update.version}: đang tải về, xong sẽ báo bạn khởi động lại.`
-        : `Có bản mới ${r.update.version}!`;
+      text = `Có bản mới ${r.update.version}! Xem nội dung cập nhật rồi bấm Cập nhật ngay.`;
     } else text = `Bạn đang dùng bản mới nhất (${r.current}).`;
     if (msg) msg.textContent = text;
     if (!$('#dlg-settings').open) toast(text, { error: !r.ok, ms: 5000 });
@@ -2405,6 +2568,7 @@
     $('#set-codes').value = s.codeFile ? `${s.codeFile}` : '';
     $('#set-delim').value = s.codeDelim || '\\';
     $('#set-auto').checked = !!s.autoNext;
+    $('#set-wheel').value = s.loupeWheel === 'nav' ? 'nav' : 'zoom';
     $('#set-pair').checked = s.pairRawJpeg !== false;
     $('#set-sidecar').checked = !!s.forceSidecar;
     renderThemeSettings();
@@ -2452,6 +2616,7 @@
   };
   $('#set-delim').onchange = async (e) => (S.settings = await rc.setSettings({ codeDelim: e.target.value || '\\' }));
   $('#set-auto').onchange = async (e) => (S.settings = await rc.setSettings({ autoNext: e.target.checked }));
+  $('#set-wheel').onchange = async (e) => (S.settings = await rc.setSettings({ loupeWheel: e.target.value }));
   $('#set-splash').onchange = async (e) => {
     S.settings = await rc.setSettings({ showSplash: e.target.checked });
     try {
@@ -2724,7 +2889,6 @@
     }
     if ($$('dialog[open]').length && id !== 'selectAll') return;
     const active = document.activeElement;
-    const inField = active && active.matches('input, textarea');
     switch (id) {
       case 'open': pickAndOpen(); break;
       case 'ingest': openIngest(); break;
@@ -2733,25 +2897,14 @@
       case 'help': $('#dlg-help').showModal(); break;
       case 'check-update': manualUpdateCheck(); break;
       case 'selectAll':
-        if (inField) active.select();
-        else {
-          S.view.forEach((it) => S.selected.add(it.path));
-          refreshSelectionClasses();
-          renderInfo();
-          updateCount();
-        }
+        if (isTextField(active)) active.select();
+        else if (!$$('dialog[open]').length) selectAllView();
         break;
       case 'deselect':
-        S.selected.clear();
-        refreshSelectionClasses();
-        renderInfo();
-        updateCount();
+        selectNone();
         break;
       case 'selectTagged':
-        S.selected = new Set(S.view.filter((i) => i.meta && i.meta.tagged).map((i) => i.path));
-        refreshSelectionClasses();
-        renderInfo();
-        updateCount();
+        selectTagged();
         break;
       case 'copyTo': transferDialog('copy'); break;
       case 'moveTo': transferDialog('move'); break;

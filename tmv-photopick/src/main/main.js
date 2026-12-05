@@ -571,9 +571,10 @@ function registerIpc() {
   );
 
   ipcMain.handle('app:info', () => ({ version: app.getVersion(), platform: process.platform, cacheDir: previews.cacheDir }));
-  ipcMain.handle('update:check', async () => {
+  ipcMain.handle('update:check', async (_e, opts) => {
     const r = await runUpdateCheck();
-    if (r.ok && r.update) startUpdateDownload(r.update); // kiểm tra thủ công: tải luôn
+    // bấm "Cập nhật ngay" trên bảng cập nhật: bắt đầu tải. Chỉ kiểm tra (download:false): không tải.
+    if (r.ok && r.update && !(opts && opts.download === false)) startUpdateDownload(r.update);
     return r;
   });
   ipcMain.handle('update:state', () => publicUpdateState());
@@ -619,10 +620,8 @@ function scheduleUpdateCheck(first = true) {
   setTimeout(async () => {
     if (settings.get().autoUpdateCheck !== false) {
       const r = await runUpdateCheck();
-      if (r.ok && r.update && r.update.version !== settings.get().skipVersion) {
-        startUpdateDownload(r.update);
-        send('update-available', { ...publicUpdateState(), ...r.update });
-      }
+      // chỉ báo cho người dùng; tải về khi họ đã xem nội dung cập nhật và bấm "Cập nhật ngay"
+      if (r.ok && r.update && r.update.version !== settings.get().skipVersion) send('update-available', { ...publicUpdateState(), ...r.update });
     }
     scheduleUpdateCheck(false); // app để mở lâu ngày vẫn được báo
   }, wait);
