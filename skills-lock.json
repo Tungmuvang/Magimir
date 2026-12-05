@@ -1,5 +1,12 @@
 {
   "skills": {
+    "ugc-scriptwriter": {
+      "commit": "5d031702c7b8c7bbc8ac1b2dee9378e6f9f53db6",
+      "computedHash": "5545e04d8d578034468fb8b421e3764155062b9af839c626b8ba5f4be32c226d",
+      "skillPath": "ugc-scriptwriter/SKILL.md",
+      "source": "motion-creative/skills",
+      "sourceType": "github"
+    },
     "viral-short-form": {
       "commit": "349e495d97029a3e6303a7510e3f39c73f36d8fe",
       "computedHash": "bb4330fe033473d1a375d12e97a2e536eef59bec9f53bbf89179b434cd7c0347",
