@@ -127,8 +127,12 @@ function fakeSheet(rows) {
   return {
     appendRow: (r) => rows.push(r.slice()),
     setFrozenRows() {},
+    deleteRow: (r) => rows.splice(r - 1, 1),
     getRange: (row, col, nr = 1, nc = 1) => ({
       setFontWeight() {},
+      setNumberFormat() {
+        return this;
+      },
       setValue: (v) => (rows[row - 1][col - 1] = v),
       setValues: (vals) => vals[0].forEach((v, k) => (rows[row - 1][col - 1 + k] = v)),
     }),
@@ -139,9 +143,10 @@ function fakeSheet(rows) {
 function loadGs({ tokenResponse, tokenInfo = {}, webClientId = '' }) {
   const rows = [];
   const reviewRows = [];
+  const noticeRows = [];
   const fetched = [];
   const sheets = {};
-  const all = { 'Khách hàng': fakeSheet(rows), 'Đánh giá': fakeSheet(reviewRows) };
+  const all = { 'Khách hàng': fakeSheet(rows), 'Đánh giá': fakeSheet(reviewRows), 'Thông báo': fakeSheet(noticeRows) };
   const ctx = {
     PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => ({ GOOGLE_CLIENT_ID: 'cid', GOOGLE_CLIENT_SECRET: 'sec', GOOGLE_WEB_CLIENT_ID: webClientId })[k] }) },
     UrlFetchApp: {
@@ -152,16 +157,17 @@ function loadGs({ tokenResponse, tokenInfo = {}, webClientId = '' }) {
     Utilities: {
       base64Decode: (s) => [...Buffer.from(s, 'base64')],
       newBlob: (bytes) => ({ getDataAsString: () => Buffer.from(bytes).toString('utf8') }),
+      formatDate: (d, tz, fmt) => (fmt === 'yyyy-MM-dd' ? d.toISOString().slice(0, 10) : 'ID' + d.getTime()),
     },
     ContentService: { MimeType: { JSON: 'json' }, createTextOutput: (s) => ({ setMimeType: () => ({ body: s }) }) },
   };
   vm.createContext(ctx);
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'server', 'license.gs'), 'utf8'), ctx);
   // dùng giá trị trong Script properties giả thay cho CONFIG thật
-  vm.runInContext("CONFIG.GOOGLE_CLIENT_ID = ''; CONFIG.GOOGLE_CLIENT_SECRET = ''; CONFIG.GOOGLE_WEB_CLIENT_ID = '';", ctx);
+  vm.runInContext("CONFIG.GOOGLE_CLIENT_ID = ''; CONFIG.GOOGLE_CLIENT_SECRET = ''; CONFIG.GOOGLE_WEB_CLIENT_ID = ''; CONFIG.ADMIN_EMAILS = 'boss@gmail.com';", ctx);
   const post = (req) => JSON.parse(ctx.doPost({ postData: { contents: JSON.stringify(req) } }).body);
   const get = (parameter) => JSON.parse(ctx.doGet({ parameter }).body);
-  return { post, get, rows, reviewRows, fetched };
+  return { post, get, rows, reviewRows, noticeRows, fetched };
 }
 
 const jwt = (payload) => 'h.' + Buffer.from(JSON.stringify(payload)).toString('base64url') + '.s';
@@ -287,4 +293,32 @@ test('submitReview: gửi kèm mã bản quyền, báo lỗi rõ ràng', async (
   assert.match((await AUTH.submitReview({ fetchFn: html, licenseUrl: 'u', license: lic, review: { stars: 5 } })).error, /chưa được cập nhật/);
   const down = async () => { throw new Error('x'); };
   assert.match((await AUTH.submitReview({ fetchFn: down, licenseUrl: 'u', license: lic, review: { stars: 5 } })).error, /mạng/);
+});
+
+test('Apps Script: quản trị thông báo chỉ cho email admin', () => {
+  const mk = (email) => loadGs({ tokenResponse: {}, tokenInfo: { aud: 'webid', email, email_verified: 'true', name: 'X' }, webClientId: 'webid' });
+  const kh = mk('khach@gmail.com');
+  const denied = kh.post({ action: 'admin', op: 'list', idToken: 't' });
+  assert.strictEqual(denied.denied, true);
+  assert.match(denied.error, /không có quyền/);
+  assert.strictEqual(kh.post({ action: 'admin', op: 'list' }).denied, true);
+
+  const ad = mk('Boss@Gmail.com');
+  assert.deepStrictEqual([...ad.post({ action: 'admin', op: 'list', idToken: 't' }).notices], []);
+  assert.match(ad.post({ action: 'admin', op: 'save', idToken: 't', notice: { title: '' } }).error, /tiêu đề/);
+  assert.match(ad.post({ action: 'admin', op: 'save', idToken: 't', notice: { title: 'a', buttonUrl: 'http://x' } }).error, /https/);
+  const s1 = ad.post({ action: 'admin', op: 'save', idToken: 't', notice: { id: 'n1', title: 'Có bản mới', body: 'Nội dung', buttonText: 'Tải', buttonUrl: 'https://photopick.tungmuvang.in', until: '2026-12-31', maxVersion: '1.6.5', platforms: 'win32', active: true } });
+  assert.strictEqual(s1.ok, true);
+  ad.post({ action: 'admin', op: 'save', idToken: 't', notice: { id: 'n2', title: 'Đang tắt', active: false } });
+  // app đọc: chỉ thông báo đang bật, đúng định dạng
+  let pub = ad.get({ action: 'notices' }).notices;
+  assert.strictEqual(pub.length, 1);
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(pub[0])), { id: 'n1', title: 'Có bản mới', body: 'Nội dung', button: { text: 'Tải', url: 'https://photopick.tungmuvang.in' }, until: '2026-12-31', maxVersion: '1.6.5', platforms: ['win32'] });
+  // sửa: giữ nguyên dòng
+  ad.post({ action: 'admin', op: 'save', idToken: 't', notice: { id: 'n1', title: 'Có bản mới!', active: true } });
+  assert.strictEqual(ad.noticeRows.length, 3);
+  assert.strictEqual(ad.get({ action: 'notices' }).notices[0].title, 'Có bản mới!');
+  // xoá
+  assert.strictEqual(ad.post({ action: 'admin', op: 'delete', idToken: 't', id: 'n2' }).ok, true);
+  assert.strictEqual(ad.noticeRows.length, 2);
 });

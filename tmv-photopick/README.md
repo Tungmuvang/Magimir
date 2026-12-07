@@ -1,5 +1,7 @@
 # TMV PhotoPick: xem, lọc và gắn metadata ảnh siêu nhanh (Windows + macOS)
 
+> Sửa app hoặc trang web bằng công cụ khác (VS Code, Cursor, ChatGPT...): xem [BAO_TRI.md](BAO_TRI.md).
+
 <img src="build/icon.png" width="128" alt="TMV PhotoPick">
 
 **TMV PhotoPick** là phần mềm lọc ảnh (culling) và gắn metadata IPTC cho phóng viên ảnh, thợ chụp sự kiện, cưới và thể thao, theo kiểu quy trình của các phần mềm "photo culling" chuyên nghiệp:

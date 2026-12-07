@@ -534,7 +534,7 @@ footer a:hover{color:var(--text)}
 
 <script>
 (function () {
-  // Sửa ở đây khi có bản mới
+  // Bản dự phòng. Trang tự lấy bản mới nhất có đủ file từ /api/releases (xem cuối khối này), không cần sửa tay.
   var REPO = 'https://github.com/Tungmuvang/Magimir/releases/download/';
   var V = '1.6.5', WIN_V = '1.6.5';
   var DL = {
@@ -543,6 +543,29 @@ footer a:hover{color:var(--text)}
     'mac-arm': REPO + 'tmv-photopick-v' + V + '/TMV-PhotoPick-' + V + '-mac-arm64.dmg',
     'mac-intel': REPO + 'tmv-photopick-v' + V + '/TMV-PhotoPick-' + V + '-mac-x64.dmg'
   };
+  // tự cập nhật link tải theo bản phát hành mới nhất đã build xong (đủ file cho cả Windows và Mac)
+  fetch('/api/releases').then(function (r) { return r.json(); }).then(function (list) {
+    var cmp = function (a, b) { a = a.split('.').map(Number); b = b.split('.').map(Number); for (var i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i] - b[i]; return 0; };
+    var best = null;
+    (list || []).forEach(function (r) {
+      var m = /^tmv-photopick-v(\d+\.\d+\.\d+)$/.exec(r.tag_name || '');
+      if (!m || r.draft || r.prerelease) return;
+      var urls = {};
+      (r.assets || []).forEach(function (a) { urls[a.name] = a.browser_download_url; });
+      var v = m[1], dl = {
+        'win': urls['TMV-PhotoPick-Setup-' + v + '.exe'],
+        'win-portable': urls['TMV-PhotoPick-Portable-' + v + '.exe'],
+        'mac-arm': urls['TMV-PhotoPick-' + v + '-mac-arm64.dmg'],
+        'mac-intel': urls['TMV-PhotoPick-' + v + '-mac-x64.dmg']
+      };
+      if (!dl.win || !dl['win-portable'] || !dl['mac-arm'] || !dl['mac-intel']) return; // đang build
+      if (!best || cmp(v, best.v) > 0) best = { v: v, dl: dl };
+    });
+    if (!best || cmp(best.v, V) < 0) return;
+    DL = best.dl;
+    document.querySelectorAll('[data-ver]').forEach(function (el) { el.textContent = best.v; });
+  }).catch(function () {});
+
   var COUNTER = 'https://script.google.com/macros/s/AKfycbwVcshgWYXb-FWD44TJGaqvQlsOI_dsRJyHd1T5aH4RLE1YEgiNd8172M_UOpmr9W9V2g/exec';
   var KEY = 'TMV_PhotoPick';
 

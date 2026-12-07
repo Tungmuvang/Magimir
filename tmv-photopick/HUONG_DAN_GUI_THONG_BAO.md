@@ -32,10 +32,18 @@ Nhắn Claude nội dung thông báo, hoặc tự sửa file rồi triển khai 
 | `body` | | Nội dung: xuống dòng bằng `\n`, `**in đậm**`, dòng bắt đầu bằng `- ` là gạch đầu dòng |
 | `button` | | Nút bấm mở link. Chỉ mở được link `tungmuvang.in`, `github.com` và trang Facebook Tùng Mũ Vàng |
 | `from`, `until` | | Chỉ hiện trong khoảng ngày (dạng `YYYY-MM-DD`) |
-| `minVersion`, `maxVersion` | | Chỉ gửi cho các bản trong khoảng này. Ví dụ nhắc cập nhật: `maxVersion` = bản cũ nhất cần nhắc |
+| `minVersion`, `maxVersion` | | Chỉ gửi cho các bản trong khoảng này. Ví dụ nhắc cập nhật lên 1.6.7: `maxVersion` = `1.6.6` (chỉ máy còn dùng 1.6.6 trở về trước nhận) |
 | `platforms` | | `["win32"]` chỉ Windows, `["darwin"]` chỉ Mac |
 
 Có nhiều thông báo thì app hiện lần lượt, mỗi lần kiểm tra hiện một cái. Xoá thông báo khỏi file là ngừng gửi
 (ai đã xem thì thôi, ai chưa xem thì không nhận nữa).
 
 > Lưu ý: bản 1.6.5 trở về trước chưa có tính năng này. Người dùng các bản đó vẫn được bảng cập nhật mời lên bản mới khi mở app.
+
+## Cách dễ nhất: trang quản trị
+
+Vào **https://photopick.tungmuvang.in/admin**, đăng nhập Google bằng `tungmuvang@gmail.com`:
+soạn, xem trước, bật/tắt, gửi lại, xoá thông báo. Lưu xong, app người dùng nhận trong vòng vài giờ (không cần sửa code).
+
+Thông báo trên trang quản trị lưu ở sheet **Thông báo** trong Google Sheet. File `thongbao.json` ở trên chỉ dùng
+khi máy chủ Apps Script không trả lời.
