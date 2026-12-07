@@ -1,6 +1,14 @@
 {
   "versions": [
     {
+      "version": "1.6.5",
+      "date": "2026-12-07",
+      "items": [
+        "Sửa lỗi **\"Không kiểm tra được: GitHub trả về mã 403\"** khi kiểm tra cập nhật. App giờ hỏi bản mới qua trang photopick.tungmuvang.in nên không còn bị GitHub giới hạn lượt hỏi (thường gặp khi nhiều máy dùng chung mạng).",
+        "Thông báo lỗi kiểm tra cập nhật rõ ràng hơn: mất mạng hay máy chủ đang bận."
+      ]
+    },
+    {
       "version": "1.6.4",
       "date": "2026-12-07",
       "items": [

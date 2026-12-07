@@ -60,3 +60,20 @@ test('ghi chú cập nhật: gộp mọi bản mới hơn bản đang dùng, ưu
   const f2 = async (url) => (url === U.CHANGELOG_URL ? { ok: false, status: 404 } : { ok: true, status: 200, json: async () => releases });
   assert.strictEqual((await U.checkForUpdate({ repo: 'o/r', currentVersion: '1.6.1', platform: 'win32', arch: 'x64', fetchFn: f2 })).notes, 'B162');
 });
+
+test('danh sách bản phát hành: ưu tiên trang web, GitHub dự phòng, báo lỗi dễ hiểu', async () => {
+  const U = require('../src/main/updater');
+  const rels = [{ tag_name: 'tmv-photopick-v2.0.0', html_url: 'h', assets: [] }];
+  const asked = [];
+  const viaWeb = async (url) => (asked.push(url), url === U.RELEASES_URL ? { ok: true, status: 200, json: async () => rels } : { ok: false, status: 404 });
+  assert.strictEqual((await U.checkForUpdate({ repo: 'o/r', currentVersion: '1.0.0', fetchFn: viaWeb, changelogUrl: '' })).version, '2.0.0');
+  assert.deepStrictEqual(asked, [U.RELEASES_URL]); // không hỏi GitHub
+  // web lỗi -> hỏi GitHub
+  const viaGh = async (url) => (url === U.RELEASES_URL ? { ok: false, status: 502 } : { ok: true, status: 200, json: async () => rels });
+  assert.strictEqual((await U.checkForUpdate({ repo: 'o/r', currentVersion: '1.0.0', fetchFn: viaGh, changelogUrl: '' })).version, '2.0.0');
+  // cả hai lỗi
+  const limited = async (url) => (url === U.RELEASES_URL ? { ok: false, status: 502 } : { ok: false, status: 403 });
+  await assert.rejects(U.checkForUpdate({ repo: 'o/r', currentVersion: '1.0.0', fetchFn: limited }), /bận/);
+  const offline = async () => { throw new Error('ENOTFOUND'); };
+  await assert.rejects(U.checkForUpdate({ repo: 'o/r', currentVersion: '1.0.0', fetchFn: offline }), /Kiểm tra mạng/);
+});

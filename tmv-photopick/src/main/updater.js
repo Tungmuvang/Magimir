@@ -69,6 +69,47 @@ function notesFromReleases(releases, current, latest) {
   return list.map((x) => `### Bản ${x.v}\n${x.body}`).join('\n\n');
 }
 
+// Danh sách bản phát hành lấy qua trang web (worker giữ bản sao của GitHub, làm mới 10 phút/lần).
+// GitHub chỉ cho mỗi địa chỉ IP 60 lượt hỏi/giờ (nhiều máy chung một mạng rất dễ bị mã 403),
+// nên chỉ hỏi thẳng GitHub khi trang web không trả lời.
+const RELEASES_URL = 'https://photopick.tungmuvang.in/api/releases';
+
+async function fetchTimeout(fetchFn, url, opts, ms) {
+  const ctl = typeof AbortController === 'function' ? new AbortController() : null;
+  const timer = ctl && setTimeout(() => ctl.abort(), ms);
+  try {
+    return await fetchFn(url, { ...opts, signal: ctl ? ctl.signal : undefined });
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
+async function fetchReleases(fetchFn, repo, releasesUrl) {
+  const sources = [
+    [releasesUrl, { Accept: 'application/json' }],
+    [`https://api.github.com/repos/${repo}/releases?per_page=30`, { Accept: 'application/vnd.github+json', 'User-Agent': 'TMV-PhotoPick-Updater' }],
+  ];
+  const codes = [];
+  for (const [url, headers] of sources) {
+    if (!url) continue;
+    try {
+      const res = await fetchTimeout(fetchFn, url, { headers }, 12000);
+      if (!res.ok) {
+        codes.push(res.status);
+        continue;
+      }
+      const list = await res.json();
+      if (Array.isArray(list)) return list;
+      codes.push('dữ liệu lạ');
+    } catch {
+      codes.push('mạng');
+    }
+  }
+  if (codes.includes(403) || codes.includes(429)) throw new Error('Máy chủ cập nhật đang bận (mã 403). Thử lại sau ít phút.');
+  if (codes.every((c) => c === 'mạng')) throw new Error('Không kết nối được máy chủ cập nhật. Kiểm tra mạng rồi thử lại.');
+  throw new Error('Máy chủ cập nhật trả về mã ' + codes.filter((c) => c !== 'mạng').join(' / '));
+}
+
 async function fetchChangelog(fetchFn, url) {
   try {
     const ctl = typeof AbortController === 'function' ? new AbortController() : null;
@@ -85,12 +126,8 @@ async function fetchChangelog(fetchFn, url) {
  * Hỏi GitHub xem có bản mới hơn currentVersion không.
  * fetchFn: hàm fetch (Electron net.fetch). Trả về null nếu không có bản mới.
  */
-async function checkForUpdate({ repo, currentVersion, platform, arch, fetchFn, changelogUrl = CHANGELOG_URL }) {
-  const res = await fetchFn(`https://api.github.com/repos/${repo}/releases?per_page=30`, {
-    headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'TMV-PhotoPick-Updater' },
-  });
-  if (!res.ok) throw new Error('GitHub trả về mã ' + res.status);
-  const releases = await res.json();
+async function checkForUpdate({ repo, currentVersion, platform, arch, fetchFn, changelogUrl = CHANGELOG_URL, releasesUrl = RELEASES_URL }) {
+  const releases = await fetchReleases(fetchFn, repo, releasesUrl);
   const latest = pickLatest(releases);
   if (!latest || compareVersions(latest.version, currentVersion) <= 0) return null;
   const r = latest.release;
@@ -107,4 +144,4 @@ async function checkForUpdate({ repo, currentVersion, platform, arch, fetchFn, c
   };
 }
 
-module.exports = { compareVersions, pickLatest, pickAsset, checkForUpdate, notesFromChangelog, notesFromReleases, CHANGELOG_URL, TAG_RE };
+module.exports = { compareVersions, pickLatest, pickAsset, checkForUpdate, notesFromChangelog, notesFromReleases, CHANGELOG_URL, RELEASES_URL, TAG_RE };
