@@ -51,6 +51,8 @@ contextBridge.exposeInMainWorld('rc', {
   checkUpdate: (opts) => ipcRenderer.invoke('update:check', opts),
   openUpdate: (url) => ipcRenderer.invoke('update:open', url),
   onUpdateAvailable: on('update-available'),
+  onNotice: on('notice'),
+  noticeSeen: (id) => ipcRenderer.invoke('notice:seen', id),
   updateState: () => ipcRenderer.invoke('update:state'),
   installUpdate: () => ipcRenderer.invoke('update:install'),
   cancelUpdate: () => ipcRenderer.invoke('update:cancel'),

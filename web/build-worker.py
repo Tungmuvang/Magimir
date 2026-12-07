@@ -93,7 +93,7 @@ export default {
     if (!F[p]) p = '/index.html';
     return new Response(body(p), { headers: {
       'content-type': F[p][0],
-      'cache-control': p.endsWith('.html') ? 'public, max-age=300' : 'public, max-age=604800',
+      'cache-control': p.endsWith('.html') ? 'public, max-age=300' : p.endsWith('.json') ? 'no-cache' : 'public, max-age=604800',
       'x-content-type-options': 'nosniff'
     } });
   }
