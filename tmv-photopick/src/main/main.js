@@ -13,6 +13,7 @@ const { IngestJob, listVolumes, scanSources } = require('./ingest');
 const { parseCodeFile, applyCodes, expand, sanitize } = require('./template');
 const { isImage, isRaw, extOf } = require('./formats');
 const { checkForUpdate } = require('./updater');
+const NOTICES = require('./notices');
 const AU = require('./autoupdate');
 const ACR = require('./cameraraw');
 const AUTH = require('./auth');
@@ -551,6 +552,13 @@ function registerIpc() {
     return authStatus();
   });
 
+  ipcMain.handle('notice:seen', (_e, id) => {
+    const seen = (settings.get().seenNotices || []).filter((x) => x !== id);
+    seen.push(String(id).slice(0, 120));
+    settings.set({ seenNotices: seen.slice(-100) });
+    return true;
+  });
+
   // ---- Đánh giá & góp ý ----
   ipcMain.handle('review:submit', async (_e, review) => {
     if (!authConfig.licenseUrl) return { ok: false, error: 'Chưa cấu hình máy chủ.' };
@@ -642,6 +650,26 @@ function scheduleUpdateCheck(first = true) {
     }
     scheduleUpdateCheck(false); // app để mở lâu ngày vẫn được báo
   }, wait);
+}
+
+// ---- Thông báo từ Tùng Mũ Vàng (web/photopick/thongbao.json) ----
+function scheduleNoticeCheck(first = true) {
+  setTimeout(async () => {
+    try {
+      const n = await NOTICES.fetchNotice({
+        fetchFn: (url, opts) => net.fetch(url, opts),
+        version: app.getVersion(),
+        platform: process.platform,
+        seen: settings.get().seenNotices || [],
+        // chạy thử (chưa đóng gói): TMV_NOTICE_URL=http://127.0.0.1:port/thongbao.json
+        url: (!app.isPackaged && process.env.TMV_NOTICE_URL) || NOTICES.NOTICE_URL,
+      });
+      if (n) send('notice', n);
+    } catch {
+      /* không có mạng: lần sau */
+    }
+    scheduleNoticeCheck(false);
+  }, first ? 8000 : 3 * 3600 * 1000);
 }
 
 // ---- Tự tải & cài bản mới ----
@@ -808,6 +836,7 @@ if (!gotLock) {
     setTimeout(() => previews.prune().catch(() => {}), 15000);
     cleanUpdatesDir();
     scheduleUpdateCheck();
+    scheduleNoticeCheck();
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow();
     });

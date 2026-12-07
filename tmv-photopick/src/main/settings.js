@@ -14,6 +14,7 @@ const DEFAULTS = {
   showSplash: true, // hiệu ứng khởi động
   pairRawJpeg: true, // gộp RAW + JPEG cùng tên thành 1 ảnh (chấm sao/tag/màu áp dụng cho cả 2)
   autoUpdateCheck: true, // tự kiểm tra bản mới
+  seenNotices: [], // id các thông báo đã xem
   skipVersion: '', // bản mà người dùng bấm Không hiện lại
   updatePromptShown: '', // bản đã hiện thông báo giữa màn hình (lần sau hiện thanh nhỏ phía dưới)
   lastUpdateCheck: 0,

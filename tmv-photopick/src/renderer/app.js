@@ -2764,6 +2764,29 @@
     toast('Đã xoá cache thumbnail');
   };
 
+  // ------------------------- Thông báo từ Tùng Mũ Vàng -------------------------
+  function showNotice(n) {
+    // đang mở hộp thoại khác / bảng cập nhật giữa màn hình: đợi người dùng xong rồi mới hiện
+    const busy = $$('dialog[open]').length || ($('#update-card') && !$('#update-card').hidden && !$('#update-card').classList.contains('bottom'));
+    if (busy) return setTimeout(() => showNotice(n), 3000);
+    const d = $('#dlg-notice');
+    $('#nt-title').textContent = n.title;
+    $('#nt-body').innerHTML = notesHtml(n.body);
+    const b = $('#nt-btn');
+    b.hidden = !n.button;
+    if (n.button) {
+      b.textContent = n.button.text;
+      b.onclick = () => {
+        rc.openUpdate(n.button.url);
+        d.close();
+      };
+    }
+    $('#nt-close').onclick = () => d.close();
+    d.addEventListener('close', () => rc.noticeSeen(n.id), { once: true });
+    d.showModal();
+  }
+  rc.onNotice(showNotice);
+
   // ------------------------- Bản quyền Tùng Mũ Vàng -------------------------
   document.addEventListener('click', (e) => {
     const a = e.target.closest && e.target.closest('[data-link]');

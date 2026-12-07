@@ -519,3 +519,11 @@ body.locked #update-card, body.locked #update-backdrop { visibility: hidden; }
 .rv-err { color: #ff6b6b; font-size: 13px; min-height: 18px; margin-top: 8px; }
 #dlg-review .dlg-actions { align-items: center; }
 #dlg-review .rv-web { margin-right: auto; font-size: 12px; color: var(--muted); }
+
+/* Thông báo từ Tùng Mũ Vàng */
+#dlg-notice { width: 500px; }
+#dlg-notice .nt-from { font-size: 12px; font-weight: 600; color: var(--accent, #f5b324); margin-bottom: 6px; }
+#dlg-notice .nt-body { max-height: 50vh; overflow: auto; line-height: 1.55; }
+#dlg-notice .nt-body p { margin: 0 0 8px; }
+#dlg-notice .nt-body ul { margin: 0 0 8px; padding-left: 20px; }
+#dlg-notice .nt-body h4 { margin: 10px 0 6px; }
