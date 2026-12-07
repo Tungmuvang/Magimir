@@ -28,6 +28,7 @@ function body(p) {
 }
 // Máy chủ bản quyền + đánh giá (Google Apps Script), cùng địa chỉ với tmvAuth.licenseUrl của app
 const LICENSE_URL = %s;
+const UPDATE_REPO = %s;
 const J = { 'content-type': 'application/json; charset=utf-8' };
 async function api(request, u) {
   if (u.pathname === '/api/reviews' && request.method === 'GET') {
@@ -48,7 +49,36 @@ async function api(request, u) {
       return new Response(JSON.stringify({ ok: false, error: 'Không kết nối được máy chủ.' }), { status: 502, headers: J });
     }
   }
+  if (u.pathname === '/api/releases' && request.method === 'GET') return releases();
   return new Response(JSON.stringify({ ok: false, error: 'Không tìm thấy.' }), { status: 404, headers: J });
+}
+// Bản sao danh sách phát hành trên GitHub cho app kiểm tra cập nhật.
+// GitHub giới hạn 60 lượt/giờ cho mỗi IP: worker chỉ hỏi GitHub 10 phút/lần, GitHub lỗi thì trả bản đã lưu.
+const REL_KEY = 'https://photopick.tungmuvang.in/__cache/releases';
+const REL_FRESH_MS = 10 * 60 * 1000;
+async function releases() {
+  const cache = typeof caches !== 'undefined' ? caches.default : null;
+  const hit = cache ? await cache.match(REL_KEY) : null;
+  const at = hit ? Number(hit.headers.get('x-at') || 0) : 0;
+  const out = (text) => new Response(text, { headers: { ...J, 'cache-control': 'public, max-age=300' } });
+  if (hit && Date.now() - at < REL_FRESH_MS) return out(await hit.text());
+  try {
+    const r = await fetch('https://api.github.com/repos/' + UPDATE_REPO + '/releases?per_page=30', {
+      headers: { accept: 'application/vnd.github+json', 'user-agent': 'TMV-PhotoPick-Website' },
+    });
+    if (r.ok) {
+      const list = (await r.json()).map((x) => ({
+        tag_name: x.tag_name, name: x.name, draft: x.draft, prerelease: x.prerelease, html_url: x.html_url,
+        published_at: x.published_at, body: x.body,
+        assets: (x.assets || []).map((a) => ({ name: a.name, browser_download_url: a.browser_download_url, size: a.size, digest: a.digest })),
+      }));
+      const text = JSON.stringify(list);
+      if (cache) await cache.put(REL_KEY, new Response(text, { headers: { ...J, 'x-at': String(Date.now()), 'cache-control': 'public, max-age=2592000' } }));
+      return out(text);
+    }
+  } catch (e) {}
+  if (hit) return out(await hit.text());
+  return new Response(JSON.stringify({ ok: false, error: 'GitHub không trả lời.' }), { status: 502, headers: J });
 }
 export default {
   async fetch(request) {
@@ -73,6 +103,6 @@ export default {
 out = sys.argv[1] if len(sys.argv) > 1 else '_worker.js'
 os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
 PKG = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'tmv-photopick', 'package.json')
-license_url = json.load(open(PKG, encoding='utf-8'))['tmvAuth']['licenseUrl']
-open(out, 'w', encoding='utf-8').write(JS % (json.dumps(files), json.dumps(license_url)))
+pkg = json.load(open(PKG, encoding='utf-8'))
+open(out, 'w', encoding='utf-8').write(JS % (json.dumps(files), json.dumps(pkg['tmvAuth']['licenseUrl']), json.dumps(pkg['tmvUpdateRepo'])))
 print(out, len(files), 'files')

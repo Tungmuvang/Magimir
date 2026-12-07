@@ -2659,7 +2659,7 @@
     if (msg) msg.textContent = 'Đang kiểm tra…';
     const r = await rc.checkUpdate({ download: false });
     let text;
-    if (!r.ok) text = 'Không kiểm tra được (cần kết nối Internet): ' + r.error;
+    if (!r.ok) text = 'Không kiểm tra được bản cập nhật: ' + r.error;
     else if (r.update) {
       await showUpdate(r.update, { manual: true });
       text = `Có bản mới ${r.update.version}! Xem nội dung cập nhật rồi bấm Cập nhật ngay.`;
