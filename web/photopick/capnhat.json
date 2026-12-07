@@ -1,6 +1,15 @@
 {
   "versions": [
     {
+      "version": "1.6.4",
+      "date": "2026-12-07",
+      "items": [
+        "**Chuyển ảnh mượt hơn khi xem ảnh lớn**: ảnh kế tiếp được tải và giải mã sẵn nên bấm next là hiện ngay. Hết cảnh ảnh thu nhỏ nằm giữa màn hình đen rồi một lúc mới hiện ảnh.",
+        "Khi ảnh lớn chưa kịp tải (bấm next liên tục), ảnh xem trước được phóng vừa màn hình thay vì hiện nhỏ xíu.",
+        "Đánh giá app gọn hơn: chỉ còn một ô **Cảm nhận**. Đã đánh giá thì app không hỏi lại; muốn sửa, mở **Trợ giúp → Đánh giá & góp ý**."
+      ]
+    },
+    {
       "version": "1.6.3",
       "date": "2026-12-05",
       "items": [
