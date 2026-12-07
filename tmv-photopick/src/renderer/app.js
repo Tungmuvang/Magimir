@@ -965,6 +965,44 @@
     $('#lp-exif').textContent = [m.shutter && `${m.shutter}s`, m.aperture && `f/${m.aperture}`, m.iso && `ISO ${m.iso}`, m.focal, fmtDate(m.dateMs)].filter(Boolean).join('   ');
     $('#lp-pos').textContent = `${S.focus + 1} / ${S.view.length}`;
   }
+  // Ảnh lớn đã tải + giải mã sẵn (ảnh đang xem và các ảnh kế bên): chuyển ảnh là hiện ngay.
+  // Giữ dạng blob URL vì rc://preview không được trình duyệt cache.
+  const LP_CACHE = new Map(); // path -> { url, img, done, ready }
+  const LP_CACHE_MAX = 6;
+  function loupePreload(p) {
+    let e = LP_CACHE.get(p);
+    if (e) {
+      LP_CACHE.delete(p); // đưa lên mới nhất
+      LP_CACHE.set(p, e);
+      return e;
+    }
+    e = { url: '', img: null, done: false };
+    e.ready = fetch(previewUrl(p))
+      .then((r) => {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.blob();
+      })
+      .then((b) => {
+        e.url = URL.createObjectURL(b);
+        e.img = new Image();
+        e.img.src = e.url;
+        return e.img.decode().catch(() => {});
+      })
+      .then(() => {
+        e.done = true;
+        return e;
+      });
+    e.ready.catch(() => {
+      if (LP_CACHE.get(p) === e) LP_CACHE.delete(p);
+    });
+    LP_CACHE.set(p, e);
+    while (LP_CACHE.size > LP_CACHE_MAX) {
+      const [k, old] = LP_CACHE.entries().next().value;
+      LP_CACHE.delete(k);
+      if (old.url && $('#lp-img').src !== old.url) URL.revokeObjectURL(old.url);
+    }
+    return e;
+  }
   function showLoupe() {
     const it = S.view[S.focus];
     if (!it) return closeLoupe();
@@ -972,27 +1010,35 @@
     setZoom(false);
     const img = $('#lp-img');
     const token = ++lp.token;
-    const url = previewUrl(it.path);
-    // hiện thumbnail ngay, rồi thay bằng ảnh lớn
-    if (it.thumbUrl) img.src = it.thumbUrl;
-    $('#lp-spin').hidden = false;
-    const big = new Image();
-    big.onload = () => {
+    const e = loupePreload(it.path);
+    const put = () => {
       if (token !== lp.token) return;
-      img.src = url;
+      img.classList.remove('thumb');
+      img.src = e.url;
       $('#lp-spin').hidden = true;
     };
-    big.onerror = () => {
-      if (token !== lp.token) return;
-      $('#lp-spin').hidden = true;
-      toast('Không tải được ảnh preview', { error: true });
-    };
-    big.src = url;
-    // tải trước ảnh kế bên
-    for (const k of [S.focus + 1, S.focus - 1, S.focus + 2]) {
-      const n = S.view[k];
-      if (n) new Image().src = previewUrl(n.path);
+    if (e.done) put();
+    else {
+      // chưa có ảnh lớn: hiện thumbnail phóng vừa màn hình, rồi thay bằng ảnh lớn
+      if (it.thumbUrl) {
+        img.classList.add('thumb');
+        img.src = it.thumbUrl;
+      }
+      $('#lp-spin').hidden = false;
+      e.ready.then(put, () => {
+        if (token !== lp.token) return;
+        $('#lp-spin').hidden = true;
+        toast('Không tải được ảnh preview', { error: true });
+      });
     }
+    // tải trước ảnh kế bên (sau ảnh đang xem)
+    e.ready.catch(() => {}).then(() => {
+      if (token !== lp.token) return;
+      for (const k of [S.focus + 1, S.focus - 1, S.focus + 2]) {
+        const n = S.view[k];
+        if (n) loupePreload(n.path);
+      }
+    });
   }
   // ---- Zoom trong ảnh lớn ----
   // lp.scale: tỉ lệ so với kích thước thật của ảnh (1 = 100%). Không zoom = vừa màn hình.
@@ -1024,6 +1070,7 @@
       cx = sr.left + sr.width / 2;
       cy = sr.top + sr.height / 2;
     }
+    img.classList.remove('thumb');
     // điểm (theo pixel ảnh thật) đang nằm dưới con trỏ
     const r = img.getBoundingClientRect();
     const cur = r.width / img.naturalWidth || fit;
@@ -2409,7 +2456,6 @@
         : 'Đánh giá và góp ý giúp Tùng Mũ Vàng làm app tốt hơn.';
     setRvStars(prev ? prev.stars : 0);
     $('#rv-text').value = prev ? prev.text || '' : '';
-    $('#rv-idea').value = prev ? prev.idea || '' : '';
     $('#rv-err').textContent = '';
     $('#rv-send').disabled = false;
     $('#rv-send').textContent = prev ? 'Cập nhật đánh giá' : 'Gửi đánh giá';
@@ -2430,7 +2476,7 @@
     btn.disabled = true;
     btn.textContent = 'Đang gửi…';
     $('#rv-err').textContent = '';
-    const r = await rc.submitReview({ stars: RV.stars, text: $('#rv-text').value.trim(), idea: $('#rv-idea').value.trim() });
+    const r = await rc.submitReview({ stars: RV.stars, text: $('#rv-text').value.trim() });
     btn.disabled = false;
     if (!r.ok) {
       btn.textContent = 'Gửi lại';

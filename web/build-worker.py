@@ -32,8 +32,8 @@ const J = { 'content-type': 'application/json; charset=utf-8' };
 async function api(request, u) {
   if (u.pathname === '/api/reviews' && request.method === 'GET') {
     try {
-      const r = await fetch(LICENSE_URL + '?action=reviews', { redirect: 'follow', cf: { cacheTtl: 60 } });
-      return new Response(await r.text(), { headers: { ...J, 'cache-control': 'public, max-age=60' } });
+      const r = await fetch(LICENSE_URL + '?action=reviews', { redirect: 'follow' });
+      return new Response(await r.text(), { headers: { ...J, 'cache-control': 'no-store' } });
     } catch (e) {
       return new Response(JSON.stringify({ ok: false, error: 'Không tải được đánh giá.' }), { status: 502, headers: J });
     }

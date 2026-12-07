@@ -253,6 +253,8 @@ test('Apps Script: đánh giá từ app (email + mã bản quyền) và từ web
   assert.strictEqual(gs.reviewRows.length, 2);
   assert.deepStrictEqual([...gs.reviewRows[1].slice(1, 9)], ['khach@gmail.com', 'Khách A', 5, 'Rất tốt <b>', 'Ý kiến riêng', 'App', '', 'Có']);
   // web
+  r = gs.post({ action: 'review', idToken: 'tok', stars: 3, text: 'Web hay', idea: 'Riêng web' });
+  assert.deepStrictEqual([...gs.reviewRows[2].slice(4, 6)], ['Web hay', 'Riêng web']);
   r = gs.post({ action: 'review', idToken: 'tok', stars: 3, text: '' });
   assert.strictEqual(r.ok, true);
   assert.ok(gs.fetched.some(([u]) => u === 'https://oauth2.googleapis.com/tokeninfo?id_token=tok'));
