@@ -1,6 +1,15 @@
 {
   "versions": [
     {
+      "version": "1.6.8",
+      "date": "2026-12-11",
+      "items": [
+        "**Chạy được trên macOS 12 Monterey**: bản 1.6.7 trở về trước báo \"yêu cầu macOS 13.0 hoặc mới hơn\" trên máy Mac đời cũ. Bản này chạy trên macOS 12 trở lên (cả chip M và Intel).",
+        "Tên ảnh mặc định là **TMV** (TMV_0001…) khi đổi tên hàng loạt và sắp xếp bộ ảnh nhiều máy.",
+        "Trang hướng dẫn chi tiết mới: **Sắp xếp, đổi tên & lọc ảnh khách chọn**, có nút 📘 Hướng dẫn ngay trong các hộp thoại."
+      ]
+    },
+    {
       "version": "1.6.7",
       "date": "2026-12-11",
       "items": [
