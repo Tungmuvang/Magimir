@@ -17,6 +17,9 @@ const NOTICES = require('./notices');
 const AU = require('./autoupdate');
 const ACR = require('./cameraraw');
 const AUTH = require('./auth');
+const ORG = require('./organize');
+const CODES = require('./codes-filter');
+const { scanRecursive } = require('./fileops');
 
 // Kho GitHub chứa bản phát hành (đổi trong package.json > "tmvUpdateRepo")
 const UPDATE_REPO = (() => {
@@ -122,6 +125,11 @@ function buildMenu() {
       { label: 'Copy ảnh đã chọn tới…', accelerator: 'CmdOrCtrl+Shift+Y', click: cmd('copyTo') },
       { label: 'Di chuyển ảnh đã chọn tới…', accelerator: 'CmdOrCtrl+Shift+M', click: cmd('moveTo') },
       { label: 'Đổi tên hàng loạt…', accelerator: 'CmdOrCtrl+Shift+R', click: cmd('rename') },
+      { type: 'separator' },
+      { label: 'Sắp xếp & đổi tên bộ ảnh nhiều máy…', accelerator: 'CmdOrCtrl+Shift+O', click: cmd('organize') },
+      { label: 'Hoàn tác lần sắp xếp gần nhất', click: cmd('organizeUndo') },
+      { label: 'Lọc ảnh theo số khách chọn…', accelerator: 'CmdOrCtrl+Shift+L', click: cmd('codeFilter') },
+      { type: 'separator' },
       { label: 'Xuất JPEG (thu nhỏ để gửi)…', accelerator: 'CmdOrCtrl+Shift+S', click: cmd('export') },
       { label: 'Mở bằng ứng dụng chỉnh sửa', accelerator: 'CmdOrCtrl+E', click: cmd('editIn') },
       { label: 'Mở bằng Camera Raw', accelerator: 'CmdOrCtrl+R', click: cmd('cameraRaw') },
@@ -534,6 +542,102 @@ function registerIpc() {
       settings.set({ reviewed: { stars: Math.round(review.stars), text: String(review.text || ''), idea: String(review.idea || ''), version: app.getVersion(), at: Date.now() } });
     }
     return r;
+  });
+
+  // ---- Sắp xếp & đổi tên bộ ảnh nhiều máy ----
+  const ORG_STATE = { scan: null, plan: null, busy: false };
+  const undoFile = () => path.join(app.getPath('userData'), 'organize-undo.json');
+  const saveUndo = (data) => fs.promises.writeFile(undoFile(), JSON.stringify(data)).catch(() => {});
+  const loadUndo = async () => {
+    try {
+      return JSON.parse(await fs.promises.readFile(undoFile(), 'utf8'));
+    } catch {
+      return null;
+    }
+  };
+  // ghi giờ đã chỉnh vào file (JPG và RAW): -AllDates+=0:0:0 h:m:0
+  const shiftDates = async (file, min) => {
+    const a = Math.abs(min);
+    const arg = `-AllDates${min > 0 ? '+=' : '-='}0:0:0 ${Math.floor(a / 60)}:${a % 60}:0`;
+    await meta.et.write(file, {}, { writeArgs: [arg, '-overwrite_original', '-P', '-m'] });
+    meta.invalidate(file);
+  };
+  ipcMain.handle('organize:scan', async (_e, base) => {
+    ORG_STATE.scan = await ORG.scan(base);
+    ORG_STATE.plan = null;
+    const s = ORG_STATE.scan;
+    return { base, cams: s.cams, total: s.files.length };
+  });
+  ipcMain.handle('organize:plan', async (_e, opts) => {
+    const s = ORG_STATE.scan;
+    if (!s) throw new Error('Chưa quét thư mục');
+    const { units } = ORG.groupUnits(s.files, { requirePair: opts.requirePair !== false });
+    const mains = units.map((u) => u.main.path);
+    const dates = new Map();
+    for (let i = 0; i < mains.length; i += 100) {
+      const chunk = mains.slice(i, i + 100);
+      const res = await meta.readMany(chunk);
+      res.forEach((r, k) => r && Number.isFinite(r.dateMs) && dates.set(chunk[k], r.dateMs));
+      send('organize-progress', { phase: 'read', done: Math.min(i + 100, mains.length), total: mains.length });
+    }
+    const p = ORG.plan(s, opts, dates);
+    p.writeShift = opts.writeShift !== false;
+    ORG_STATE.plan = p;
+    const rel = (f) => path.relative(s.base, f);
+    const sample = (list) => list.map((u) => ({ from: rel(u.main.path), to: rel(path.join(u.destDir, u.newBase + path.extname(u.main.path))), n: u.members.length, off: u.offset }));
+    return {
+      stats: p.stats,
+      folders: p.perFolder.map((f) => ({ name: f.name, count: f.count, first: f.first, last: f.last })),
+      head: sample(p.units.slice(0, 6)),
+      tail: p.units.length > 6 ? sample(p.units.slice(-3)) : [],
+    };
+  });
+  ipcMain.handle('organize:run', async () => {
+    const p = ORG_STATE.plan;
+    if (!p) throw new Error('Chưa có kế hoạch');
+    if (ORG_STATE.busy) throw new Error('Đang chạy');
+    ORG_STATE.busy = true;
+    try {
+      const r = await ORG.execute(p, { shiftDates: p.writeShift ? shiftDates : null, onProgress: (x) => send('organize-progress', x) });
+      for (const u of p.units) for (const m of u.members) meta.invalidate(m.path);
+      await saveUndo({ base: r.base, at: Date.now(), journal: r.journal });
+      ORG_STATE.plan = null;
+      ORG_STATE.scan = null;
+      return { errors: r.errors.slice(0, 50), errorCount: r.errors.length, logFile: r.logFile, folders: r.folders, base: r.base };
+    } finally {
+      ORG_STATE.busy = false;
+    }
+  });
+  ipcMain.handle('organize:renameFolders', async (_e, list) => {
+    const u = await loadUndo();
+    const journal = (u && u.journal) || [];
+    const res = await ORG.renameFolders(list, journal);
+    if (u) await saveUndo({ ...u, journal });
+    return res;
+  });
+  ipcMain.handle('organize:undoInfo', async () => {
+    const u = await loadUndo();
+    return u ? { base: u.base, at: u.at, steps: u.journal.length } : null;
+  });
+  ipcMain.handle('organize:undo', async () => {
+    const u = await loadUndo();
+    if (!u) return { ok: false, error: 'Không có lần sắp xếp nào để hoàn tác' };
+    const r = await ORG.undo(u.journal, { shiftDates, onProgress: (x) => send('organize-progress', x) });
+    await fs.promises.unlink(undoFile()).catch(() => {});
+    return { ok: true, base: u.base, errors: r.errors.length };
+  });
+
+  // ---- Lọc ảnh theo số khách chọn ----
+  ipcMain.handle('codes:subdirs', async (_e, root) => (await listFolder(root)).subdirs);
+  ipcMain.handle('codes:scan', async (_e, { root, subdirs, text }) => {
+    const codes = CODES.parseCodes(text);
+    const files = [];
+    if (Array.isArray(subdirs)) {
+      files.push(...(await listFolder(root)).files.map((f) => f.path));
+      for (const sd of subdirs) files.push(...(await scanRecursive(path.join(root, sd))).map((f) => f.path));
+    } else files.push(...(await scanRecursive(root)).map((f) => f.path));
+    const r = CODES.matchCodes(codes, files);
+    return { codes: codes.map((c) => ({ code: c.code, raw: c.raw, files: r.found.get(c.code) })), missing: r.missing, scanned: files.length };
   });
 
   ipcMain.handle('app:info', () => ({ version: app.getVersion(), platform: process.platform, cacheDir: previews.cacheDir }));

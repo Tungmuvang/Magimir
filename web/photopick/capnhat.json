@@ -7,6 +7,8 @@
         "**Đổi tên đúng thứ tự chụp**: khi số file máy ảnh quay vòng 9999 → 0001, ảnh vẫn được đánh số nối tiếp theo thời gian chụp, không bị xếp ảnh 0001 lên đầu. Chọn được đánh số theo thời gian chụp, số file nối tiếp, thứ tự đang xem hoặc tên file; xem trước tên ảnh đầu và ảnh cuối.",
         "Đổi tên lại nhiều lần **không còn bị thêm đuôi -1** khi tên mới trùng tên cũ của ảnh khác trong cùng đợt. Nhập ảnh từ thẻ nhớ cũng đánh số đúng thứ tự chụp.",
         "Sắp xếp mới: **Số file (nối tiếp 9999→0001)**.",
+        "**🗂 Sắp xếp bộ ảnh nhiều máy** (cưới, sự kiện): mỗi thư mục con là 1 máy; chỉnh lệch giờ từng máy (ghi vào cả JPG và RAW), tách riêng Nhà Gái, gom mọi máy vào thư mục theo ngày chụp, đánh số liên tục, dọn video / file rác / ảnh thiếu cặp, đặt lại tên thư mục. Có xem trước, file log và **Hoàn tác**.",
+        "**🔢 Lọc ảnh theo số khách chọn**: dán danh sách số (cả khoảng 200-205), app báo số nào không tìm thấy, rồi copy / di chuyển ảnh (kèm RAW, .xmp) hoặc chọn luôn trong lưới.",
         "**RAW + JPG**: ô loại file có **Tất cả file** (mỗi file 1 ô, JPG đứng trước RAW), **RAW + JPG gộp chung** (ảnh có đủ cả 2 mới gộp, còn lại để riêng), Chỉ RAW, Chỉ JPG.",
         "**Thanh công cụ đặt ở trên, dưới, trái hoặc phải**, kiểu đầy đủ hoặc gọn chỉ biểu tượng: Cài đặt → Giao diện, hoặc menu Xem → Vị trí thanh công cụ.",
         "Nút **⟳ Cập nhật** cạnh nút Cài đặt: bấm để kiểm tra bản mới, có chấm đỏ khi đang có bản mới.",

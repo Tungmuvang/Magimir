@@ -1955,6 +1955,282 @@
     if (e.target.id === 'set-accent-custom') saveTheme({ accent: e.target.value });
   });
 
+  // ------------------------- Sắp xếp & đổi tên bộ ảnh nhiều máy -------------------------
+  const ORGUI = { step: 'setup', cams: [], result: null, running: false };
+  const orgDlg = () => $('#dlg-org');
+  function orgStep(step) {
+    ORGUI.step = step;
+    $$('#dlg-org [data-step]').forEach((el) => (el.hidden = el.dataset.step !== step));
+    const next = $('#org-next');
+    $('#org-back').hidden = step !== 'preview';
+    $('#org-cancel').hidden = step === 'run' || step === 'done';
+    next.hidden = step === 'run';
+    next.textContent = step === 'setup' ? 'Xem trước ›' : step === 'preview' ? 'Bắt đầu sắp xếp' : 'Xong';
+    $('#org-undo').hidden = step !== 'done';
+    $('#org-log').hidden = step !== 'done' || !(ORGUI.result && ORGUI.result.logFile);
+  }
+  function orgNameExample() {
+    let p = $('#org-prefix').value.trim();
+    if (p && !/[_\-\s.]$/.test(p)) p += '_';
+    const d = Number($('#org-digits').value) || 4;
+    const n = Math.max(0, Number($('#org-start').value) || 1);
+    $('#org-name-ex').innerHTML = `Ảnh sẽ có tên: <b>${esc(p + String(n).padStart(d, '0'))}</b>, <b>${esc(p + String(n + 1).padStart(d, '0'))}</b>…`;
+  }
+  async function orgLoadBase(base) {
+    $('#org-base').value = base;
+    $('#org-cams').innerHTML = '<tr><td colspan="6" class="muted">Đang quét…</td></tr>';
+    try {
+      const r = await rc.orgScan(base);
+      ORGUI.cams = r.cams;
+      $('#org-cams').innerHTML = r.cams.length
+        ? r.cams
+            .map(
+              (c, i) =>
+                `<tr><td class="nm" title="${esc(c.path || base)}">📁 ${esc(c.name)}</td><td class="n">${c.jpg}</td><td class="n">${c.raw + c.img}</td><td class="n">${c.video}</td>` +
+                `<td><input type="number" step="1" value="0" data-off="${i}"></td><td><label class="check"><input type="checkbox" data-bride="${i}"> Nhà Gái</label></td></tr>`
+            )
+            .join('')
+        : '<tr><td colspan="6" class="muted">Không thấy ảnh nào trong thư mục này.</td></tr>';
+    } catch (err) {
+      $('#org-cams').innerHTML = `<tr><td colspan="6" class="muted">Lỗi: ${esc(err.message || err)}</td></tr>`;
+    }
+  }
+  function orgOpts() {
+    const offsets = {};
+    const bride = {};
+    ORGUI.cams.forEach((c, i) => {
+      const off = Math.round(Number($(`[data-off="${i}"]`).value) || 0);
+      if (off) offsets[c.path] = off;
+      if ($(`[data-bride="${i}"]`).checked) bride[c.path] = true;
+    });
+    return {
+      prefix: $('#org-prefix').value,
+      startSeq: Number($('#org-start').value) || 1,
+      digits: Number($('#org-digits').value) || 4,
+      offsets,
+      bride,
+      byDate: $('#org-bydate').checked,
+      requirePair: $('#org-pair').checked,
+      sortJunk: $('#org-junk').checked,
+      writeShift: $('#org-writeshift').checked,
+      brideSuffix: ' ' + ($('#org-bride').value.trim() || 'Nhà Gái'),
+    };
+  }
+  async function openOrganize() {
+    const d = orgDlg();
+    if (d.open) return;
+    const saved = S.settings.organize || {};
+    $('#org-prefix').value = saved.prefix || '';
+    $('#org-digits').value = String(saved.digits || 4);
+    $('#org-start').value = 1;
+    $('#org-bydate').checked = saved.byDate !== false;
+    $('#org-pair').checked = saved.requirePair !== false;
+    $('#org-junk').checked = saved.sortJunk !== false;
+    $('#org-writeshift').checked = saved.writeShift !== false;
+    $('#org-bride').value = saved.bride || 'Nhà Gái';
+    ORGUI.result = null;
+    ORGUI.cams = [];
+    orgStep('setup');
+    orgNameExample();
+    d.showModal();
+    if (S.dir) await orgLoadBase(S.dir);
+    else $('#org-cams').innerHTML = '<tr><td colspan="6" class="muted">Bấm Chọn… để chọn thư mục tổng.</td></tr>';
+  }
+  $('#org-prefix').oninput = orgNameExample;
+  $('#org-start').oninput = orgNameExample;
+  $('#org-digits').onchange = orgNameExample;
+  $('#org-pick').onclick = async () => {
+    const p = await rc.pickFolder({ title: 'Chọn thư mục tổng (mỗi thư mục con là 1 máy ảnh)', defaultPath: $('#org-base').value || S.dir });
+    if (p) await orgLoadBase(p);
+  };
+  $('#org-cancel').onclick = () => orgDlg().close();
+  $('#org-back').onclick = () => orgStep('setup');
+  orgDlg().addEventListener('cancel', (e) => {
+    if (ORGUI.running) e.preventDefault();
+  });
+  rc.onOrgProgress((p) => {
+    if (!orgDlg().open) return;
+    const names = { read: 'Đang đọc giờ chụp', shift: 'Đang chỉnh lệch giờ', move: 'Đang chuyển ảnh', rename: 'Đang đặt tên', extra: 'Đang dọn video / file rác / ảnh lẻ', undo: 'Đang hoàn tác', done: 'Xong' };
+    $('#org-bar').value = p.total ? p.done / p.total : 0;
+    $('#org-ptext').textContent = `${names[p.phase] || ''} ${p.total ? `${p.done}/${p.total}` : ''} ${p.file ? '· ' + p.file : ''}`;
+  });
+  function orgRow(r) {
+    return `<div class="r"><span>${esc(r.from)}</span><b>→</b><span>${esc(r.to)}${r.n > 1 ? ` <span class="muted">+${r.n - 1}</span>` : ''}${r.off ? ` <span class="muted">(${r.off > 0 ? '+' : ''}${r.off}′)</span>` : ''}</span></div>`;
+  }
+  $('#org-next').onclick = async () => {
+    if (ORGUI.step === 'setup') {
+      if (!$('#org-base').value) return toast('Chưa chọn thư mục tổng', { error: true });
+      if (!$('#org-prefix').value.trim()) {
+        $('#org-prefix').focus();
+        return toast('Nhập tên ảnh (tiền tố), ví dụ CAN hoặc tên cô dâu chú rể', { error: true });
+      }
+      const opts = orgOpts();
+      S.settings = await rc.setSettings({ organize: { prefix: opts.prefix.trim(), digits: opts.digits, byDate: opts.byDate, requirePair: opts.requirePair, sortJunk: opts.sortJunk, writeShift: opts.writeShift, bride: $('#org-bride').value.trim() } });
+      orgStep('run');
+      let pv;
+      try {
+        pv = await rc.orgPlan(opts);
+      } catch (err) {
+        orgStep('setup');
+        return toast('Lỗi: ' + (err.message || err), { error: true, ms: 6000 });
+      }
+      const s = pv.stats;
+      const k = (n, t, cls = '') => `<div class="k ${cls}"><b>${n}</b>${t}</div>`;
+      $('#org-summary').innerHTML =
+        k(s.units, 'ảnh sẽ đặt tên') +
+        k(s.pairs, 'cặp JPG + RAW') +
+        (s.shifted ? k(s.shifted, 'ảnh chỉnh lệch giờ') : '') +
+        (s.loose ? k(s.loose, 'file lẻ → File_Lẻ', 'warn') : '') +
+        (s.video ? k(s.video, 'video → File_Video') : '') +
+        (s.junk ? k(s.junk, 'file khác → File_Rác') : '') +
+        (s.noDate ? k(s.noDate, 'ảnh không có giờ chụp (dùng ngày sửa file)', 'warn') : '');
+      $('#org-prev').innerHTML =
+        (pv.folders.length && pv.folders[0].name
+          ? '<h4>Thư mục theo ngày</h4>' + pv.folders.map((f) => `<div class="f"><span>📁 ${esc(f.name)}</span><span class="muted">${f.count} ảnh · ${esc(f.first)} … ${esc(f.last)}</span></div>`).join('')
+          : '') +
+        '<h4>Xem trước tên mới</h4>' +
+        pv.head.map(orgRow).join('') +
+        (pv.tail.length ? '<div class="muted">…</div>' + pv.tail.map(orgRow).join('') : '');
+      orgStep(s.units ? 'preview' : 'setup');
+      if (!s.units) toast('Không có ảnh nào để đặt tên. Kiểm tra lại thư mục hoặc bỏ tích "Chỉ đặt tên ảnh có đủ cặp".', { error: true, ms: 7000 });
+    } else if (ORGUI.step === 'preview') {
+      ORGUI.running = true;
+      orgStep('run');
+      try {
+        const r = await rc.orgRun();
+        ORGUI.result = r;
+        $('#org-result').innerHTML =
+          `<p><b>✓ Đã sắp xếp xong.</b> ${r.errorCount ? `<span style="color:#ff6b6b">${r.errorCount} file lỗi (xem file log).</span>` : 'Không có lỗi.'}</p>` +
+          (r.errors.length ? `<div class="muted small">${r.errors.slice(0, 5).map((e) => esc(e.file + ': ' + e.error)).join('<br>')}</div>` : '');
+        $('#org-folders').innerHTML = r.folders.length
+          ? '<div class="field-title">Đặt tên lại thư mục <span class="muted small">(vd. "Lễ Vu Quy", "Lễ Thành Hôn"; để nguyên nếu không cần)</span></div>' +
+            r.folders.map((f, i) => `<div class="fr"><span title="${esc(f)}">📁 ${esc(f.split(/[\\/]/).pop())}</span><input data-fold="${i}" value="${esc(f.split(/[\\/]/).pop())}"><span></span></div>`).join('')
+          : '';
+        orgStep('done');
+      } catch (err) {
+        orgStep('preview');
+        toast('Lỗi: ' + (err.message || err), { error: true, ms: 7000 });
+      } finally {
+        ORGUI.running = false;
+      }
+    } else if (ORGUI.step === 'done') {
+      const r = ORGUI.result;
+      const list = r.folders.map((f, i) => ({ from: f, name: $(`[data-fold="${i}"]`).value })).filter((x) => x.name.trim() && x.name.trim() !== x.from.split(/[\\/]/).pop());
+      if (list.length) {
+        const res = await rc.orgRenameFolders(list);
+        const bad = res.filter((x) => x.error);
+        if (bad.length) toast(`Không đổi được tên ${bad.length} thư mục: ${bad[0].error}`, { error: true, ms: 6000 });
+      }
+      orgDlg().close();
+      toast('Đã sắp xếp xong. Muốn trả lại như cũ: menu Tệp → Hoàn tác lần sắp xếp gần nhất.', { ms: 6000 });
+      S.dir = null;
+      await openFolder(r.base);
+    }
+  };
+  $('#org-log').onclick = () => ORGUI.result && ORGUI.result.logFile && rc.reveal(ORGUI.result.logFile);
+  async function organizeUndo({ fromDialog = false } = {}) {
+    const info = await rc.orgUndoInfo();
+    if (!info) return toast('Không có lần sắp xếp nào để hoàn tác');
+    const when = new Date(info.at).toLocaleString('vi-VN');
+    if (!confirm(`Hoàn tác lần sắp xếp lúc ${when}?\n\n${info.base}\n\nẢnh sẽ được trả về tên và thư mục cũ, giờ chụp được chỉnh lại như trước.`)) return;
+    if (fromDialog) orgStep('run');
+    const r = await rc.orgUndo();
+    if (fromDialog) orgDlg().close();
+    if (!r.ok) return toast(r.error, { error: true });
+    toast(r.errors ? `Đã hoàn tác, ${r.errors} bước lỗi` : 'Đã hoàn tác: ảnh đã về như cũ', { error: !!r.errors, ms: 6000 });
+    S.dir = null;
+    await openFolder(r.base);
+  }
+  $('#org-undo').onclick = () => organizeUndo({ fromDialog: true });
+  $('#btn-organize').onclick = openOrganize;
+  for (const id of ['#dlg-org', '#dlg-codes']) $(id + ' form').addEventListener('submit', (e) => e.preventDefault());
+
+  // ------------------------- Lọc ảnh theo số khách chọn -------------------------
+  const CD = { result: null };
+  function cdFiles() {
+    return CD.result ? CD.result.codes.flatMap((c) => c.files) : [];
+  }
+  function cdButtons() {
+    const n = cdFiles().length;
+    $('#cd-copy').disabled = !n;
+    $('#cd-move').disabled = !n;
+    const inGrid = n && S.dir && cdFiles().some((f) => S.byPath.has(f) || S.items.some((it) => it.pair === f));
+    $('#cd-select').disabled = !inGrid;
+  }
+  async function cdLoadRoot(root) {
+    $('#cd-root').value = root;
+    CD.result = null;
+    cdButtons();
+    const subs = await rc.codesSubdirs(root).catch(() => []);
+    $('#cd-subs-wrap').hidden = !subs.length;
+    $('#cd-subs').innerHTML = subs.map((s) => `<label class="check"><input type="checkbox" data-sub="${esc(s)}" checked> ${esc(s)}</label>`).join('');
+  }
+  async function openCodeFilter() {
+    const d = $('#dlg-codes');
+    if (d.open) return;
+    d.showModal();
+    if (S.dir && $('#cd-root').value !== S.dir) await cdLoadRoot(S.dir);
+    $('#cd-text').focus();
+  }
+  $('#cd-pick').onclick = async () => {
+    const p = await rc.pickFolder({ title: 'Chọn thư mục ảnh', defaultPath: $('#cd-root').value || S.dir });
+    if (p) await cdLoadRoot(p);
+  };
+  $('#cd-close').onclick = () => $('#dlg-codes').close();
+  $('#cd-check').onclick = async () => {
+    const root = $('#cd-root').value;
+    const text = $('#cd-text').value;
+    if (!root) return toast('Chưa chọn thư mục ảnh', { error: true });
+    if (!/\d/.test(text)) return toast('Chưa dán số ảnh nào', { error: true });
+    $('#cd-result').innerHTML = 'Đang tìm…';
+    const boxes = $$('#cd-subs [data-sub]');
+    const subdirs = boxes.length ? boxes.filter((b) => b.checked).map((b) => b.dataset.sub) : null;
+    const r = await rc.codesScan({ root, subdirs, text });
+    CD.result = r;
+    const found = r.codes.filter((c) => c.files.length);
+    const nFiles = found.reduce((n, c) => n + c.files.length, 0);
+    const base = (f) => f.split(/[\\/]/).pop();
+    $('#cd-result').innerHTML =
+      `<div class="sum">Tìm thấy <b>${found.length}/${r.codes.length}</b> số · ${nFiles} file (đã quét ${r.scanned} ảnh)</div>` +
+      (r.missing.length
+        ? `<div class="miss"><b style="color:#ff6b6b">Không tìm thấy ${r.missing.length} số:</b><br>${r.missing.map((m) => `<span class="chip-m">${esc(m)}</span>`).join('')} <button type="button" class="mini" id="cd-copymiss">Copy danh sách thiếu</button></div>`
+        : '<div class="miss" style="color:#5fd38d">✓ Tìm thấy đủ tất cả các số.</div>') +
+      found.map((c) => `<div class="ok"><b>${esc(c.code)}</b><span>${c.files.map((f) => esc(base(f))).join(', ')}</span></div>`).join('');
+    const cm = $('#cd-copymiss');
+    if (cm) cm.onclick = () => rc.copyText(r.missing.join(', ')).then(() => toast('Đã copy danh sách số không tìm thấy'));
+    cdButtons();
+  };
+  $('#cd-select').onclick = () => {
+    const want = new Set(cdFiles());
+    const paths = S.items.filter((it) => want.has(it.path) || (it.pair && want.has(it.pair))).map((it) => it.path);
+    // bỏ bộ lọc đang ẩn ảnh để thấy hết ảnh được chọn
+    const hidden = paths.filter((p) => !S.viewIndex.has(p)).length;
+    selectPaths(paths.filter((p) => S.viewIndex.has(p)));
+    $('#dlg-codes').close();
+    toast(`Đã chọn ${paths.length - hidden} ảnh trong lưới${hidden ? ` (${hidden} ảnh đang bị bộ lọc ẩn)` : ''}. Bấm T để tag, 1–5 chấm sao, Ctrl/Cmd+Shift+S để xuất.`, { ms: 7000 });
+  };
+  async function cdTransfer(mode) {
+    const files = [...new Set(cdFiles())];
+    if (!files.length) return;
+    const root = $('#cd-root').value;
+    const dest = await rc.pickFolder({ title: mode === 'copy' ? 'Copy ảnh khách chọn tới thư mục' : 'Di chuyển ảnh khách chọn tới thư mục', defaultPath: root });
+    if (!dest) return;
+    if (mode === 'move' && !confirm(`Di chuyển ${files.length} file sang:\n${dest}?`)) return;
+    status('Đang xử lý…');
+    const res = await rc.transfer(files, { mode, destDir: dest });
+    status('');
+    const errs = res.filter((r) => r.error);
+    toast(errs.length ? `${errs.length} file lỗi: ${errs[0].error}` : `Đã ${mode === 'copy' ? 'copy' : 'di chuyển'} ${res.length} file tới ${dest}`, { error: !!errs.length, ms: 6000 });
+    if (mode === 'move') {
+      CD.result = null;
+      cdButtons();
+      if (S.dir) await openFolder(S.dir, { keepSelection: false });
+    }
+  }
+  $('#cd-copy').onclick = () => cdTransfer('copy');
+  $('#cd-move').onclick = () => cdTransfer('move');
+  $('#btn-codes').onclick = openCodeFilter;
+
   // ------------------------- Bố cục thanh công cụ -------------------------
   const TB_POS = ['top', 'bottom', 'left', 'right'];
   function applyToolbarLayout() {
@@ -2613,6 +2889,9 @@
       case 'settings': openSettings(); break;
       case 'help': $('#dlg-help').showModal(); break;
       case 'check-update': manualUpdateCheck(); break;
+      case 'organize': openOrganize(); break;
+      case 'organizeUndo': organizeUndo(); break;
+      case 'codeFilter': openCodeFilter(); break;
       case 'tb-top': case 'tb-bottom': case 'tb-left': case 'tb-right': saveToolbar({ toolbarPos: id.slice(3) }); break;
       case 'tb-compact': saveToolbar({ toolbarStyle: S.settings.toolbarStyle === 'compact' ? 'full' : 'compact' }); break;
       case 'review': openReview(); break;

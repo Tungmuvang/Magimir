@@ -25,6 +25,8 @@
     <div class="group">
       <button id="btn-open" class="btn" title="Mở thư mục (Ctrl/Cmd+O)">📂<span class="t"> Mở thư mục</span></button>
       <button id="btn-ingest" class="btn primary" title="Nhập ảnh từ thẻ nhớ (Ctrl/Cmd+G)">⤓<span class="t"> Nhập ảnh</span></button>
+      <button id="btn-organize" class="btn" title="Sắp xếp &amp; đổi tên bộ ảnh nhiều máy (Ctrl/Cmd+Shift+O)">🗂<span class="t"> Sắp xếp</span></button>
+      <button id="btn-codes" class="btn" title="Lọc ảnh theo số khách chọn (Ctrl/Cmd+Shift+L)">🔢<span class="t"> Lọc số</span></button>
     </div>
     <div class="group filters">
       <div class="seg" id="f-tag" role="radiogroup" aria-label="Lọc theo tag">
@@ -268,6 +270,86 @@
     </form>
   </dialog>
 
+  <!-- Sắp xếp & đổi tên bộ ảnh nhiều máy -->
+  <dialog id="dlg-org" class="dlg wide">
+    <form method="dialog">
+      <h2>🗂 Sắp xếp &amp; đổi tên bộ ảnh nhiều máy</h2>
+      <div data-step="setup">
+        <label>Thư mục tổng <span class="muted small">(mỗi thư mục con là ảnh của 1 máy, JPG và RAW để cạnh nhau)</span>
+          <div class="pick"><input id="org-base" readonly placeholder="Chọn thư mục…"><button type="button" class="btn" id="org-pick">Chọn…</button></div>
+        </label>
+        <div class="org-row">
+          <label>Tên ảnh (tiền tố)<input id="org-prefix" placeholder="CAN" spellcheck="false"></label>
+          <label>Số bắt đầu<input id="org-start" type="number" min="0" value="1"></label>
+          <label>Số chữ số<select id="org-digits"><option value="3">3 (001)</option><option value="4" selected>4 (0001)</option><option value="5">5 (00001)</option></select></label>
+        </div>
+        <div class="muted small" id="org-name-ex"></div>
+        <div class="field-title">Các máy ảnh (thư mục con) <span class="muted small">· máy chạy nhanh 30 phút thì nhập <b>-30</b>, chậm 1 tiếng nhập <b>60</b></span></div>
+        <div class="org-cams-wrap"><table class="org-cams"><thead><tr><th>Thư mục</th><th>JPG</th><th>RAW</th><th>Video</th><th>Lệch giờ (phút)</th><th>Nhà Gái tách riêng</th></tr></thead><tbody id="org-cams"></tbody></table></div>
+        <div class="org-opts">
+          <label class="check"><input type="checkbox" id="org-bydate" checked> Gom ảnh mọi máy vào thư mục theo <b>ngày chụp</b> (vd. 2026-12-11)</label>
+          <label class="check"><input type="checkbox" id="org-pair" checked> Chỉ đặt tên ảnh có đủ cặp <b>JPG + RAW</b>; ảnh thiếu cặp chuyển vào <code>File_Lẻ</code></label>
+          <label class="check"><input type="checkbox" id="org-junk" checked> Chuyển video vào <code>File_Video</code>, file không phải ảnh vào <code>File_Rác</code></label>
+          <label class="check"><input type="checkbox" id="org-writeshift" checked> Ghi giờ đã chỉnh lệch vào file ảnh (cả JPG và RAW)</label>
+          <label class="org-inline">Đuôi tên thư mục Nhà Gái <input id="org-bride" value="Nhà Gái"></label>
+        </div>
+      </div>
+      <div data-step="preview" hidden>
+        <div id="org-summary"></div>
+        <div class="org-prev" id="org-prev"></div>
+        <p class="muted small">Ảnh được đánh số liên tục cho mọi máy: theo ngày, trong cùng ngày <b>Nhà Gái trước</b>, rồi theo giờ chụp đã chỉnh lệch. Số file quay vòng 9999 → 0001 vẫn đúng thứ tự. File <code>.xmp</code> đi theo ảnh. Làm xong có file log và nút <b>Hoàn tác</b>.</p>
+      </div>
+      <div data-step="run" hidden>
+        <progress id="org-bar" max="1" value="0"></progress>
+        <div id="org-ptext" class="muted small"></div>
+      </div>
+      <div data-step="done" hidden>
+        <div id="org-result"></div>
+        <div id="org-folders"></div>
+      </div>
+      <div class="dlg-actions">
+        <button type="button" class="btn link" id="org-undo" hidden>↩ Hoàn tác</button>
+        <button type="button" class="btn link" id="org-log" hidden>Xem file log</button>
+        <span class="spacer"></span>
+        <button type="button" class="btn" id="org-cancel">Huỷ</button>
+        <button type="button" class="btn" id="org-back" hidden>‹ Quay lại</button>
+        <button type="button" class="btn primary" id="org-next">Xem trước ›</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Lọc ảnh theo số khách chọn -->
+  <dialog id="dlg-codes" class="dlg wide">
+    <form method="dialog">
+      <h2>🔢 Lọc ảnh theo số khách chọn</h2>
+      <div class="cols">
+        <div>
+          <label>Dán số ảnh khách chọn <span class="muted small">(dán nguyên tin nhắn cũng được; <code>200-205</code> = từ 200 đến 205)</span>
+            <textarea id="cd-text" rows="9" placeholder="Ví dụ: 12, 45, 0123&#10;200-205"></textarea></label>
+          <label>Thư mục ảnh
+            <div class="pick"><input id="cd-root" readonly placeholder="Chọn thư mục…"><button type="button" class="btn" id="cd-pick">Chọn…</button></div>
+          </label>
+          <div id="cd-subs-wrap" hidden>
+            <div class="field-title">Tìm trong các thư mục con <span class="muted small">(bỏ tích thư mục không cần)</span></div>
+            <div id="cd-subs" class="cd-subs"></div>
+          </div>
+        </div>
+        <div>
+          <div class="field-title">Kết quả</div>
+          <div id="cd-result" class="cd-result muted small">Dán số rồi bấm <b>Kiểm tra</b>.</div>
+        </div>
+      </div>
+      <div class="dlg-actions">
+        <button type="button" class="btn" id="cd-check">Kiểm tra</button>
+        <span class="spacer"></span>
+        <button type="button" class="btn" id="cd-close">Đóng</button>
+        <button type="button" class="btn" id="cd-select" disabled title="Chọn các ảnh tìm thấy trong lưới để chấm sao, tag, xuất…">Chọn trong lưới</button>
+        <button type="button" class="btn" id="cd-copy" disabled>Copy tới…</button>
+        <button type="button" class="btn primary" id="cd-move" disabled>Di chuyển tới…</button>
+      </div>
+    </form>
+  </dialog>
+
   <!-- Thông báo từ Tùng Mũ Vàng -->
   <dialog id="dlg-notice" class="dlg">
     <form method="dialog">
@@ -458,6 +540,8 @@
         <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>G</kbd></td><td>Nhập ảnh từ thẻ nhớ</td></tr>
         <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>R</kbd> / <kbd>E</kbd></td><td>Mở bằng Camera Raw (Photoshop) / ứng dụng chỉnh sửa</td></tr>
         <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>Shift</kbd>+<kbd>Y</kbd> / <kbd>M</kbd> / <kbd>R</kbd></td><td>Copy / Di chuyển / Đổi tên</td></tr>
+        <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd></td><td>Sắp xếp &amp; đổi tên bộ ảnh nhiều máy</td></tr>
+        <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd></td><td>Lọc ảnh theo số khách chọn</td></tr>
         <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd></td><td>Xuất JPEG thu nhỏ (gửi tòa soạn, mạng xã hội)</td></tr>
         <tr><td>Chuột phải vào ảnh</td><td>Menu nhanh: tag, sao, nhãn, xuất, copy…</td></tr>
         <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>E</kbd></td><td>Mở bằng ứng dụng chỉnh sửa (Photoshop, Lightroom…)</td></tr>
