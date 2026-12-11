@@ -3,16 +3,16 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>TMV PhotoPick · Lọc ảnh bằng AI cho Windows & macOS</title>
-<meta name="description" content="TMV PhotoPick: phần mềm lọc ảnh, chấm sao, gắn caption cho Windows và Mac. AI tự tìm ảnh trùng, mờ, nhắm mắt; mở bằng Camera Raw như Adobe Bridge. Chạy offline.">
+<title>TMV PhotoPick · Lọc, chấm sao, đổi tên ảnh cho Windows & macOS</title>
+<meta name="description" content="TMV PhotoPick: phần mềm lọc ảnh, chấm sao, gắn caption cho Windows và Mac. Xem RAW tức thì, đổi tên đúng thứ tự chụp, mở bằng Camera Raw như Adobe Bridge. Chạy offline.">
 <link rel="canonical" href="https://photopick.tungmuvang.in/">
 <link rel="icon" type="image/webp" href="/img/icon.webp">
 <link rel="apple-touch-icon" href="/img/icon.webp">
 <meta name="theme-color" content="#0d0d0f">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://photopick.tungmuvang.in/">
-<meta property="og:title" content="TMV PhotoPick · Lọc ảnh bằng AI cho Windows & macOS">
-<meta property="og:description" content="Lọc ảnh trùng, mờ, nhắm mắt tự động. Chấm sao, gắn caption, mở bằng Camera Raw. Chạy offline.">
+<meta property="og:title" content="TMV PhotoPick · Lọc, chấm sao, đổi tên ảnh cho Windows & macOS">
+<meta property="og:description" content="Xem RAW tức thì, chấm sao 1 phím, gắn caption, đổi tên đúng thứ tự chụp, mở bằng Camera Raw. Chạy offline.">
 <meta property="og:image" content="https://photopick.tungmuvang.in/img/og-share.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -82,6 +82,15 @@ section{padding:84px 0}
 h2{font-size:clamp(28px,3.6vw,40px);line-height:1.15;letter-spacing:-.02em;margin:10px 0 12px;font-weight:800}
 .sec-head p{color:var(--muted);margin:0;font-size:17px}
 
+/* Sắp xếp & đổi tên */
+.rn-demo{background:var(--card,#16161a);border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:20px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:15px}
+.rn-head{display:grid;grid-template-columns:1fr 24px 1fr;padding:0 12px;font-family:inherit;font-size:12px;text-transform:uppercase;letter-spacing:.06em;opacity:.6;margin-bottom:10px}
+.rn-row{display:grid;grid-template-columns:1fr 24px 1fr;align-items:center;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.03);margin-top:6px}
+.rn-row b{color:#f0a030;text-align:center}
+.rn-head span:last-child{grid-column:3}
+.rn-row span:last-child{color:#f0c060}
+.rn-row.wrapn{outline:1px dashed rgba(240,160,48,.45)}
+.rn-note{margin-top:14px;font-family:system-ui,sans-serif;font-size:14px;opacity:.75;line-height:1.5}
 /* AI strip */
 .ai{background:var(--bg2);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 .ai .wrap{display:grid;grid-template-columns:1.1fr 1fr;gap:48px;align-items:center}
@@ -243,7 +252,7 @@ footer a:hover{color:var(--text)}
   <div class="wrap">
     <a class="brand" href="#"><img src="/img/icon.webp" alt="">TMV PhotoPick</a>
     <nav>
-      <a href="#ai">Lọc ảnh AI</a>
+      <a href="#sap-xep">Đổi tên</a>
       <a href="#tinh-nang">Tính năng</a>
       <a href="#cach-dung">Cách dùng</a>
       <a href="#danh-gia">Đánh giá</a>
@@ -258,15 +267,15 @@ footer a:hover{color:var(--text)}
 <section class="hero">
   <div class="wrap">
     <div>
-      <span class="pill"><i></i>Mới: Mở bằng Camera Raw · Tự cập nhật</span>
+      <span class="pill"><i></i>Mới: Đổi tên đúng thứ tự chụp · Thanh công cụ 4 vị trí</span>
       <h1>Chọn ảnh đẹp từ <em>hàng nghìn tấm</em> trong vài phút.</h1>
-      <p class="lead">TMV PhotoPick xem ảnh RAW tức thì, để AI gom ảnh trùng, chỉ ra ảnh mờ, tối, nhắm mắt. Bạn chỉ việc chấm sao, gắn caption và giao ảnh.</p>
+      <p class="lead">TMV PhotoPick xem ảnh RAW tức thì, chấm sao và tag bằng 1 phím, đổi tên hàng loạt đúng thứ tự chụp. Gắn caption, mở Camera Raw và giao ảnh thật nhanh.</p>
       <div class="cta">
         <a class="btn btn-gold" href="#tai-ve" id="hero-dl">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 19h16"/></svg>
           <span>Tải về</span>
         </a>
-        <a class="btn btn-ghost" href="#ai">Xem AI hoạt động</a>
+        <a class="btn btn-ghost" href="#sap-xep">Xem tính năng mới</a>
       </div>
       <div class="cta-note">Phiên bản <b data-ver>1.6.5</b> · Windows 10/11 · macOS (Apple Silicon & Intel) · Chạy offline</div>
       <div class="stats">
@@ -278,28 +287,32 @@ footer a:hover{color:var(--text)}
     <div style="position:relative">
       <div class="shot">
         <div class="bar"><i></i><i></i><i></i></div>
-        <img src="/img/luoi-anh.webp" alt="Lưới ảnh TMV PhotoPick với nhãn Trùng, Mờ, Tối, Đẹp nhất" width="1440" height="880">
+        <img src="/img/luoi-anh.webp" alt="Lưới ảnh TMV PhotoPick" width="1440" height="880">
       </div>
-      <div class="float"><span class="dot"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg></span><div><b>Gợi ý ảnh đẹp nhất</b><span class="muted">trong mỗi nhóm ảnh chụp liên tiếp</span></div></div>
+      <div class="float"><span class="dot"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg></span><div><b>Đúng thứ tự chụp</b><span class="muted">kể cả khi số file quay vòng 9999 → 0001</span></div></div>
     </div>
   </div>
 </section>
 
-<section class="ai" id="ai">
+<section class="ai" id="sap-xep">
   <div class="wrap">
-    <div class="shot"><div class="bar"><i></i><i></i><i></i></div><img src="/img/phan-tich-ai.webp" alt="Hộp thoại phân tích ảnh tự động" loading="lazy"></div>
+    <div class="rn-demo" aria-label="Ví dụ đổi tên theo thứ tự chụp">
+      <div class="rn-head"><span>Tên trên thẻ nhớ</span><span>Sau khi đổi tên</span></div>
+      <div class="rn-row"><span>IMG_9998.CR3</span><b>→</b><span>TMV_0001.CR3</span></div>
+      <div class="rn-row"><span>IMG_9999.CR3</span><b>→</b><span>TMV_0002.CR3</span></div>
+      <div class="rn-row wrapn"><span>IMG_0001.CR3</span><b>→</b><span>TMV_0003.CR3</span></div>
+      <div class="rn-row wrapn"><span>IMG_0002.CR3</span><b>→</b><span>TMV_0004.CR3</span></div>
+      <div class="rn-note">Máy ảnh đếm tới 9999 rồi quay về 0001: PhotoPick vẫn đánh số nối tiếp theo thời gian chụp, không bị xếp ngược lên đầu.</div>
+    </div>
     <div>
-      <span class="kicker">Lọc ảnh bằng AI</span>
-      <h2>Bấm Ctrl + J. Ảnh xấu tự lộ diện.</h2>
-      <p class="muted" style="font-size:17px;margin:0">AI chạy ngay trên máy bạn, không tải ảnh lên mạng. Mỗi ảnh được gắn nhãn rõ ràng để lọc trong một cú bấm.</p>
-      <div class="tags">
-        <span class="tag t-yel">TRÙNG</span><span class="tag t-red">MỜ</span><span class="tag t-red">NHẮM MẮT</span>
-        <span class="tag t-blu">TỐI</span><span class="tag t-blu">CHÁY SÁNG</span><span class="tag t-grn">★ ĐẸP NHẤT</span>
-      </div>
+      <span class="kicker">Sắp xếp &amp; đổi tên</span>
+      <h2>Đổi tên hàng loạt, đúng thứ tự bạn bấm máy.</h2>
+      <p class="muted" style="font-size:17px;margin:0">Khi số file trên thẻ nhớ quay vòng từ 9999 về 0001, các phần mềm khác thường xếp ảnh 0001 lên đầu. PhotoPick đánh số theo thời gian chụp nên bộ ảnh luôn liền mạch.</p>
       <ul class="check">
-        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg><span><b>Gom ảnh chụp liên tiếp</b>, gợi ý tấm nét nhất mỗi nhóm.</span></li>
-        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg><span><b>Phát hiện người nhắm mắt</b> trong ảnh nhóm, ảnh cưới đông người: quét từng khuôn mặt, phân biệt cười híp mắt và nhìn xuống.</span></li>
-        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg><span><b>Chọn nhanh</b> tất cả ảnh xấu để xoá, hoặc tag hết ảnh đạt để giao khách.</span></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg><span><b>Đánh số theo thời gian chụp</b>, theo số file nối tiếp, theo thứ tự đang xem hoặc theo tên. Xem trước tên ảnh đầu và ảnh cuối trước khi bấm.</span></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg><span><b>Đổi tên lại bao nhiêu lần cũng được</b>: không bị thêm đuôi -1 khi tên mới trùng tên cũ. File .xmp đi kèm được đổi theo.</span></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg><span><b>RAW + JPG gộp chung hoặc tách riêng</b>: xem tất cả file (JPG đứng trước RAW), chỉ RAW, chỉ JPG, hoặc gộp cặp RAW + JPG cùng tên thành 1 ảnh.</span></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg><span><b>Thanh công cụ đặt ở đâu cũng được</b>: trên, dưới, trái, phải, kiểu đầy đủ hoặc gọn chỉ biểu tượng.</span></li>
       </ul>
     </div>
   </div>
@@ -357,8 +370,7 @@ footer a:hover{color:var(--text)}
     <div class="gal" id="gal">
       <button data-src="/img/giao-dien-cham-sao.webp"><img src="/img/giao-dien-cham-sao.webp" alt="Chấm sao hiện to giữa màn hình" loading="lazy"><span>Chấm sao hiện to giữa màn hình</span></button>
       <button data-src="/img/xem-anh-lon.webp"><img src="/img/xem-anh-lon.webp" alt="Xem ảnh lớn" loading="lazy"><span>Xem ảnh lớn</span></button>
-      <button data-src="/img/phan-tich-ai.webp"><img src="/img/phan-tich-ai.webp" alt="Phân tích AI" loading="lazy"><span>Phân tích AI</span></button>
-      <button data-src="/img/luoi-anh.webp"><img src="/img/luoi-anh.webp" alt="Lưới ảnh có nhãn" loading="lazy"><span>Lưới ảnh có nhãn</span></button>
+      <button data-src="/img/luoi-anh.webp"><img src="/img/luoi-anh.webp" alt="Lưới ảnh" loading="lazy"><span>Lưới ảnh</span></button>
       <button data-src="/img/giao-dien-mau.webp"><img src="/img/giao-dien-mau.webp" alt="Giao diện màu" loading="lazy"><span>Giao diện màu</span></button>
     </div>
   </div>
@@ -373,7 +385,7 @@ footer a:hover{color:var(--text)}
     <div class="two">
       <div class="steps">
         <div class="step"><div><h3>Mở thư mục hoặc nhập thẻ nhớ</h3><p>Bấm <b>Mở thư mục</b> (<kbd>Ctrl/⌘</kbd> <kbd>O</kbd>), kéo thả thư mục vào, hoặc cắm thẻ rồi bấm <b>Nhập ảnh</b> (<kbd>Ctrl/⌘</kbd> <kbd>G</kbd>).</p></div></div>
-        <div class="step"><div><h3>Để AI lọc trước</h3><p>Bấm <b>Phân tích</b> (<kbd>Ctrl/⌘</kbd> <kbd>J</kbd>), rồi dùng bộ lọc <b>Ảnh xấu · Ảnh tốt · Đẹp nhất</b> để duyệt nhanh từng nhóm.</p></div></div>
+        <div class="step"><div><h3>Sắp xếp &amp; đổi tên</h3><p>Ảnh tự xếp theo thời gian chụp. Chọn hết (<kbd>Ctrl/⌘</kbd> <kbd>A</kbd>) rồi <b>Đổi tên hàng loạt</b> theo mẫu, đánh số đúng thứ tự chụp kể cả khi số file quay vòng 9999 → 0001.</p></div></div>
         <div class="step"><div><h3>Chấm sao, caption, giao ảnh</h3><p>Lướt bằng phím mũi tên, chấm sao, tag. Gắn caption rồi <b>Xuất JPEG</b>, hoặc mở bằng Camera Raw / Lightroom để chỉnh tiếp.</p></div></div>
       </div>
       <div class="keys">
@@ -402,7 +414,7 @@ footer a:hover{color:var(--text)}
     <ul class="perks">
       <li><b>0đ</b>Miễn phí trọn đời</li>
       <li><b>1 lần</b>đăng nhập Google, nhận bản quyền vĩnh viễn</li>
-      <li><b>Offline</b>AI chạy ngay trên máy, ảnh không rời khỏi máy bạn</li>
+      <li><b>Offline</b>chạy ngay trên máy, ảnh không rời khỏi máy bạn</li>
       <li><b>Tự cập nhật</b>báo ngay khi có bản mới</li>
     </ul>
     <div class="os">
@@ -511,7 +523,7 @@ footer a:hover{color:var(--text)}
     </details>
     <details>
       <summary>Ảnh có bị tải lên mạng không?</summary>
-      <p>Không. Mọi phân tích chạy offline trên máy bạn. App chỉ kết nối mạng để kiểm tra bản cập nhật mới (có thể tắt trong Cài đặt). Riêng mục tuỳ chọn <b>"Kiểm tra lại nhắm mắt bằng Gemini"</b>: chỉ khi bạn tự nhập khoá Gemini và bấm chạy, app mới gửi ảnh cắt nhỏ khuôn mặt của các ảnh nghi nhắm mắt lên Google (không gửi cả bức ảnh).</p>
+      <p>Không. Ảnh chỉ nằm trên máy bạn. App chỉ kết nối mạng để đăng nhập, kiểm tra bản cập nhật mới (có thể tắt trong Cài đặt) và nhận thông báo từ Tùng Mũ Vàng.</p>
     </details>
   </div>
 </section>

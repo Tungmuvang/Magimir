@@ -17,7 +17,6 @@ const NOTICES = require('./notices');
 const AU = require('./autoupdate');
 const ACR = require('./cameraraw');
 const AUTH = require('./auth');
-const GEMINI = require('./gemini');
 
 // Kho GitHub chứa bản phát hành (đổi trong package.json > "tmvUpdateRepo")
 const UPDATE_REPO = (() => {
@@ -62,35 +61,7 @@ function loadCodes() {
 
 const MIME = {
   '.html': 'text/html', '.js': 'text/javascript', '.cjs': 'text/javascript', '.css': 'text/css', '.png': 'image/png',
-  '.svg': 'image/svg+xml', '.wasm': 'application/wasm', '.task': 'application/octet-stream', '.tflite': 'application/octet-stream',
-};
-
-// Cache kết quả phân tích ảnh (độ nét, trùng lặp, nhắm mắt…) theo khoá thumbnail
-const analysisCache = {
-  file: null,
-  data: {},
-  timer: null,
-  load(dir) {
-    this.file = path.join(dir, 'analysis.json');
-    try {
-      this.data = JSON.parse(fs.readFileSync(this.file, 'utf8'));
-    } catch {
-      this.data = {};
-    }
-  },
-  save() {
-    clearTimeout(this.timer);
-    this.timer = setTimeout(() => this.flush(), 2000);
-  },
-  flush() {
-    clearTimeout(this.timer);
-    if (!this.file) return;
-    try {
-      fs.writeFileSync(this.file, JSON.stringify(this.data));
-    } catch (err) {
-      console.warn('analysis cache', err.message);
-    }
-  },
+  '.svg': 'image/svg+xml',
 };
 
 function registerProtocol() {
@@ -169,13 +140,19 @@ function buildMenu() {
     { label: 'Metadata', submenu: [
       { label: 'Áp dụng mẫu IPTC cho ảnh đã chọn…', accelerator: 'CmdOrCtrl+T', click: cmd('applyTemplate') },
       { label: 'Tải file Code Replacement…', click: cmd('loadCodes') },
-      { type: 'separator' },
-      { label: '✨ Phân tích ảnh trùng, mờ, nhắm mắt…', accelerator: 'CmdOrCtrl+J', click: cmd('analyze') },
     ] },
     { label: 'Xem', submenu: [
       { label: 'Xem ảnh lớn (Loupe)', click: cmd('loupe') },
       { label: 'So sánh ảnh đã chọn', click: cmd('compare') },
       { label: 'Ẩn/hiện bảng thông tin', accelerator: 'CmdOrCtrl+I', click: cmd('toggleInfo') },
+      { label: 'Vị trí thanh công cụ', submenu: [
+        { label: 'Phía trên', click: cmd('tb-top') },
+        { label: 'Phía dưới', click: cmd('tb-bottom') },
+        { label: 'Bên trái', click: cmd('tb-left') },
+        { label: 'Bên phải', click: cmd('tb-right') },
+        { type: 'separator' },
+        { label: 'Gọn / đầy đủ (chỉ biểu tượng)', click: cmd('tb-compact') },
+      ] },
       { type: 'separator' },
       { role: 'togglefullscreen', label: 'Toàn màn hình' },
       { role: 'toggleDevTools', label: 'Công cụ nhà phát triển' },
@@ -311,7 +288,7 @@ function registerIpc() {
       const key = previews.thumbKey(f.path, f.mtimeMs);
       return { ...f, ext: extOf(f.path), raw: isRaw(f.path), thumbKey: key, hasThumb: previews.hasThumb(key) };
     });
-    if (settings.get().pairRawJpeg !== false) res.files = pairRawJpeg(res.files, isRaw);
+    if (settings.get().fileView === 'pair') res.files = pairRawJpeg(res.files, isRaw);
     return res;
   });
 
@@ -474,22 +451,6 @@ function registerIpc() {
   });
   ipcMain.handle('clipboard:write', (e, text) => clipboard.writeText(String(text)));
 
-  ipcMain.handle('analysis:get', (e, keys) => {
-    const out = {};
-    for (const k of keys) if (analysisCache.data[k]) out[k] = analysisCache.data[k];
-    return out;
-  });
-  ipcMain.handle('analysis:put', (e, map) => {
-    Object.assign(analysisCache.data, map);
-    analysisCache.save();
-    return true;
-  });
-  ipcMain.handle('analysis:clear', () => {
-    analysisCache.data = {};
-    analysisCache.flush();
-    return true;
-  });
-
   ipcMain.handle('ingest:volumes', () => listVolumes());
   ipcMain.handle('ingest:scan', async (e, sources) => {
     const files = await scanSources(sources);
@@ -574,26 +535,6 @@ function registerIpc() {
     }
     return r;
   });
-
-  // ---- Kiểm tra nhắm mắt bằng Gemini (tuỳ chọn) ----
-  const geminiKeys = new GEMINI.KeyStore(app.getPath('userData'), safeStorage);
-  // khi chạy thử (chưa đóng gói) có thể trỏ sang máy chủ giả: TMV_GEMINI_BASE=http://127.0.0.1:port
-  const geminiBase = (!app.isPackaged && process.env.TMV_GEMINI_BASE) || GEMINI.API_BASE;
-  const geminiState = {};
-  const geminiFetch = (url, opts) => net.fetch(url, opts);
-  ipcMain.handle('gemini:status', () => geminiKeys.status());
-  ipcMain.handle('gemini:setKey', async (_e, key) => {
-    key = String(key || '').trim();
-    if (key) {
-      const t = await GEMINI.testKey({ key, fetchFn: geminiFetch, base: geminiBase });
-      if (!t.ok) return { ...t, ...geminiKeys.status() };
-    }
-    geminiKeys.set(key);
-    return { ok: true, ...geminiKeys.status() };
-  });
-  ipcMain.handle('gemini:check', (_e, crops) =>
-    GEMINI.checkFaces({ key: geminiKeys.get(), crops: (crops || []).slice(0, 16), fetchFn: geminiFetch, base: geminiBase, state: geminiState })
-  );
 
   ipcMain.handle('app:info', () => ({ version: app.getVersion(), platform: process.platform, cacheDir: previews.cacheDir }));
   ipcMain.handle('update:check', async (_e, opts) => {
@@ -817,7 +758,8 @@ if (!gotLock) {
   app.whenReady().then(() => {
     const userData = app.getPath('userData');
     settings = new Settings(userData);
-    analysisCache.load(userData);
+    // dọn dữ liệu của tính năng phân tích AI đã bỏ (bản 1.6.7)
+    for (const f of ['analysis.json', 'gemini.json']) fs.rm(path.join(userData, f), { force: true }, () => {});
     app.setAboutPanelOptions({
       applicationName: 'TMV PhotoPick',
       applicationVersion: app.getVersion(),
@@ -860,7 +802,6 @@ if (!gotLock) {
       }
     }
     settings.flush();
-    analysisCache.flush();
     Promise.race([meta.end(), new Promise((r) => setTimeout(r, 2000))]).finally(() => app.quit());
   });
 }

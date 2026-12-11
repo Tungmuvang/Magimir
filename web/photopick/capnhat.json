@@ -1,6 +1,19 @@
 {
   "versions": [
     {
+      "version": "1.6.7",
+      "date": "2026-12-11",
+      "items": [
+        "**Đổi tên đúng thứ tự chụp**: khi số file máy ảnh quay vòng 9999 → 0001, ảnh vẫn được đánh số nối tiếp theo thời gian chụp, không bị xếp ảnh 0001 lên đầu. Chọn được đánh số theo thời gian chụp, số file nối tiếp, thứ tự đang xem hoặc tên file; xem trước tên ảnh đầu và ảnh cuối.",
+        "Đổi tên lại nhiều lần **không còn bị thêm đuôi -1** khi tên mới trùng tên cũ của ảnh khác trong cùng đợt. Nhập ảnh từ thẻ nhớ cũng đánh số đúng thứ tự chụp.",
+        "Sắp xếp mới: **Số file (nối tiếp 9999→0001)**.",
+        "**RAW + JPG**: ô loại file có **Tất cả file** (mỗi file 1 ô, JPG đứng trước RAW), **RAW + JPG gộp chung** (ảnh có đủ cả 2 mới gộp, còn lại để riêng), Chỉ RAW, Chỉ JPG.",
+        "**Thanh công cụ đặt ở trên, dưới, trái hoặc phải**, kiểu đầy đủ hoặc gọn chỉ biểu tượng: Cài đặt → Giao diện, hoặc menu Xem → Vị trí thanh công cụ.",
+        "Nút **⟳ Cập nhật** cạnh nút Cài đặt: bấm để kiểm tra bản mới, có chấm đỏ khi đang có bản mới.",
+        "Bỏ tính năng phân tích và lọc ảnh bằng AI (trùng, mờ, nhắm mắt, Gemini) vì kết quả chưa đủ chính xác. App nhẹ hơn và mở nhanh hơn."
+      ]
+    },
+    {
       "version": "1.6.6",
       "date": "2026-12-08",
       "items": [

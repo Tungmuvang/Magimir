@@ -1,4 +1,5 @@
 'use strict';
+const { sortShots } = require('../renderer/seqorder');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -103,7 +104,9 @@ class IngestJob {
       readDone += chunk.length;
       this.onProgress({ phase: 'read', done: readDone, total });
     }
-    items.sort((a, b) => infos.get(a.path).date - infos.get(b.path).date || a.path.localeCompare(b.path));
+    // theo thời gian chụp; trùng giây thì theo số file nối tiếp (thẻ nhớ quay vòng 9999 → 0001 vẫn đúng thứ tự)
+    const sorted = sortShots(items, { getName: (it) => it.path, getTime: (it) => infos.get(it.path).date.getTime() });
+    items.splice(0, items.length, ...sorted);
 
     let seq = Number(opts.startSeq) || 1;
     let copied = 0;

@@ -14,7 +14,9 @@
 |---|---|
 | **Xem ảnh RAW tức thì** | Không giải mã RAW mà lấy ảnh JPEG preview nhúng sẵn trong file → lướt hàng nghìn ảnh rất nhanh. Tự xoay đúng chiều ảnh dọc. Thumbnail được tạo song song ở nền và lưu cache. |
 | **Định dạng** | JPEG, PNG, WebP, HEIC, TIFF, DNG, và RAW: Canon (CR2, CR3, CRW), Nikon (NEF, NRW), Sony (ARW, SR2), Fujifilm (RAF), Olympus/OM (ORF), Panasonic (RW2), Pentax (PEF), Leica, Hasselblad (3FR), Phase One (IIQ), Samsung (SRW)… |
-| **✨ Phân tích tự động (AI)** | Bấm **Phân tích** (`Ctrl/Cmd+J`): tìm **ảnh trùng / chụp liên tiếp gần giống** và gợi ý tấm **đẹp nhất** mỗi nhóm, phát hiện **ảnh mờ / rung**, **quá tối / cháy sáng**, và **nhắm mắt** (quét từng khuôn mặt, kể cả ảnh cưới đông người, phân biệt cười híp mắt / nhìn xuống; chạy offline ngay trên máy, không gửi ảnh đi đâu). Tuỳ chọn **kiểm tra lại bằng Gemini** (online, dùng khoá Gemini API miễn phí của bạn): chỉ gửi ảnh cắt khuôn mặt của các ảnh nghi nhắm mắt. Lọc nhanh "Ảnh xấu / Ảnh tốt / Trùng / Đẹp nhất…", rồi một cú bấm để chọn hết ảnh xấu, gắn nhãn đỏ hoặc tag ảnh tốt. Kết quả được lưu lại, mở lại thư mục không phải phân tích lại. |
+| **Đổi tên đúng thứ tự chụp** | Đổi tên hàng loạt, đánh số `{seq}` theo **thời gian chụp** (hoặc số file nối tiếp, thứ tự đang xem, tên file): số file máy ảnh quay vòng 9999 → 0001 vẫn đúng thứ tự. Đổi qua tên tạm trước nên đổi lại nhiều lần không bị thêm đuôi `-1`. Nhập ảnh từ thẻ cũng đánh số theo cách này. Sắp xếp lưới theo **Số file (nối tiếp 9999→0001)**. |
+| **RAW + JPEG** | Ô loại file: **Tất cả file** (mỗi file 1 ô, JPG đứng trước RAW cùng tên), **RAW + JPG gộp chung** (cặp cùng tên thành 1 ô), Chỉ RAW, Chỉ JPG, Định dạng khác. |
+| **Bố cục thanh công cụ** | Đặt thanh công cụ ở trên, dưới, trái, phải; kiểu đầy đủ hoặc gọn chỉ biểu tượng (**Cài đặt → Giao diện** hoặc menu **Xem → Vị trí thanh công cụ**). Nút **⟳** cạnh ⚙ để kiểm tra bản cập nhật, có chấm đỏ khi có bản mới. |
 | **⭐ Đánh giá & góp ý** | Menu **Trợ giúp → Đánh giá & góp ý** (cần đăng nhập Google): chấm sao, cảm nhận công khai trên trang web, góp ý riêng gửi về Sheet **Đánh giá** của Apps Script. Xong một bộ ảnh (xuất / copy / di chuyển ≥ 10 ảnh) app mời đánh giá một lần; đã đánh giá thì không hỏi lại. |
 | **Giao diện màu** | 6 giao diện: Tối, Đen tuyền, Mũ Vàng, Xanh đêm, Xám trung tính (chuẩn để đánh giá màu ảnh), Sáng; cùng 8 màu nhấn có sẵn hoặc tự chọn màu bất kỳ (**Cài đặt**). |
 | **Lọc ảnh (cull)** | Tag (`T`), chấm 0–5 sao (`0`–`5`), nhãn màu (`6`–`9`, `P`), chấm xong hiện to số sao ở giữa phía dưới màn hình và đứng yên ở ảnh đó (bật *Tự chuyển sang ảnh kế tiếp* trong Cài đặt nếu muốn). Lọc theo tag / số sao / nhãn / loại file / từ khoá; sắp xếp theo ngày chụp, tên, số sao… |
@@ -45,7 +47,7 @@ Bộ cài được GitHub Actions build tự động (workflow `.github/workflow
    * `TMV-PhotoPick-macOS`: `TMV-PhotoPick-x.y.z-mac-arm64.dmg` (Mac chip M1/M2/M3/M4) hoặc `…-mac-x64.dmg` (Mac Intel).
 3. Muốn tạo bản phát hành chính thức: tăng `version` trong `package.json`, tạo tag `tmv-photopick-vX.Y.Z` (trùng số phiên bản) rồi push. File cài đặt được đính kèm vào trang **Releases**.
 
-**Cài trên Windows bằng bộ cài:** chạy `TMV-PhotoPick-Setup-x.y.z.exe` → chọn thư mục → **Install**. Bộ cài tạo biểu tượng **TMV PhotoPick** ngoài Desktop và trong Start Menu, gỡ được trong *Settings → Apps*. Cài bản mới đè lên bản cũ thì cài đặt, mẫu IPTC và kết quả phân tích vẫn được giữ.
+**Cài trên Windows bằng bộ cài:** chạy `TMV-PhotoPick-Setup-x.y.z.exe` → chọn thư mục → **Install**. Bộ cài tạo biểu tượng **TMV PhotoPick** ngoài Desktop và trong Start Menu, gỡ được trong *Settings → Apps*. Cài bản mới đè lên bản cũ thì cài đặt và mẫu IPTC vẫn được giữ.
 
 ### Tự thông báo bản cập nhật
 
@@ -59,8 +61,6 @@ Khi mở, app kiểm tra trang **Releases** của repo (mỗi 6 giờ một lầ
 > ```
 >
 > **Lưu ý Windows:** SmartScreen có thể cảnh báo vì file chưa ký số → bấm **More info → Run anyway**.
-
-> Phân tích tự động chỉ là **gợi ý**: phát hiện nhắm mắt cần mặt đủ lớn (từ khoảng 40 điểm ảnh) và không quay nghiêng hẳn; ảnh cố ý xoá phông/chuyển động có thể bị coi là "mờ". Chọn độ nhạy Thấp/Vừa/Cao trong hộp thoại phân tích.
 
 ## Phím tắt chính
 
@@ -80,7 +80,6 @@ Khi mở, app kiểm tra trang **Releases** của repo (mỗi 6 giờ một lầ
 | `Ctrl/Cmd+Shift+Y` / `M` / `R` | Copy / Di chuyển / Đổi tên |
 | `Ctrl/Cmd+Shift+S` | Xuất JPEG thu nhỏ |
 | `Ctrl/Cmd+E` | Mở bằng ứng dụng chỉnh sửa |
-| `Ctrl/Cmd+J` | Phân tích tự động (trùng / mờ / nhắm mắt / phơi sáng) |
 | `F1` | Bảng phím tắt |
 
 ## Dành cho lập trình viên

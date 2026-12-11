@@ -87,6 +87,5 @@ Các trang trong Sheet: **Khách hàng** (bản quyền), **Đánh giá** (cột
 | --- | --- |
 | Google Client secret (Desktop) | Apps Script (CONFIG hoặc Script properties) |
 | Token Cloudflare | GitHub Secrets `CLOUDFLARE_API_TOKEN` |
-| Khoá Gemini của người dùng | Trên máy từng người dùng (mã hoá) |
 
 **Không bao giờ** đưa mã bí mật vào file trong repo: repo là công khai.
