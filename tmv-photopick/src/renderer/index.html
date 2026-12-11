@@ -217,7 +217,7 @@
           </label>
           <label>Thư mục con theo mẫu <input id="ing-folder" placeholder="{YYYY}/{date}"></label>
           <label>Đổi tên file theo mẫu <span class="muted small">(để trống = giữ tên gốc)</span>
-            <input id="ing-rename" placeholder="{date}_{seq:4}"></label>
+            <input id="ing-rename" placeholder="TMV_{seq:4}"></label>
           <div class="two">
             <label>Số thứ tự bắt đầu <input id="ing-seq" type="number" min="0" value="1"></label>
             <label>Áp dụng mẫu IPTC <select id="ing-tpl"><option value="">— Không —</option></select></label>
@@ -264,6 +264,8 @@
           <code>{camera}</code> <code>{make}</code> <code>{lens}</code> <code>{iso}</code> <code>{serial}</code> <code>{rating}</code> <code>{folder}</code> <code>{ext}</code></p>
       </details>
       <div class="dlg-actions">
+        <a href="#" class="btn link" data-link="https://photopick.tungmuvang.in/huongdan/sap-xep-doi-ten#doi-ten">📘 Hướng dẫn</a>
+        <span class="spacer"></span>
         <button value="cancel" class="btn">Huỷ</button>
         <button value="ok" class="btn primary" id="tr-ok">Thực hiện</button>
       </div>
@@ -279,7 +281,7 @@
           <div class="pick"><input id="org-base" readonly placeholder="Chọn thư mục…"><button type="button" class="btn" id="org-pick">Chọn…</button></div>
         </label>
         <div class="org-row">
-          <label>Tên ảnh (tiền tố)<input id="org-prefix" placeholder="CAN" spellcheck="false"></label>
+          <label>Tên ảnh (tiền tố)<input id="org-prefix" placeholder="TMV" spellcheck="false"></label>
           <label>Số bắt đầu<input id="org-start" type="number" min="0" value="1"></label>
           <label>Số chữ số<select id="org-digits"><option value="3">3 (001)</option><option value="4" selected>4 (0001)</option><option value="5">5 (00001)</option></select></label>
         </div>
@@ -310,6 +312,7 @@
       <div class="dlg-actions">
         <button type="button" class="btn link" id="org-undo" hidden>↩ Hoàn tác</button>
         <button type="button" class="btn link" id="org-log" hidden>Xem file log</button>
+        <a href="#" class="btn link" data-link="https://photopick.tungmuvang.in/huongdan/sap-xep-doi-ten#sap-xep">📘 Hướng dẫn</a>
         <span class="spacer"></span>
         <button type="button" class="btn" id="org-cancel">Huỷ</button>
         <button type="button" class="btn" id="org-back" hidden>‹ Quay lại</button>
@@ -341,6 +344,7 @@
       </div>
       <div class="dlg-actions">
         <button type="button" class="btn" id="cd-check">Kiểm tra</button>
+        <a href="#" class="btn link" data-link="https://photopick.tungmuvang.in/huongdan/sap-xep-doi-ten#loc-so">📘 Hướng dẫn</a>
         <span class="spacer"></span>
         <button type="button" class="btn" id="cd-close">Đóng</button>
         <button type="button" class="btn" id="cd-select" disabled title="Chọn các ảnh tìm thấy trong lưới để chấm sao, tag, xuất…">Chọn trong lưới</button>

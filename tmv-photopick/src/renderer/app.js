@@ -1395,7 +1395,7 @@
     const key = 'transfer_' + mode;
     const saved = S.settings[key] || {};
     $('#tr-dest').value = saved.dest || '';
-    $('#tr-template').value = saved.template || (mode === 'rename' ? '{date}_{seq:4}' : '');
+    $('#tr-template').value = saved.template || (mode === 'rename' ? 'TMV_{seq:4}' : '');
     $('#tr-seq').value = saved.seq || 1;
     $('#tr-order').value = saved.order || 'shot';
     const ordered = () => orderForSeq(list, $('#tr-order').value);
@@ -2020,7 +2020,7 @@
     const d = orgDlg();
     if (d.open) return;
     const saved = S.settings.organize || {};
-    $('#org-prefix').value = saved.prefix || '';
+    $('#org-prefix').value = saved.prefix || 'TMV';
     $('#org-digits').value = String(saved.digits || 4);
     $('#org-start').value = 1;
     $('#org-bydate').checked = saved.byDate !== false;
@@ -2062,7 +2062,7 @@
       if (!$('#org-base').value) return toast('Chưa chọn thư mục tổng', { error: true });
       if (!$('#org-prefix').value.trim()) {
         $('#org-prefix').focus();
-        return toast('Nhập tên ảnh (tiền tố), ví dụ CAN hoặc tên cô dâu chú rể', { error: true });
+        return toast('Nhập tên ảnh (tiền tố), ví dụ TMV hoặc tên cô dâu chú rể', { error: true });
       }
       const opts = orgOpts();
       S.settings = await rc.setSettings({ organize: { prefix: opts.prefix.trim(), digits: opts.digits, byDate: opts.byDate, requirePair: opts.requirePair, sortJunk: opts.sortJunk, writeShift: opts.writeShift, bride: $('#org-bride').value.trim() } });

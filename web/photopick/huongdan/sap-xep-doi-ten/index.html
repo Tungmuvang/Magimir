@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hướng dẫn sắp xếp, đổi tên &amp; lọc ảnh khách chọn · TMV PhotoPick</title>
+<meta name="description" content="Hướng dẫn chi tiết từng bước: đổi tên ảnh đúng thứ tự chụp khi số file quay vòng 9999 → 0001, sắp xếp bộ ảnh cưới nhiều máy, chỉnh lệch giờ, tách Nhà Gái, File_Lẻ, hoàn tác, lọc ảnh theo số khách chọn.">
+<link rel="canonical" href="https://photopick.tungmuvang.in/huongdan/sap-xep-doi-ten">
+<link rel="icon" type="image/webp" href="/img/icon.webp">
+<meta name="theme-color" content="#0d0d0f">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://photopick.tungmuvang.in/huongdan/sap-xep-doi-ten">
+<meta property="og:title" content="Sắp xếp, đổi tên &amp; lọc ảnh khách chọn · TMV PhotoPick">
+<meta property="og:description" content="Đổi tên đúng thứ tự chụp, gom ảnh cưới nhiều máy, chỉnh lệch giờ, tách Nhà Gái và lọc ảnh khách chọn theo số.">
+<meta property="og:image" content="https://photopick.tungmuvang.in/img/og-share.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0d0d0f; --bg2:#141417; --card:#18181c; --line:#26262c; --line2:#33333a;
+  --text:#ececf1; --muted:#9a9aa6; --dim:#6b6b76;
+  --gold:#f5b324; --gold2:#ffcf5a; --gold-ink:#1a1204;
+  --red:#ef5350; --green:#4caf7d; --blue:#4aa3ff;
+  --max:1180px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+body{margin:0;background:var(--bg);color:var(--text);font-family:'Be Vietnam Pro',system-ui,-apple-system,'Segoe UI',sans-serif;line-height:1.7;-webkit-font-smoothing:antialiased;font-size:16px}
+img{max-width:100%;height:auto;display:block}
+a{color:var(--gold2)}
+.wrap{max-width:var(--max);margin:0 auto;padding:0 22px}
+kbd{font:600 12px/1 'Be Vietnam Pro',sans-serif;background:#222228;border:1px solid var(--line2);border-bottom-width:2px;border-radius:6px;padding:4px 7px;color:var(--text);white-space:nowrap}
+code{font:500 14px/1.4 ui-monospace,Menlo,Consolas,monospace;background:#1d1d22;border:1px solid var(--line2);border-radius:6px;padding:1px 6px;color:var(--gold2)}
+
+.nav{position:sticky;top:0;z-index:40;background:rgba(13,13,15,.82);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.nav .wrap{display:flex;align-items:center;gap:18px;height:64px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;text-decoration:none;color:var(--text)}
+.brand img{width:34px;height:34px;border-radius:9px}
+.brand small{font-weight:600;color:var(--muted)}
+.nav .sp{margin-left:auto}
+.btn{white-space:nowrap;display:inline-flex;align-items:center;gap:8px;border:0;cursor:pointer;font:700 14px/1 'Be Vietnam Pro',sans-serif;border-radius:10px;padding:11px 15px;text-decoration:none}
+.btn-gold{background:var(--gold);color:var(--gold-ink)}
+.btn-gold:hover{background:var(--gold2)}
+.btn-ghost{background:#1d1d22;color:var(--text);border:1px solid var(--line2)}
+.menu-btn{display:none}
+
+.head{padding:54px 0 26px;border-bottom:1px solid var(--line);background:radial-gradient(600px 260px at 15% 0,rgba(245,179,36,.12),transparent 70%)}
+.head h1{font-size:clamp(30px,4.4vw,46px);line-height:1.1;letter-spacing:-.02em;margin:10px 0 12px;font-weight:800}
+.head p{color:var(--muted);max-width:760px;margin:0}
+.pill{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--gold2);background:rgba(245,179,36,.1);border:1px solid rgba(245,179,36,.28);padding:5px 12px;border-radius:99px}
+.flow{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px;font-size:14px}
+.flow a{text-decoration:none;color:var(--text);background:var(--card);border:1px solid var(--line2);border-radius:10px;padding:8px 12px}
+.flow a:hover{border-color:var(--gold)}
+.flow span{color:var(--dim);align-self:center}
+
+.layout{display:grid;grid-template-columns:250px 1fr;gap:44px;padding:34px 0 80px}
+.toc{position:sticky;top:84px;align-self:start;max-height:calc(100vh - 100px);overflow:auto;font-size:14px;padding-right:6px}
+.toc b{display:block;color:var(--dim);font-size:12px;text-transform:uppercase;letter-spacing:.08em;margin:0 0 8px}
+.toc a{display:block;color:var(--muted);text-decoration:none;padding:5px 10px;border-left:2px solid var(--line);line-height:1.4}
+.toc a:hover{color:var(--text)}
+.toc a.on{color:var(--gold2);border-left-color:var(--gold)}
+.toc input{width:100%;margin-bottom:12px;background:#1a1a1f;border:1px solid var(--line2);color:var(--text);border-radius:9px;padding:9px 11px;font:inherit}
+
+article{min-width:0}
+section{padding:6px 0 30px;border-bottom:1px solid var(--line);margin-bottom:30px}
+section:last-child{border-bottom:0}
+h2{font-size:26px;letter-spacing:-.01em;margin:0 0 6px;display:flex;align-items:center;gap:12px}
+h2 .n{flex:none;display:inline-grid;place-items:center;width:34px;height:34px;border-radius:10px;background:rgba(245,179,36,.14);color:var(--gold2);font-size:16px}
+h3{font-size:18px;margin:26px 0 8px}
+.lead{color:var(--muted);margin:0 0 14px}
+ol,ul{padding-left:22px}
+li{margin:5px 0}
+.tip,.warn,.note{border-radius:12px;padding:13px 16px;margin:16px 0;font-size:15px;border:1px solid}
+.tip{background:rgba(76,175,125,.08);border-color:rgba(76,175,125,.35)}
+.warn{background:rgba(239,83,80,.08);border-color:rgba(239,83,80,.35)}
+.note{background:rgba(74,163,255,.08);border-color:rgba(74,163,255,.35)}
+.tip b:first-child,.warn b:first-child,.note b:first-child{margin-right:4px}
+table{width:100%;border-collapse:collapse;margin:12px 0;font-size:15px}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:600;font-size:13px;text-transform:uppercase;letter-spacing:.05em}
+td:first-child{white-space:nowrap}
+.tbl{overflow-x:auto}
+figure{margin:18px 0;border:1px solid var(--line2);border-radius:14px;overflow:hidden;background:var(--bg2)}
+figure img{width:100%}
+figcaption{font-size:13px;color:var(--muted);padding:9px 14px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.card{background:var(--card);border:1px solid var(--line2);border-radius:14px;padding:16px 18px}
+.card h4{margin:0 0 6px;font-size:16px}
+.card p{margin:0;color:var(--muted);font-size:15px}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-1px;margin-right:4px}
+.stars{color:#ffc42e;letter-spacing:2px}
+.cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+
+footer{border-top:1px solid var(--line);padding:26px 0;color:var(--dim);font-size:14px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between}
+footer a{color:var(--muted);text-decoration:none;margin-left:16px}
+footer a:hover{color:var(--text)}
+.totop{position:fixed;right:18px;bottom:18px;width:44px;height:44px;border-radius:12px;background:var(--gold);color:var(--gold-ink);display:grid;place-items:center;text-decoration:none;font-weight:800;opacity:0;pointer-events:none;transition:opacity .2s}
+.totop.show{opacity:1;pointer-events:auto}
+
+@media (max-width:900px){
+  .layout{grid-template-columns:1fr;gap:0}
+  .toc{display:none;position:fixed;inset:64px 0 0 0;max-height:none;background:var(--bg);z-index:39;padding:18px 22px}
+  body.toc-open .toc{display:block}
+  .menu-btn{display:inline-flex}
+  .grid2{grid-template-columns:1fr}
+  .nav .hide-sm{display:none}
+  td:first-child{white-space:normal}
+}
+@media (max-width:520px){
+  .nav .wrap{gap:8px}
+  .brand{font-size:15px}
+  .brand img{width:30px;height:30px}
+  .nav .btn{padding:9px 10px;font-size:13px}
+  .nav .long{display:none}
+  .flow span{display:none}
+}
+@media print{.nav,.toc,.totop,footer{display:none}.layout{display:block}body{background:#fff;color:#000}}
+pre{background:var(--bg2);border:1px solid var(--line2);border-radius:12px;padding:12px 14px;overflow-x:auto;font-size:13.5px;line-height:1.55;margin:14px 0}
+pre code{background:none;border:0;padding:0;font-size:inherit;white-space:pre}
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="/"><img src="/img/icon.webp" alt="">TMV PhotoPick <small class="hide-sm">· Hướng dẫn</small></a>
+    <span class="sp"></span>
+    <button class="btn btn-ghost menu-btn" id="menu" type="button">☰ Mục lục</button>
+    <a class="btn btn-ghost hide-sm" href="/huongdan">Hướng dẫn chung</a>
+    <a class="btn btn-gold" href="/#tai-ve">Tải về<span class="long"> miễn phí</span></a>
+  </div>
+</header>
+
+<div class="head">
+  <div class="wrap">
+    <span class="pill">Hướng dẫn chi tiết · Từ phiên bản 1.6.7</span>
+    <h1>Sắp xếp, đổi tên &amp; lọc ảnh khách chọn</h1>
+    <p>Hướng dẫn từng bước cho thợ chụp cưới, sự kiện: đổi tên đúng thứ tự chụp kể cả khi số file quay vòng 9999 → 0001, gom bộ ảnh nhiều máy về một mối, tách Nhà Gái, và tìm nhanh ảnh khách chọn theo số. Tên ảnh mặc định là <code>TMV_0001</code>, đổi được thành tên bạn muốn.</p>
+    <div class="flow">
+      <a href="#chuan-bi">① Chép ảnh mỗi máy 1 thư mục</a><span>→</span>
+      <a href="#sap-xep">② Sắp xếp &amp; đổi tên</a><span>→</span>
+      <a href="#ket-qua">③ Đặt tên thư mục, kiểm tra</a><span>→</span>
+      <a href="#loc-so">④ Lọc ảnh khách chọn</a>
+    </div>
+  </div>
+</div>
+
+<div class="wrap layout">
+  <nav class="toc" id="toc">
+    <input id="q" type="search" placeholder="Tìm trong hướng dẫn…" aria-label="Tìm trong hướng dẫn">
+    <b>Mục lục</b>
+    <a href="#chon-cong-cu">1. Nên dùng công cụ nào?</a>
+    <a href="#xem-raw-jpg">2. Xem RAW, JPG: tách hay gộp</a>
+    <a href="#doi-ten">3. Đổi tên đúng thứ tự chụp</a>
+    <a href="#chuan-bi">4. Chuẩn bị bộ ảnh nhiều máy</a>
+    <a href="#sap-xep">5. Sắp xếp &amp; đổi tên nhiều máy</a>
+    <a href="#lech-gio">6. Tính lệch giờ giữa các máy</a>
+    <a href="#nha-gai">7. Nhà Gái tách riêng</a>
+    <a href="#xem-truoc">8. Xem trước &amp; chạy</a>
+    <a href="#ket-qua">9. Kết quả, File_Lẻ, File_Rác</a>
+    <a href="#hoan-tac">10. File log &amp; hoàn tác</a>
+    <a href="#loc-so">11. Lọc ảnh theo số khách chọn</a>
+    <a href="#quy-trinh">12. Quy trình mẫu một đám cưới</a>
+    <a href="#hoi-dap">13. Hỏi đáp &amp; lỗi thường gặp</a>
+  </nav>
+
+  <article id="doc">
+
+  <section id="chon-cong-cu">
+    <h2><span class="n">1</span>Nên dùng công cụ nào?</h2>
+    <div class="tbl"><table>
+      <tr><th>Bạn muốn</th><th>Dùng</th><th>Mở bằng</th></tr>
+      <tr><td>Đổi tên ảnh đang chọn trong 1 thư mục, đúng thứ tự chụp</td><td><a href="#doi-ten">Đổi tên hàng loạt</a></td><td><kbd>Ctrl/Cmd</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd></td></tr>
+      <tr><td>Đổi tên ngay lúc chép từ thẻ nhớ</td><td><a href="/huongdan#nhap-anh">Nhập ảnh từ thẻ</a></td><td>Nút <b>⤓ Nhập ảnh</b></td></tr>
+      <tr><td>Gom ảnh 2–3 máy (cưới, sự kiện), chỉnh lệch giờ, đánh số liên tục, tách Nhà Gái</td><td><a href="#sap-xep">Sắp xếp &amp; đổi tên bộ ảnh nhiều máy</a></td><td>Nút <b>🗂 Sắp xếp</b> · <kbd>Ctrl/Cmd</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd></td></tr>
+      <tr><td>Khách gửi danh sách số ảnh đã chọn, cần gom ảnh đó ra</td><td><a href="#loc-so">Lọc ảnh theo số khách chọn</a></td><td>Nút <b>🔢 Lọc số</b> · <kbd>Ctrl/Cmd</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd></td></tr>
+    </table></div>
+    <figure><img src="/img/hd-sx-thu-muc.webp" alt="Thanh công cụ có nút Sắp xếp và Lọc số, cây thư mục có May A, May B, Nha gai" loading="lazy" width="1360" height="860"><figcaption>Nút <b>🗂 Sắp xếp</b> và <b>🔢 Lọc số</b> nằm cạnh nút Nhập ảnh. Bên trái là thư mục tổng có 3 thư mục máy.</figcaption></figure>
+  </section>
+
+  <section id="xem-raw-jpg">
+    <h2><span class="n">2</span>Xem RAW, JPG: tách hay gộp</h2>
+    <p>Ô <b>Loại file</b> trên thanh công cụ có 5 lựa chọn:</p>
+    <ul>
+      <li><b>Tất cả file (JPG, RAW)</b> (mặc định): JPG và RAW hiện thành 2 ô riêng, <b>JPG đứng trước, RAW ngay sau</b>.</li>
+      <li><b>RAW + JPG gộp chung</b>: cặp cùng tên thành 1 ô, góc ô có nhãn <code>NEF+JPG</code>, <code>CR3+JPG</code>…; chấm sao, tag, copy, đổi tên áp dụng cho cả cặp.</li>
+      <li><b>Chỉ RAW</b>, <b>Chỉ JPG</b>, <b>Định dạng khác</b> (PNG, HEIC, TIFF…).</li>
+    </ul>
+    <div class="note"><b>Khi nào chọn gộp chung?</b> Khi đổi tên hoặc copy ảnh trong lưới mà muốn JPG và RAW nhận <b>cùng một tên mới</b>. Công cụ <a href="#sap-xep">Sắp xếp nhiều máy</a> luôn tự ghép cặp, không phụ thuộc ô này.</div>
+  </section>
+
+  <section id="doi-ten">
+    <h2><span class="n">3</span>Đổi tên đúng thứ tự chụp (số file quay vòng 9999 → 0001)</h2>
+    <p class="lead">Máy ảnh đánh số tới <b>9999</b> rồi quay về <b>0001</b>. Đổi tên theo tên file A → Z sẽ đẩy ảnh 0001 (chụp sau) lên trước 9998, 9999 (chụp trước). PhotoPick đánh số theo <b>giờ chụp</b>, nên bộ ảnh luôn liền mạch.</p>
+    <ol>
+      <li>Mở thư mục ảnh. Nếu muốn JPG và RAW cùng tên, chọn <b>RAW + JPG gộp chung</b> ở ô Loại file.</li>
+      <li>Chọn ảnh: <kbd>Ctrl/Cmd</kbd>+<kbd>A</kbd> chọn hết, hoặc giữ <kbd>Shift</kbd>/<kbd>Ctrl</kbd> để chọn một phần.</li>
+      <li>Bấm <kbd>Ctrl/Cmd</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd> (<b>Đổi tên hàng loạt</b>).</li>
+      <li><b>Mẫu tên file</b>: <code>TMV_{seq:4}</code> cho ra <code>TMV_0001</code>, <code>TMV_0002</code>… Thay <code>TMV</code> bằng tên bạn muốn, ví dụ <code>ThuHa_QuangHuy_{seq:4}</code>. Số <code>4</code> là số chữ số.</li>
+      <li><b>Số thứ tự bắt đầu</b>: thường là 1. Đổi tên tiếp một phần sau thì nhập số tiếp theo.</li>
+      <li><b>Đánh số theo thứ tự</b>:
+        <ul>
+          <li><b>Thời gian chụp</b> (khuyên dùng): theo giờ chụp trong EXIF; cùng một giây thì theo số file nối tiếp.</li>
+          <li><b>Số file nối tiếp</b>: …9998, 9999, 0001, 0002… Dùng khi ảnh không có giờ chụp (ảnh đã qua phần mềm xoá EXIF).</li>
+          <li><b>Đúng thứ tự đang hiển thị</b> trong lưới (sau khi bạn tự sắp xếp), hoặc <b>Tên file A → Z</b>.</li>
+        </ul>
+      </li>
+      <li>Xem dòng <b>Ví dụ</b> (ảnh đầu) và <b>Ảnh cuối</b>. Đúng ý thì bấm <b>Thực hiện</b>.</li>
+    </ol>
+    <figure><img src="/img/hd-sx-doi-ten.webp" alt="Hộp thoại Đổi tên hàng loạt, ví dụ DSC_9997 thành TMV_0001, ảnh cuối DSC_0004 thành TMV_0013" loading="lazy" width="520" height="372" style="max-width:520px;margin:auto"><figcaption>DSC_9997 (chụp đầu tiên) thành TMV_0001; DSC_0004 (chụp sau khi số file quay vòng) thành TMV_0013.</figcaption></figure>
+    <div class="tip"><b>Đổi tên lại bao nhiêu lần cũng được:</b> app đổi qua tên tạm trước, nên không bị thêm đuôi <code>-1</code> khi tên mới trùng tên cũ. File <code>.xmp</code>, <code>.wav</code> đi kèm được đổi theo.</div>
+    <p>Chỉ muốn <b>xem</b> ảnh theo thứ tự số file mà không đổi tên: ở ô sắp xếp chọn <b>Số file (nối tiếp 9999→0001)</b>.</p>
+  </section>
+
+  <section id="chuan-bi">
+    <h2><span class="n">4</span>Chuẩn bị bộ ảnh nhiều máy</h2>
+    <p>Công cụ <b>Sắp xếp &amp; đổi tên bộ ảnh nhiều máy</b> làm việc trên một <b>thư mục tổng</b>. Mỗi <b>thư mục con</b> là ảnh của <b>một máy</b> (hoặc một thẻ nhớ):</p>
+<pre><code>Cưới Thu Hà - Quang Huy/        ← thư mục tổng
+├── May A/   DSC_9997.JPG  DSC_9997.NEF  …  DSC_0003.JPG  DSC_0003.NEF
+├── May B/   IMG_0100.JPG  IMG_0100.CR3  …  MVI_0105.MP4
+└── Nha gai/ Z61_0801.JPG  Z61_0801.NEF  …</code></pre>
+    <ul>
+      <li>Để <b>JPG và RAW cạnh nhau</b> trong cùng thư mục máy. Không cần tách RAW/JPG ra 2 thư mục.</li>
+      <li>Tên thư mục máy đặt gì cũng được (<code>May A</code>, <code>Canon R6</code>, <code>The 1</code>…).</li>
+      <li>Ảnh nằm trong thư mục con sâu hơn (vd. <code>May A/DCIM/100NIKON</code>) vẫn được tính cho máy <code>May A</code>.</li>
+      <li>Hỗ trợ RAW của Canon, Nikon, Sony, Fujifilm, Olympus/OM, Panasonic, Pentax, Leica, DNG; video MP4, MOV…</li>
+    </ul>
+    <div class="warn"><b>Nên giữ một bản sao:</b> công cụ đổi tên và di chuyển file ngay trên ổ. Có <a href="#hoan-tac">hoàn tác</a>, nhưng thói quen tốt là chưa format thẻ nhớ cho tới khi xong việc.</div>
+  </section>
+
+  <section id="sap-xep">
+    <h2><span class="n">5</span>Sắp xếp &amp; đổi tên nhiều máy</h2>
+    <ol>
+      <li>Mở thư mục tổng trong PhotoPick (hoặc mở thẳng công cụ rồi bấm <b>Chọn…</b>).</li>
+      <li>Bấm <b>🗂 Sắp xếp</b>, hoặc <kbd>Ctrl/Cmd</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd>, hoặc menu <b>Tệp → Sắp xếp &amp; đổi tên bộ ảnh nhiều máy…</b></li>
+      <li><b>Tên ảnh (tiền tố)</b>: mặc định <code>TMV</code> → <code>TMV_0001</code>, <code>TMV_0002</code>… Gõ tên khác nếu muốn (vd. <code>ThuHa_QuangHuy</code>); dấu <code>_</code> được thêm tự động; app nhớ tên cho lần sau.</li>
+      <li><b>Số bắt đầu</b> và <b>Số chữ số</b> (3 = 001, 4 = 0001, 5 = 00001). Dòng <i>Ảnh sẽ có tên</i> cho xem trước.</li>
+      <li>Bảng <b>Các máy ảnh</b> liệt kê từng thư mục máy với số JPG, RAW, video. Nhập <a href="#lech-gio">lệch giờ</a> và tích <a href="#nha-gai">Nhà Gái</a> nếu cần.</li>
+      <li>Chọn các tuỳ chọn bên dưới (xem bảng), rồi bấm <b>Xem trước ›</b>.</li>
+    </ol>
+    <figure><img src="/img/hd-sx-cau-hinh.webp" alt="Hộp thoại Sắp xếp và đổi tên bộ ảnh nhiều máy: tên TMV, bảng 3 máy, máy B lệch -30 phút, máy Nha gai tích Nhà Gái" loading="lazy" width="860" height="586"><figcaption>Máy B chạy nhanh 30 phút nên nhập <b>-30</b>; máy Nha gai tích <b>Nhà Gái</b>.</figcaption></figure>
+    <div class="tbl"><table>
+      <tr><th>Tuỳ chọn</th><th>Tác dụng</th></tr>
+      <tr><td>Gom ảnh mọi máy vào thư mục theo <b>ngày chụp</b></td><td>Tạo thư mục <code>2026-12-11</code>, <code>2026-12-12</code>… và chuyển ảnh vào đúng ngày. Bỏ tích: ảnh đổi tên ngay trong thư mục tổng.</td></tr>
+      <tr><td>Chỉ đặt tên ảnh có đủ cặp <b>JPG + RAW</b></td><td>Ảnh chỉ có JPG hoặc chỉ có RAW chuyển vào <code>File_Lẻ</code> để bạn xem lại. Bỏ tích nếu chỉ chụp JPG hoặc chỉ RAW: ảnh nào cũng được đặt tên.</td></tr>
+      <tr><td>Chuyển video vào <code>File_Video</code>, file không phải ảnh vào <code>File_Rác</code></td><td>Dọn video, file <code>.txt</code>, <code>.THM</code>, <code>.LRV</code>… ra khỏi bộ ảnh. File <code>.xmp</code> không bị coi là rác, nó đi theo ảnh.</td></tr>
+      <tr><td>Ghi giờ đã chỉnh lệch vào file ảnh</td><td>Sửa luôn giờ chụp (EXIF) trong cả JPG và RAW của máy có lệch giờ, để Lightroom, PhotoPick sắp đúng về sau. Bỏ tích: chỉ dùng giờ đã chỉnh để đánh số, file giữ nguyên.</td></tr>
+      <tr><td>Đuôi tên thư mục Nhà Gái</td><td>Mặc định <code>Nhà Gái</code> → <code>2026-12-11 Nhà Gái</code>.</td></tr>
+    </table></div>
+  </section>
+
+  <section id="lech-gio">
+    <h2><span class="n">6</span>Tính lệch giờ giữa các máy</h2>
+    <p>Mỗi máy ảnh có đồng hồ riêng, thường lệch nhau vài phút đến vài tiếng (quên chỉnh giờ mùa, máy mượn, pin hết làm reset giờ). Nếu không chỉnh, ảnh máy B sẽ chen sai chỗ.</p>
+    <ol>
+      <li>Chọn <b>một khoảnh khắc</b> mà máy nào cũng chụp: trao nhẫn, cắt bánh, nâng ly. Tốt nhất là đầu buổi, mọi máy cùng chụp một chiếc đồng hồ hoặc màn hình điện thoại.</li>
+      <li>Mở thư mục từng máy trong PhotoPick, bấm vào ảnh đó, xem <b>Ngày chụp</b> ở bảng thông tin bên phải.</li>
+      <li>Lấy một máy làm chuẩn (lệch = 0). Với máy khác: <b>lệch = giờ máy chuẩn − giờ máy này</b>, tính bằng phút.</li>
+    </ol>
+    <div class="tbl"><table>
+      <tr><th>Máy A (chuẩn)</th><th>Máy B</th><th>Nhập cho máy B</th><th>Vì sao</th></tr>
+      <tr><td>10:00</td><td>10:30</td><td><b>-30</b></td><td>Máy B chạy nhanh 30 phút, cần lùi lại</td></tr>
+      <tr><td>10:00</td><td>09:00</td><td><b>60</b></td><td>Máy B chạy chậm 1 tiếng, cần cộng thêm</td></tr>
+      <tr><td>10:00</td><td>10:00 hôm sau</td><td><b>-1440</b></td><td>Sai ngày: 24 giờ × 60 phút</td></tr>
+    </table></div>
+    <div class="tip"><b>Kiểm tra nhanh:</b> sau khi sắp xếp, mở thư mục ngày, ở ô sắp xếp chọn <b>Ngày chụp</b>: các ảnh cùng khoảnh khắc của các máy phải nằm cạnh nhau.</div>
+  </section>
+
+  <section id="nha-gai">
+    <h2><span class="n">7</span>Nhà Gái tách riêng</h2>
+    <p>Đám cưới thường có lễ Vu Quy bên nhà gái do một máy riêng chụp. Tích ô <b>Nhà Gái</b> ở máy đó:</p>
+    <ul>
+      <li>Ảnh máy này vào thư mục riêng <code>2026-12-11 Nhà Gái</code>.</li>
+      <li>Trong cùng một ngày, ảnh Nhà Gái được <b>đánh số trước</b> (TMV_0001…), ảnh các máy còn lại đánh số tiếp theo. Bộ ảnh giao khách vẫn liền số từ đầu tới cuối.</li>
+      <li>Có thể tích Nhà Gái cho nhiều máy. Đổi chữ "Nhà Gái" ở ô <b>Đuôi tên thư mục Nhà Gái</b> (vd. <code>Vu Quy</code>).</li>
+    </ul>
+  </section>
+
+  <section id="xem-truoc">
+    <h2><span class="n">8</span>Xem trước &amp; chạy</h2>
+    <p>Bấm <b>Xem trước ›</b>. App đọc giờ chụp của mọi ảnh (vài giây với vài nghìn ảnh) rồi hiện:</p>
+    <ul>
+      <li>Các ô tổng: số ảnh sẽ đặt tên, số cặp JPG + RAW, số ảnh được chỉnh lệch giờ, số file lẻ, video, file khác.</li>
+      <li><b>Thư mục theo ngày</b>: mỗi thư mục có bao nhiêu ảnh, từ số nào đến số nào.</li>
+      <li><b>Xem trước tên mới</b>: các ảnh đầu và cuối. <code>+1</code> nghĩa là kèm 1 file nữa (RAW hoặc .xmp); <code>(-30′)</code> là ảnh được chỉnh lệch giờ.</li>
+    </ul>
+    <figure><img src="/img/hd-sx-xem-truoc.webp" alt="Màn hình xem trước: 12 ảnh sẽ đặt tên, 2 thư mục ngày, danh sách tên cũ và tên mới" loading="lazy" width="860" height="528"><figcaption>Ảnh Nhà Gái nhận TMV_0001–0003; máy A và B xen kẽ theo giờ chụp đã chỉnh, DSC_9997 → DSC_0003 vẫn đúng thứ tự dù số file quay vòng.</figcaption></figure>
+    <p>Chưa đúng ý? Bấm <b>‹ Quay lại</b> để sửa. Đúng thì bấm <b>Bắt đầu sắp xếp</b>; thanh tiến trình chạy, không đóng app khi đang chạy.</p>
+  </section>
+
+  <section id="ket-qua">
+    <h2><span class="n">9</span>Kết quả, File_Lẻ, File_Rác</h2>
+    <p>Xong việc, app cho <b>đặt lại tên thư mục ngày</b>. Gõ tên dễ hiểu cho khách, vd. <i>Lễ Vu Quy (Nhà Gái)</i>, <i>Lễ Thành Hôn</i>, <i>Tiệc tối</i>; để nguyên nếu không cần. Bấm <b>Xong</b>.</p>
+    <figure><img src="/img/hd-sx-xong.webp" alt="Đặt tên lại thư mục ngày thành Lễ Vu Quy (Nhà Gái) và Lễ Thành Hôn" loading="lazy" width="860" height="222"></figure>
+    <p>Thư mục tổng sau khi sắp xếp:</p>
+<pre><code>Cưới Thu Hà - Quang Huy/
+├── Lễ Vu Quy (Nhà Gái)/  TMV_0001.JPG  TMV_0001.NEF … TMV_0003
+├── Lễ Thành Hôn/         TMV_0004.JPG  TMV_0004.NEF … TMV_0012
+├── File_Lẻ/              DSC_0004.JPG  (thiếu RAW)
+├── File_Video/           MVI_0105.MP4
+├── File_Rác/             ghi chu.txt
+└── PhotoPick_SapXep_20261211_100512.txt   (file log)</code></pre>
+    <figure><img src="/img/hd-sx-ket-qua.webp" alt="Lưới ảnh thư mục Lễ Thành Hôn sau khi sắp xếp, tên TMV_0004 đến TMV_0012, nhãn NEF+JPG" loading="lazy" width="1360" height="860"><figcaption>Thư mục máy cũ (May A, May B, Nha gai) đã trống nên được dọn đi.</figcaption></figure>
+    <ul>
+      <li><b>File_Lẻ</b>: ảnh chỉ có JPG hoặc chỉ có RAW (thường do chụp lúc thẻ đầy, hoặc lỡ xoá một nửa). Xem lại, cần thì chép vào thư mục ngày và đổi tên bằng <a href="#doi-ten">Đổi tên hàng loạt</a>.</li>
+      <li><b>File_Video</b>, <b>File_Rác</b>: video và file không phải ảnh.</li>
+      <li>Chạy <b>lại</b> công cụ trên cùng thư mục tổng (vd. sau khi thêm ảnh máy thứ 3) vẫn được: ảnh được đánh số lại từ đầu, không thêm đuôi, không đụng tới <code>File_Lẻ</code>, <code>File_Rác</code>, <code>File_Video</code>.</li>
+    </ul>
+  </section>
+
+  <section id="hoan-tac">
+    <h2><span class="n">10</span>File log &amp; hoàn tác</h2>
+    <ul>
+      <li>Mỗi lần chạy, app ghi file <code>PhotoPick_SapXep_YYYYMMDD_HHMMSS.txt</code> vào thư mục tổng: tên cũ → tên mới của từng file, thư mục tạo, giờ đã chỉnh. Bấm <b>Xem file log</b> để mở.</li>
+      <li>Muốn trả lại như cũ (tên file, thư mục máy, giờ chụp): bấm <b>↩ Hoàn tác</b> ngay trên màn hình kết quả, hoặc sau này vào menu <b>Tệp → Hoàn tác lần sắp xếp gần nhất</b>.</li>
+      <li>Hoàn tác chỉ áp dụng cho <b>lần sắp xếp gần nhất</b>. Nếu sau đó bạn tự đổi tên, xoá hay di chuyển file thì những file đó được bỏ qua, các file còn lại vẫn về chỗ cũ.</li>
+    </ul>
+  </section>
+
+  <section id="loc-so">
+    <h2><span class="n">11</span>Lọc ảnh theo số khách chọn</h2>
+    <p class="lead">Khách nhắn "Chị ơi em chọn ảnh 2, 5, 0007 và 10-13 nhé"? Dán nguyên tin nhắn, app tìm đúng ảnh, báo số nào không có, rồi gom ảnh sang thư mục khác.</p>
+    <ol>
+      <li>Bấm <b>🔢 Lọc số</b> (hoặc <kbd>Ctrl/Cmd</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd>, menu <b>Tệp → Lọc ảnh theo số khách chọn…</b>).</li>
+      <li><b>Dán số ảnh khách chọn</b>. App tự nhặt các con số, bỏ qua chữ:
+        <ul>
+          <li><code>12</code>, <code>012</code>, <code>0012</code> là một: khớp <code>TMV_0012</code>, <code>DSC_0012</code>…</li>
+          <li><code>200-205</code> nghĩa là từ 200 đến 205 (tối đa 500 số mỗi khoảng).</li>
+          <li>Số trùng được gộp lại.</li>
+        </ul>
+      </li>
+      <li><b>Thư mục ảnh</b>: mặc định là thư mục đang mở, bấm <b>Chọn…</b> để đổi. Ở <b>Tìm trong các thư mục con</b>, bỏ tích thư mục không cần (vd. <code>File_Rác</code>).</li>
+      <li>Bấm <b>Kiểm tra</b>. Kết quả: <i>Tìm thấy 6/7 số · 12 file</i>; từng số kèm tên file; số <b>không tìm thấy</b> tô đỏ, bấm <b>Copy danh sách thiếu</b> để nhắn lại hỏi khách.</li>
+      <li>Gom ảnh:
+        <ul>
+          <li><b>Copy tới…</b>: chép ảnh khách chọn sang thư mục khác (vd. <code>Ảnh khách chọn</code>), ảnh gốc giữ nguyên. Nên dùng cách này.</li>
+          <li><b>Di chuyển tới…</b>: chuyển hẳn ảnh đi.</li>
+          <li><b>Chọn trong lưới</b>: đánh dấu các ảnh đó trong lưới để chấm sao, tag, <a href="/huongdan#xuat-jpeg">xuất JPEG</a> hoặc mở Camera Raw luôn.</li>
+        </ul>
+        RAW, JPG và file <code>.xmp</code> cùng số đi theo nhau.
+      </li>
+    </ol>
+    <figure><img src="/img/hd-sx-loc-so.webp" alt="Hộp thoại Lọc ảnh theo số khách chọn, tìm thấy 6 trên 7 số, số 13 không có" loading="lazy" width="860" height="490"><figcaption>Số 13 không có trong bộ ảnh nên được báo đỏ.</figcaption></figure>
+    <div class="note"><b>Số trong tên file được lấy thế nào?</b> App lấy cụm số cuối cùng có từ 3 chữ số trở lên: <code>TMV_0012.JPG</code> → 12, <code>2026-12-11_0045.jpg</code> → 45. Vì vậy nên <a href="#sap-xep">đổi tên</a> bộ ảnh trước khi gửi khách chọn, để mỗi số là duy nhất. Nếu bộ ảnh có 2 file khác nhau cùng số (vd. 2 máy chưa đổi tên), cả hai đều được liệt kê.</div>
+  </section>
+
+  <section id="quy-trinh">
+    <h2><span class="n">12</span>Quy trình mẫu một đám cưới</h2>
+    <ol>
+      <li>Về nhà, chép thẻ từng máy vào <code>Cưới Thu Hà - Quang Huy/May A</code>, <code>/May B</code>, <code>/Nha gai</code>.</li>
+      <li>Mở thư mục tổng, bấm <b>🗂 Sắp xếp</b>. Tên ảnh <code>TMV</code> (hoặc tên cô dâu chú rể), nhập lệch giờ máy B, tích Nhà Gái. <b>Xem trước</b> → <b>Bắt đầu sắp xếp</b>.</li>
+      <li>Đặt tên thư mục: <i>Lễ Vu Quy (Nhà Gái)</i>, <i>Lễ Thành Hôn</i>.</li>
+      <li>Lọc ảnh trong PhotoPick: chọn <b>RAW + JPG gộp chung</b>, chấm sao, tag ảnh đẹp, xoá ảnh hỏng (xem <a href="/huongdan#chon-anh">hướng dẫn chọn ảnh</a>).</li>
+      <li>Xuất JPEG bản xem trước gửi khách (có số trên tên file).</li>
+      <li>Khách gửi danh sách số: dán vào <b>🔢 Lọc số</b> → <b>Copy tới…</b> thư mục <code>Khách chọn</code> → mở RAW trong Camera Raw/Lightroom để chỉnh.</li>
+    </ol>
+  </section>
+
+  <section id="hoi-dap">
+    <h2><span class="n">13</span>Hỏi đáp &amp; lỗi thường gặp</h2>
+    <h3>Tôi muốn tên mặc định khác TMV?</h3>
+    <p>Gõ tên mới ở ô <b>Tên ảnh (tiền tố)</b>, lần sau app tự điền lại. Trong <b>Đổi tên hàng loạt</b>, sửa phần trước <code>_{seq:4}</code> của mẫu tên; app cũng nhớ mẫu lần trước.</p>
+    <h3>Ảnh bị xếp sai thứ tự sau khi đổi tên?</h3>
+    <ul>
+      <li>Kiểm tra <a href="#lech-gio">lệch giờ</a> giữa các máy.</li>
+      <li>Ảnh không có giờ chụp (đã qua app khác, ảnh chụp màn hình) thì app dùng ngày sửa file. Dùng thứ tự <b>Số file nối tiếp</b> trong Đổi tên hàng loạt.</li>
+    </ul>
+    <h3>Vì sao có ảnh vào File_Lẻ?</h3>
+    <p>Ảnh đó thiếu cặp JPG hoặc RAW. Nếu máy bạn chỉ chụp JPG (hoặc chỉ RAW), bỏ tích <b>Chỉ đặt tên ảnh có đủ cặp JPG + RAW</b>.</p>
+    <h3>Báo lỗi "không ghi được giờ" ở một số file?</h3>
+    <p>File đang mở trong app khác, file chỉ đọc, hoặc định dạng RAW không cho ghi. Đóng app khác rồi chạy lại, hoặc bỏ tích <b>Ghi giờ đã chỉnh lệch vào file ảnh</b> (thứ tự đánh số vẫn đúng).</p>
+    <h3>Thư mục trên ổ mạng, ổ ngoài có dùng được không?</h3>
+    <p>Được. Ổ chậm thì bước đọc giờ chụp lâu hơn. Không rút ổ khi đang chạy; nếu lỡ rút, cắm lại và dùng <a href="#hoan-tac">Hoàn tác</a>.</p>
+    <h3>Lọc số không tìm thấy ảnh dù ảnh có trong thư mục?</h3>
+    <p>Kiểm tra đã tích đúng thư mục con chưa, và tên file có số ở cuối không (<code>TMV_0012.JPG</code> được; <code>anh-dep.jpg</code> không có số). Ảnh <code>File_Rác</code> chỉ là file không phải ảnh nên thường bỏ tích.</p>
+    <p>Còn thắc mắc? Xem <a href="/huongdan">hướng dẫn chung</a> hoặc nhắn <a href="https://www.facebook.com/TungMuVang" target="_blank" rel="noopener">Tùng Mũ Vàng</a>.</p>
+  </section>
+
+  </article>
+</div>
+
+<footer>
+  <div class="wrap">
+    <div>© 2026 TMV PhotoPick · Tùng Mũ Vàng</div>
+    <div>
+      <a href="/">Trang chủ</a>
+      <a href="/capnhat">Có gì mới</a>
+      <a href="https://www.facebook.com/TungMuVang" target="_blank" rel="noopener">Hỗ trợ</a>
+      <a href="https://www.tungmuvang.in/" target="_blank" rel="noopener">tungmuvang.in</a>
+    </div>
+  </div>
+</footer>
+<a class="totop" id="totop" href="#" aria-label="Lên đầu trang">↑</a>
+
+<script>
+(function () {
+  var links = [].slice.call(document.querySelectorAll('.toc a[href^="#"]'));
+  var secs = links.map(function (a) { return document.querySelector(a.getAttribute('href')); });
+  function spy() {
+    var y = window.scrollY + 120, cur = 0;
+    secs.forEach(function (s, i) { if (s && s.offsetTop <= y) cur = i; });
+    links.forEach(function (a, i) { a.classList.toggle('on', i === cur); });
+    document.getElementById('totop').classList.toggle('show', window.scrollY > 600);
+  }
+  window.addEventListener('scroll', spy, { passive: true });
+  spy();
+  document.getElementById('menu').onclick = function () { document.body.classList.toggle('toc-open'); };
+  links.forEach(function (a) { a.addEventListener('click', function () { document.body.classList.remove('toc-open'); }); });
+  // tìm nhanh: lọc mục lục theo nội dung từng phần
+  var norm = function (s) { return s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd'); };
+  document.getElementById('q').addEventListener('input', function () {
+    var q = norm(this.value.trim());
+    links.forEach(function (a, i) { a.style.display = !q || (secs[i] && norm(secs[i].textContent).indexOf(q) >= 0) ? '' : 'none'; });
+  });
+})();
+</script>
+</body>
+</html>

@@ -163,6 +163,7 @@ footer a:hover{color:var(--text)}
     <a href="#doi-ten-thu-tu">10. Đổi tên đúng thứ tự chụp</a>
     <a href="#sap-xep-nhieu-may">10.1 Sắp xếp bộ ảnh nhiều máy</a>
     <a href="#loc-so">10.2 Lọc ảnh theo số khách chọn</a>
+    <a href="/huongdan/sap-xep-doi-ten">📘 Hướng dẫn chi tiết sắp xếp ↗</a>
     <a href="#thanh-cong-cu">11. Bố cục thanh công cụ</a>
     <a href="#metadata">12. Caption, keyword IPTC</a>
     <a href="#mau-iptc">13. Mẫu IPTC &amp; biến</a>
@@ -344,6 +345,7 @@ footer a:hover{color:var(--text)}
   <!-- 10 -->
   <section id="doi-ten-thu-tu">
     <h2><span class="n">10</span>Đổi tên đúng thứ tự chụp (số file quay vòng 9999 → 0001)</h2>
+    <div class="note"><b>📘 Hướng dẫn chi tiết từng bước, có hình:</b> <a href="/huongdan/sap-xep-doi-ten">Sắp xếp, đổi tên &amp; lọc ảnh khách chọn</a>.</div>
     <p class="lead">Máy ảnh đánh số file tới <b>9999</b> rồi quay về <b>0001</b>. Nếu xếp theo tên, ảnh 0001 mới chụp sẽ bị đẩy lên trước ảnh 9998, 9999 chụp trước đó. PhotoPick đánh số theo <b>thời gian chụp</b> nên bộ ảnh luôn liền mạch.</p>
     <div class="tbl"><table>
       <tr><th>Tên trên thẻ</th><th>Thời gian chụp</th><th>Sau khi đổi tên <code>TMV_{seq:4}</code></th></tr>
@@ -373,9 +375,9 @@ footer a:hover{color:var(--text)}
     <h2><span class="n">10.1</span>Sắp xếp &amp; đổi tên bộ ảnh nhiều máy (cưới, sự kiện)</h2>
     <p class="lead">Chụp cưới 2–3 máy, mỗi máy lệch giờ một chút, có máy nhà gái riêng? Một lần bấm: chỉnh lệch giờ, gom tất cả vào thư mục theo ngày, đánh số liên tục đúng thứ tự chụp.</p>
     <ol>
-      <li>Chép ảnh mỗi máy vào <b>một thư mục con</b> trong cùng <b>thư mục tổng</b>, JPG và RAW để cạnh nhau. Ví dụ: <code>Cưới Lan Anh/May A</code>, <code>Cưới Lan Anh/May B</code>, <code>Cưới Lan Anh/Nha gai</code>.</li>
+      <li>Chép ảnh mỗi máy vào <b>một thư mục con</b> trong cùng <b>thư mục tổng</b>, JPG và RAW để cạnh nhau. Ví dụ: <code>Cưới Thu Hà/May A</code>, <code>Cưới Thu Hà/May B</code>, <code>Cưới Thu Hà/Nha gai</code>.</li>
       <li>Mở thư mục tổng, bấm <b>🗂 Sắp xếp</b> trên thanh công cụ (hoặc <kbd>Ctrl/Cmd</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd>, menu <b>Tệp → Sắp xếp &amp; đổi tên bộ ảnh nhiều máy</b>).</li>
-      <li>Nhập <b>tên ảnh</b> (vd. <code>CAN</code> → <code>CAN_0001</code>, <code>CAN_0002</code>…; app nhớ cho lần sau), <b>số bắt đầu</b>, <b>số chữ số</b>.</li>
+      <li>Nhập <b>tên ảnh</b> (vd. <code>TMV</code> → <code>TMV_0001</code>, <code>TMV_0002</code>…; app nhớ cho lần sau), <b>số bắt đầu</b>, <b>số chữ số</b>.</li>
       <li>Với từng máy:
         <ul>
           <li><b>Lệch giờ (phút)</b>: máy chạy <b>nhanh</b> 30 phút nhập <b>-30</b>; chạy <b>chậm</b> 1 tiếng nhập <b>60</b>. Mẹo: chụp cùng một khoảnh khắc bằng mọi máy, so giờ trong bảng thông tin để biết lệch bao nhiêu.</li>
@@ -387,6 +389,7 @@ footer a:hover{color:var(--text)}
       <li>Xong, đặt lại tên thư mục ngày nếu muốn (vd. <i>Lễ Vu Quy</i>, <i>Lễ Thành Hôn</i>) rồi bấm <b>Xong</b>.</li>
     </ol>
     <div class="tip"><b>Có file log và hoàn tác:</b> mọi thay đổi được ghi vào file <code>PhotoPick_SapXep_….txt</code> trong thư mục tổng. Muốn trả lại như cũ (tên, thư mục và giờ chụp): bấm <b>↩ Hoàn tác</b> ngay sau khi xong, hoặc menu <b>Tệp → Hoàn tác lần sắp xếp gần nhất</b>.</div>
+    <p>Xem <a href="/huongdan/sap-xep-doi-ten#sap-xep">hướng dẫn chi tiết có hình</a>: cách tính lệch giờ, Nhà Gái, File_Lẻ, hoàn tác, quy trình mẫu một đám cưới.</p>
     <div class="note">Chạy lại nhiều lần trên cùng bộ ảnh vẫn được (đánh số lại, không bị thêm đuôi). Thư mục máy cũ trống được dọn đi.</div>
   </section>
 
@@ -395,11 +398,12 @@ footer a:hover{color:var(--text)}
     <p class="lead">Khách nhắn "em chọn 12, 45, 0123, 200 đến 205"? Dán nguyên tin nhắn, app tìm đúng ảnh và báo số nào không có.</p>
     <ol>
       <li>Bấm <b>🔢 Lọc số</b> (hoặc <kbd>Ctrl/Cmd</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd>).</li>
-      <li>Dán danh sách số. <code>200-205</code> nghĩa là từ 200 đến 205. Số <code>12</code> khớp với ảnh <code>CAN_0012</code>, <code>DSC_0012</code>…</li>
+      <li>Dán danh sách số. <code>200-205</code> nghĩa là từ 200 đến 205. Số <code>12</code> khớp với ảnh <code>TMV_0012</code>, <code>DSC_0012</code>…</li>
       <li>Chọn thư mục ảnh, bỏ tích thư mục con không cần tìm. Bấm <b>Kiểm tra</b>.</li>
       <li>Xem kết quả: số tìm thấy kèm tên file, các số <b>không tìm thấy</b> tô đỏ (bấm <b>Copy danh sách thiếu</b> để gửi lại khách hỏi).</li>
       <li>Bấm <b>Copy tới…</b> / <b>Di chuyển tới…</b> để gom ảnh khách chọn sang thư mục khác (RAW, JPG và file .xmp đi cùng), hoặc <b>Chọn trong lưới</b> để tag, chấm sao, xuất JPEG luôn.</li>
     </ol>
+    <p>Xem <a href="/huongdan/sap-xep-doi-ten#loc-so">hướng dẫn chi tiết có hình</a>.</p>
   </section>
 
   <!-- 11 -->
@@ -653,7 +657,7 @@ footer a:hover{color:var(--text)}
 
 <script>
 (function () {
-  var links = [].slice.call(document.querySelectorAll('.toc a'));
+  var links = [].slice.call(document.querySelectorAll('.toc a[href^="#"]'));
   var secs = links.map(function (a) { return document.querySelector(a.getAttribute('href')); });
   function spy() {
     var y = window.scrollY + 120, cur = 0;
