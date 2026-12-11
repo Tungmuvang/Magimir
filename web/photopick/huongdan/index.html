@@ -4,14 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hướng dẫn sử dụng TMV PhotoPick · Đầy đủ tính năng</title>
-<meta name="description" content="Hướng dẫn chi tiết TMV PhotoPick: cài đặt, đăng nhập, nhập ảnh từ thẻ nhớ, chấm sao, tag, nhãn màu, gộp RAW + JPEG, lọc ảnh AI (trùng, mờ, nhắm mắt), caption IPTC, Code Replacement, Camera Raw, xuất JPEG, phím tắt.">
+<meta name="description" content="Hướng dẫn chi tiết TMV PhotoPick: cài đặt, đăng nhập, nhập ảnh từ thẻ nhớ, chấm sao, tag, nhãn màu, gộp hoặc tách RAW + JPEG, đổi tên đúng thứ tự chụp, caption IPTC, Code Replacement, Camera Raw, xuất JPEG, phím tắt.">
 <link rel="canonical" href="https://photopick.tungmuvang.in/huongdan">
 <link rel="icon" type="image/webp" href="/img/icon.webp">
 <meta name="theme-color" content="#0d0d0f">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://photopick.tungmuvang.in/huongdan">
 <meta property="og:title" content="Hướng dẫn sử dụng TMV PhotoPick">
-<meta property="og:description" content="Từ cài đặt đến giao ảnh: nhập thẻ nhớ, chấm sao, lọc ảnh AI, caption IPTC, Camera Raw, xuất JPEG và phím tắt.">
+<meta property="og:description" content="Từ cài đặt đến giao ảnh: nhập thẻ nhớ, chấm sao, đổi tên đúng thứ tự chụp, caption IPTC, Camera Raw, xuất JPEG và phím tắt.">
 <meta property="og:image" content="https://photopick.tungmuvang.in/img/og-share.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -138,7 +138,7 @@ footer a:hover{color:var(--text)}
     <p>Toàn bộ tính năng và cách dùng, từ lúc cài app đến lúc giao ảnh cho khách hay gửi toà soạn. Trong bài, <kbd>Ctrl/Cmd</kbd> nghĩa là <kbd>Ctrl</kbd> trên Windows và <kbd>⌘ Cmd</kbd> trên Mac.</p>
     <div class="flow">
       <a href="#nhap-anh">① Nhập ảnh từ thẻ</a><span>→</span>
-      <a href="#phan-tich">② AI lọc ảnh xấu</a><span>→</span>
+      <a href="#doi-ten-thu-tu">② Sắp xếp đúng thứ tự chụp</a><span>→</span>
       <a href="#chon-anh">③ Chấm sao, tag</a><span>→</span>
       <a href="#metadata">④ Caption, keyword</a><span>→</span>
       <a href="#copy-doi-ten">⑤ Copy / đổi tên</a><span>→</span>
@@ -158,10 +158,13 @@ footer a:hover{color:var(--text)}
     <a href="#nhap-anh">5. Nhập ảnh từ thẻ nhớ</a>
     <a href="#xem-anh">6. Xem ảnh lớn, zoom, so sánh</a>
     <a href="#chon-anh">7. Chấm sao, tag, nhãn màu</a>
-    <a href="#raw-jpeg">8. Gộp RAW + JPEG</a>
+    <a href="#raw-jpeg">8. RAW + JPEG: gộp hay tách</a>
     <a href="#loc-sap-xep">9. Lọc &amp; sắp xếp</a>
-    <a href="#phan-tich">10. Phân tích AI</a>
-    <a href="#nham-mat">11. Lọc nhắm mắt &amp; Gemini</a>
+    <a href="#doi-ten-thu-tu">10. Đổi tên đúng thứ tự chụp</a>
+    <a href="#sap-xep-nhieu-may">10.1 Sắp xếp bộ ảnh nhiều máy</a>
+    <a href="#loc-so">10.2 Lọc ảnh theo số khách chọn</a>
+    <a href="/huongdan/sap-xep-doi-ten">📘 Hướng dẫn chi tiết sắp xếp ↗</a>
+    <a href="#thanh-cong-cu">11. Bố cục thanh công cụ</a>
     <a href="#metadata">12. Caption, keyword IPTC</a>
     <a href="#mau-iptc">13. Mẫu IPTC &amp; biến</a>
     <a href="#code-replacement">14. Code Replacement</a>
@@ -199,7 +202,7 @@ footer a:hover{color:var(--text)}
     <div class="warn"><b>macOS báo "app bị hỏng" hoặc không mở được?</b> Mở <b>Terminal</b>, dán lần lượt 2 lệnh rồi Enter:
       <br><code>xattr -cr "/Applications/TMV PhotoPick.app"</code>
       <br><code>codesign --force --deep -s - "/Applications/TMV PhotoPick.app"</code></div>
-    <div class="tip"><b>Cài bản mới đè lên bản cũ</b> thì mọi cài đặt, mẫu IPTC, bản quyền và kết quả phân tích vẫn được giữ nguyên.</div>
+    <div class="tip"><b>Cài bản mới đè lên bản cũ</b> thì mọi cài đặt, mẫu IPTC và bản quyền vẫn được giữ nguyên.</div>
   </section>
 
   <!-- 2 -->
@@ -226,10 +229,10 @@ footer a:hover{color:var(--text)}
     <h2><span class="n">3</span>Làm quen giao diện</h2>
     <figure><img src="/img/luoi-anh.webp" alt="Giao diện lưới ảnh TMV PhotoPick" loading="lazy"><figcaption>Màn hình chính: thư mục bên trái, lưới ảnh ở giữa, bảng thông tin &amp; metadata bên phải.</figcaption></figure>
     <div class="grid2">
-      <div class="card"><h4>Thanh công cụ (trên cùng)</h4><p>Mở thư mục, Nhập ảnh, ✨ Phân tích, các bộ lọc (tag, sao, nhãn, loại file, AI), ô tìm kiếm, sắp xếp, cỡ thumbnail, tài khoản, Cài đặt, Trợ giúp.</p></div>
+      <div class="card"><h4>Thanh công cụ (mặc định ở trên)</h4><p>Mở thư mục, Nhập ảnh, 🗂 Sắp xếp (bộ ảnh nhiều máy), 🔢 Lọc số (số khách chọn), các bộ lọc (tag, sao, nhãn, loại file), ô tìm kiếm, sắp xếp, cỡ thumbnail, tài khoản, nút <b>⟳ Cập nhật</b>, Cài đặt, Trợ giúp. Đặt được ở trên, dưới, trái, phải: xem <a href="#thanh-cong-cu">mục 11</a>.</p></div>
       <div class="card"><h4>Cột trái</h4><p><b>Thư mục đang mở</b> dạng sơ đồ từng cấp (bấm cấp nào mở cấp đó) kèm thư mục con, danh sách <b>Gần đây</b> và <b>Ổ đĩa / thẻ nhớ</b> đang cắm vào máy.</p></div>
-      <div class="card"><h4>Lưới ảnh (giữa)</h4><p>Mỗi ô hiện tên file, số sao, nhãn màu, dấu tag, loại file (JPG, NEF, NEF+JPG…) và chip AI (TRÙNG, MỜ, NHẮM MẮT…).</p></div>
-      <div class="card"><h4>Bảng thông tin (phải)</h4><p>Ngày chụp, máy ảnh, ống kính, thông số phơi sáng, kết quả phân tích, và khung sửa <b>Metadata IPTC</b>. Ẩn/hiện bằng nút ⓘ.</p></div>
+      <div class="card"><h4>Lưới ảnh (giữa)</h4><p>Mỗi ô hiện tên file, số sao, nhãn màu, dấu tag, loại file (JPG, NEF, NEF+JPG…).</p></div>
+      <div class="card"><h4>Bảng thông tin (phải)</h4><p>Ngày chụp, máy ảnh, ống kính, thông số phơi sáng và khung sửa <b>Metadata IPTC</b>. Ẩn/hiện bằng nút ⓘ.</p></div>
     </div>
     <p>Thanh trạng thái dưới cùng cho biết số ảnh, số ảnh đang chọn, số ảnh đã tag và tiến trình công việc chạy nền.</p>
   </section>
@@ -309,15 +312,20 @@ footer a:hover{color:var(--text)}
 
   <!-- 8 -->
   <section id="raw-jpeg">
-    <h2><span class="n">8</span>Gộp RAW + JPEG</h2>
-    <p class="lead">Chụp RAW + JPEG cùng lúc? App gộp 2 file cùng tên thành <b>1 ô ảnh</b>, ô hiện nhãn như <b>NEF+JPG</b>.</p>
+    <h2><span class="n">8</span>RAW + JPEG: gộp chung hay tách riêng</h2>
+    <p class="lead">Chụp RAW + JPEG cùng lúc? Chọn cách hiển thị ở ô <b>loại file</b> trên thanh công cụ:</p>
+    <ul>
+      <li><b>Tất cả file (JPG, RAW)</b> (mặc định): mỗi file 1 ô riêng; file JPG đứng ngay trước file RAW cùng tên.</li>
+      <li><b>RAW + JPG gộp chung</b>: ảnh có <b>đủ cả RAW và JPG</b> cùng tên gộp thành 1 ô, ô hiện nhãn như <b>NEF+JPG</b>. Ảnh chỉ có 1 loại vẫn để riêng.</li>
+      <li><b>Chỉ RAW</b> / <b>Chỉ JPG</b> / <b>Định dạng khác</b>: chỉ hiện loại file đó.</li>
+    </ul>
+    <p>Khi gộp chung:</p>
     <ul>
       <li>Chấm sao, tag, nhãn màu, caption áp dụng cho <b>cả 2 file</b>.</li>
       <li>Copy, di chuyển, đổi tên, xoá: cả 2 file đi cùng nhau và nhận cùng tên mới.</li>
       <li>Mở bằng Camera Raw / Photoshop / kéo ra ngoài: dùng file <b>RAW</b>.</li>
       <li>Bảng thông tin hiện dòng <b>"File RAW kèm theo"</b>.</li>
     </ul>
-    <p>Tắt/bật: <b>Cài đặt → Chọn ảnh &amp; metadata → Gộp RAW + JPEG cùng tên thành 1 ảnh</b>.</p>
   </section>
 
   <!-- 9 -->
@@ -328,67 +336,86 @@ footer a:hover{color:var(--text)}
       <li><b>Tất cả / Đã tag / Chưa tag</b>.</li>
       <li><b>Sao:</b> Tất cả sao, từ ≥ 1 sao đến ≥ 4 sao, hoặc đúng 5 sao.</li>
       <li><b>Nhãn màu:</b> Tất cả nhãn, Không có nhãn, hoặc từng màu.</li>
-      <li><b>Loại file:</b> Tất cả loại file, Chỉ RAW, Chỉ JPEG, Định dạng khác.</li>
-      <li><b>✨ AI:</b> Ảnh nên bỏ, Ảnh đạt, Ảnh trùng, Tấm đẹp nhất mỗi nhóm, Ảnh mờ, Quá tối / cháy sáng, Nhắm mắt (sau khi <a href="#phan-tich">phân tích</a>).</li>
+      <li><b>Loại file:</b> Tất cả file (JPG, RAW), RAW + JPG gộp chung, Chỉ RAW, Chỉ JPG, Định dạng khác (xem <a href="#raw-jpeg">mục 8</a>).</li>
       <li><b>Ô tìm kiếm:</b> tìm theo tên file, caption, keyword.</li>
     </ul>
-    <p><b>Sắp xếp</b> theo ngày chụp (cũ → mới hoặc mới → cũ), tên file, số sao, ngày sửa file, dung lượng (ô sắp xếp góc phải thanh công cụ). Khi chụp nhiều máy cùng lúc, sắp theo <b>ngày chụp</b> để ảnh xếp đúng thứ tự sự kiện.</p>
+    <p><b>Sắp xếp</b> theo ngày chụp (cũ → mới hoặc mới → cũ), <b>số file nối tiếp (9999→0001)</b>, tên file, số sao, ngày sửa file, dung lượng. Khi chụp nhiều máy cùng lúc, sắp theo <b>ngày chụp</b> để ảnh xếp đúng thứ tự sự kiện. Ảnh chụp cùng một giây được xếp theo số file, và đúng thứ tự cả khi số file quay vòng 9999 → 0001 (xem <a href="#doi-ten-thu-tu">mục 10</a>).</p>
   </section>
 
   <!-- 10 -->
-  <section id="phan-tich">
-    <h2><span class="n">10</span>Phân tích AI: ảnh trùng, mờ, tối, nhắm mắt</h2>
-    <figure><img src="/img/phan-tich-ai.webp" alt="Phân tích ảnh tự động bằng AI" loading="lazy"><figcaption>Hộp thoại ✨ Phân tích ảnh tự động.</figcaption></figure>
+  <section id="doi-ten-thu-tu">
+    <h2><span class="n">10</span>Đổi tên đúng thứ tự chụp (số file quay vòng 9999 → 0001)</h2>
+    <div class="note"><b>📘 Hướng dẫn chi tiết từng bước, có hình:</b> <a href="/huongdan/sap-xep-doi-ten">Sắp xếp, đổi tên &amp; lọc ảnh khách chọn</a>.</div>
+    <p class="lead">Máy ảnh đánh số file tới <b>9999</b> rồi quay về <b>0001</b>. Nếu xếp theo tên, ảnh 0001 mới chụp sẽ bị đẩy lên trước ảnh 9998, 9999 chụp trước đó. PhotoPick đánh số theo <b>thời gian chụp</b> nên bộ ảnh luôn liền mạch.</p>
+    <div class="tbl"><table>
+      <tr><th>Tên trên thẻ</th><th>Thời gian chụp</th><th>Sau khi đổi tên <code>TMV_{seq:4}</code></th></tr>
+      <tr><td>IMG_9998.CR3</td><td>10:00:01</td><td>TMV_0001.CR3</td></tr>
+      <tr><td>IMG_9999.CR3</td><td>10:00:02</td><td>TMV_0002.CR3</td></tr>
+      <tr><td>IMG_0001.CR3</td><td>10:00:03</td><td>TMV_0003.CR3</td></tr>
+      <tr><td>IMG_0002.CR3</td><td>10:00:04</td><td>TMV_0004.CR3</td></tr>
+    </table></div>
     <ol>
-      <li>Mở thư mục ảnh, bấm <b>✨ Phân tích</b> hoặc <kbd>Ctrl/Cmd</kbd>+<kbd>J</kbd>.</li>
-      <li>Chọn những gì cần tìm:
+      <li>Chọn ảnh cần đổi tên (<kbd>Ctrl/Cmd</kbd>+<kbd>A</kbd> để chọn hết), bấm <kbd>Ctrl/Cmd</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd> (<b>Đổi tên hàng loạt</b>).</li>
+      <li>Nhập <b>Mẫu tên file</b>, ví dụ <code>{date}_{seq:4}</code>, và <b>Số thứ tự bắt đầu</b>.</li>
+      <li>Chọn <b>Đánh số theo thứ tự</b>:
         <ul>
-          <li><b>Ảnh trùng &amp; chụp liên tiếp gần giống nhau</b>: gom nhóm, giữ lại <b>tấm đẹp nhất</b> (nét nhất, sáng đẹp, không nhắm mắt; ưu tiên tấm bạn đã chấm sao).</li>
-          <li><b>Ảnh mờ, rung, lệch nét</b>.</li>
-          <li><b>Ảnh quá tối / cháy sáng</b>.</li>
-          <li><b>Nhắm mắt</b>, xem <a href="#nham-mat">mục 11</a>.</li>
+          <li><b>Thời gian chụp</b> (khuyên dùng): theo giờ chụp trong EXIF; ảnh chụp liên tiếp cùng một giây thì theo số file nối tiếp.</li>
+          <li><b>Số file nối tiếp</b>: …9998, 9999, 0001, 0002… (dùng khi ảnh không có giờ chụp).</li>
+          <li><b>Đúng thứ tự đang hiển thị</b> trong lưới, hoặc <b>Tên file A → Z</b>.</li>
         </ul>
       </li>
-      <li>Chọn <b>Độ nhạy</b>: <b>Thấp</b> (chỉ báo lỗi rõ ràng), <b>Vừa</b> (khuyên dùng), <b>Cao</b> (khắt khe, báo nhiều hơn). Đổi độ nhạy sau khi phân tích cũng được, kết quả cập nhật ngay.</li>
-      <li>Bấm <b>Bắt đầu phân tích</b>. Đóng hộp thoại để <b>chạy nền</b> và tiếp tục chấm ảnh.</li>
+      <li>Xem dòng <b>Ví dụ</b>: tên mới của <b>ảnh đầu</b> và <b>ảnh cuối</b>. Đúng ý thì bấm <b>Thực hiện</b>.</li>
     </ol>
-    <h3>Dùng kết quả</h3>
-    <ul>
-      <li>Ô ảnh hiện chip: <b>★ ĐẸP NHẤT</b>, <b>TRÙNG</b>, <b>MỜ</b>, <b>TỐI</b>, <b>CHÁY</b>, <b>NHẮM MẮT</b>.</li>
-      <li>Bảng tổng kết có nút <b>Xem</b> từng loại, cùng 3 nút nhanh:
+    <div class="tip"><b>Đổi tên lại nhiều lần không bị thêm đuôi -1:</b> app đổi qua tên tạm trước rồi mới đặt tên mới, nên tên mới trùng tên cũ của ảnh khác trong cùng đợt vẫn đúng. File <code>.xmp</code>, <code>.wav</code> và file RAW/JPEG gộp chung được đổi theo.</div>
+    <p>Khi <a href="#nhap-anh">nhập ảnh từ thẻ nhớ</a> có đổi tên, ảnh cũng được đánh số theo thời gian chụp như trên. Trong lưới, chọn sắp xếp <b>Số file (nối tiếp 9999→0001)</b> để xem ảnh theo số file mà vẫn đúng thứ tự.</p>
+    <div class="note">Đang xem <b>Tất cả file (JPG, RAW)</b> thì JPG và RAW cùng tên là 2 ảnh riêng, nhận 2 số khác nhau. Muốn cả cặp nhận cùng một tên mới, chọn <b>RAW + JPG gộp chung</b> trước khi đổi tên.</div>
+  </section>
+
+  <section id="sap-xep-nhieu-may">
+    <h2><span class="n">10.1</span>Sắp xếp &amp; đổi tên bộ ảnh nhiều máy (cưới, sự kiện)</h2>
+    <p class="lead">Chụp cưới 2–3 máy, mỗi máy lệch giờ một chút, có máy nhà gái riêng? Một lần bấm: chỉnh lệch giờ, gom tất cả vào thư mục theo ngày, đánh số liên tục đúng thứ tự chụp.</p>
+    <ol>
+      <li>Chép ảnh mỗi máy vào <b>một thư mục con</b> trong cùng <b>thư mục tổng</b>, JPG và RAW để cạnh nhau. Ví dụ: <code>Cưới Thu Hà/May A</code>, <code>Cưới Thu Hà/May B</code>, <code>Cưới Thu Hà/Nha gai</code>.</li>
+      <li>Mở thư mục tổng, bấm <b>🗂 Sắp xếp</b> trên thanh công cụ (hoặc <kbd>Ctrl/Cmd</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd>, menu <b>Tệp → Sắp xếp &amp; đổi tên bộ ảnh nhiều máy</b>).</li>
+      <li>Nhập <b>tên ảnh</b> (vd. <code>TMV</code> → <code>TMV_0001</code>, <code>TMV_0002</code>…; app nhớ cho lần sau), <b>số bắt đầu</b>, <b>số chữ số</b>.</li>
+      <li>Với từng máy:
         <ul>
-          <li><b>Chọn ảnh nên bỏ</b> → nhấn <kbd>Delete</kbd> để đưa vào Thùng rác, hoặc <kbd>Ctrl/Cmd</kbd>+<kbd>Shift</kbd>+<kbd>M</kbd> để chuyển sang thư mục khác.</li>
-          <li><b>Gắn nhãn Đỏ cho ảnh nên bỏ</b>, để xem lại trong Lightroom.</li>
-          <li><b>Tag ảnh đạt</b>.</li>
+          <li><b>Lệch giờ (phút)</b>: máy chạy <b>nhanh</b> 30 phút nhập <b>-30</b>; chạy <b>chậm</b> 1 tiếng nhập <b>60</b>. Mẹo: chụp cùng một khoảnh khắc bằng mọi máy, so giờ trong bảng thông tin để biết lệch bao nhiêu.</li>
+          <li><b>Nhà Gái tách riêng</b>: ảnh máy này vào thư mục riêng <code>2026-12-11 Nhà Gái</code> và được đánh số trước trong ngày.</li>
         </ul>
       </li>
-    </ul>
-    <div class="note"><b>Kết quả chỉ là gợi ý.</b> App không tự xoá hay sửa ảnh nào. Kết quả được lưu lại, mở lại thư mục không phải phân tích lại. Ảnh cố ý xoá phông mạnh hoặc lia máy có thể bị coi là "mờ", hãy xem lại trước khi bỏ.</div>
-    <p>Mọi phân tích chạy <b>offline ngay trên máy bạn</b>, ảnh không gửi đi đâu.</p>
+      <li>Tuỳ chọn: gom theo ngày chụp; chỉ đặt tên ảnh đủ cặp JPG + RAW (ảnh thiếu cặp vào <code>File_Lẻ</code>); chuyển video vào <code>File_Video</code>, file khác vào <code>File_Rác</code>; ghi giờ đã chỉnh vào file (cả JPG và RAW).</li>
+      <li>Bấm <b>Xem trước</b>: xem số ảnh, các thư mục ngày, tên mới của ảnh đầu và ảnh cuối. Đúng ý thì bấm <b>Bắt đầu sắp xếp</b>.</li>
+      <li>Xong, đặt lại tên thư mục ngày nếu muốn (vd. <i>Lễ Vu Quy</i>, <i>Lễ Thành Hôn</i>) rồi bấm <b>Xong</b>.</li>
+    </ol>
+    <div class="tip"><b>Có file log và hoàn tác:</b> mọi thay đổi được ghi vào file <code>PhotoPick_SapXep_….txt</code> trong thư mục tổng. Muốn trả lại như cũ (tên, thư mục và giờ chụp): bấm <b>↩ Hoàn tác</b> ngay sau khi xong, hoặc menu <b>Tệp → Hoàn tác lần sắp xếp gần nhất</b>.</div>
+    <p>Xem <a href="/huongdan/sap-xep-doi-ten#sap-xep">hướng dẫn chi tiết có hình</a>: cách tính lệch giờ, Nhà Gái, File_Lẻ, hoàn tác, quy trình mẫu một đám cưới.</p>
+    <div class="note">Chạy lại nhiều lần trên cùng bộ ảnh vẫn được (đánh số lại, không bị thêm đuôi). Thư mục máy cũ trống được dọn đi.</div>
+  </section>
+
+  <section id="loc-so">
+    <h2><span class="n">10.2</span>Lọc ảnh theo số khách chọn</h2>
+    <p class="lead">Khách nhắn "em chọn 12, 45, 0123, 200 đến 205"? Dán nguyên tin nhắn, app tìm đúng ảnh và báo số nào không có.</p>
+    <ol>
+      <li>Bấm <b>🔢 Lọc số</b> (hoặc <kbd>Ctrl/Cmd</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd>).</li>
+      <li>Dán danh sách số. <code>200-205</code> nghĩa là từ 200 đến 205. Số <code>12</code> khớp với ảnh <code>TMV_0012</code>, <code>DSC_0012</code>…</li>
+      <li>Chọn thư mục ảnh, bỏ tích thư mục con không cần tìm. Bấm <b>Kiểm tra</b>.</li>
+      <li>Xem kết quả: số tìm thấy kèm tên file, các số <b>không tìm thấy</b> tô đỏ (bấm <b>Copy danh sách thiếu</b> để gửi lại khách hỏi).</li>
+      <li>Bấm <b>Copy tới…</b> / <b>Di chuyển tới…</b> để gom ảnh khách chọn sang thư mục khác (RAW, JPG và file .xmp đi cùng), hoặc <b>Chọn trong lưới</b> để tag, chấm sao, xuất JPEG luôn.</li>
+    </ol>
+    <p>Xem <a href="/huongdan/sap-xep-doi-ten#loc-so">hướng dẫn chi tiết có hình</a>.</p>
   </section>
 
   <!-- 11 -->
-  <section id="nham-mat">
-    <h2><span class="n">11</span>Lọc ảnh nhắm mắt &amp; kiểm tra lại bằng Gemini</h2>
-    <h3>Cách app tìm người nhắm mắt (offline)</h3>
+  <section id="thanh-cong-cu">
+    <h2><span class="n">11</span>Bố cục thanh công cụ</h2>
+    <p>Vào <b>Cài đặt → 🎨 Giao diện → Bố cục thanh công cụ</b>, hoặc menu <b>Xem → Vị trí thanh công cụ</b>:</p>
     <ul>
-      <li>Quét cả ảnh và từng vùng nhỏ để tìm <b>mọi khuôn mặt</b>, kể cả ảnh cưới, ảnh tập thể đông người (tối đa 30 mặt/ảnh).</li>
-      <li>Cắt riêng từng khuôn mặt ở độ phân giải gốc để đo độ mở mí mắt.</li>
-      <li>Phân biệt <b>cười híp mắt</b> và <b>nhìn xuống</b> với nhắm mắt thật, để bớt báo nhầm.</li>
-      <li>Bỏ qua mặt quá nhỏ (dưới khoảng 40 điểm ảnh), quay nghiêng hẳn hoặc bị che.</li>
+      <li><b>Phía trên</b> (mặc định), <b>Phía dưới</b>: thanh nằm ngang.</li>
+      <li><b>Bên trái</b>, <b>Bên phải</b>: thanh thành cột dọc, các bộ lọc xếp chồng, hợp với màn hình rộng.</li>
+      <li><b>Kiểu nút</b>: <b>Biểu tượng + chữ</b>, hoặc <b>Gọn: chỉ biểu tượng</b> để dành chỗ cho ô tìm kiếm và bộ lọc.</li>
     </ul>
-    <p>Bảng thông tin của ảnh ghi ví dụ: <i>"5 khuôn mặt, 1 nhắm mắt"</i>. Lọc nhanh: bộ lọc ✨ → <b>Nhắm mắt</b>.</p>
-    <h3>Kiểm tra lại bằng Gemini (online, tuỳ chọn)</h3>
-    <p>Muốn chính xác hơn, cho AI Gemini của Google xem lại những ảnh <b>nghi nhắm mắt</b>:</p>
-    <ol>
-      <li>Trong hộp thoại ✨ Phân tích, mở mục <b>🌐 Kiểm tra lại nhắm mắt bằng Gemini</b>.</li>
-      <li>Bấm <b>Lấy khoá miễn phí ↗</b>. Trang Google AI Studio mở ra: đăng nhập Google → <b>Create API key</b> → copy khoá.</li>
-      <li>Dán khoá vào ô, bấm <b>Lưu khoá</b>. App kiểm tra khoá; báo <b>"Đã lưu khoá …abcd"</b> là được.</li>
-      <li>Bấm <b>Kiểm tra lại N ảnh nghi nhắm mắt</b>. Lần đầu app hỏi bạn có đồng ý gửi ảnh khuôn mặt hay không.</li>
-      <li>Ảnh Gemini xác nhận nhắm mắt hiện chip <b>NHẮM MẮT ✓</b>; ảnh Gemini thấy mắt mở sẽ hết bị báo.</li>
-    </ol>
-    <div class="warn"><b>Về riêng tư:</b> app chỉ gửi <b>ảnh cắt nhỏ các khuôn mặt</b> của những ảnh nghi ngờ, không gửi cả bức ảnh, tên file hay thông tin khác. Với khoá miễn phí, Google có thể dùng dữ liệu gửi lên để cải thiện sản phẩm. Không dùng Gemini thì không có gì rời khỏi máy.</div>
-    <div class="tip"><b>Giới hạn miễn phí:</b> Gemini giới hạn số lượt mỗi phút và mỗi ngày. Chạm giới hạn mỗi phút, app tự chờ rồi chạy tiếp; hết lượt trong ngày, app báo và ngày mai dùng tiếp được. Khoá được lưu mã hoá trên máy bạn; muốn gỡ, xoá trống ô rồi bấm <b>Lưu khoá</b>.</div>
+    <p>Nút <b>⟳</b> cạnh nút Cài đặt ⚙ dùng để kiểm tra bản cập nhật; có bản mới thì nút hiện chấm đỏ, bấm vào để xem nội dung và cập nhật.</p>
   </section>
 
   <!-- 12 -->
@@ -457,7 +484,7 @@ footer a:hover{color:var(--text)}
       <tr><td>Kéo ảnh sang app khác</td><td>Kéo ô ảnh thả vào Photoshop, email, Zalo, trình duyệt…</td></tr>
       <tr><td>Copy đường dẫn file</td><td>Chuột phải → <b>Copy đường dẫn file</b></td></tr>
     </table></div>
-    <p>Hộp thoại copy/di chuyển/đổi tên có <b>Mẫu tên file</b> (dùng <a href="#mau-iptc">biến</a>), <b>Số thứ tự bắt đầu</b> và dòng <b>Ví dụ</b> để xem trước. File <code>.xmp</code>, <code>.wav</code> (ghi âm) và file RAW/JPEG cặp đôi đi kèm được chuyển và đổi tên cùng.</p>
+    <p>Hộp thoại copy/di chuyển/đổi tên có <b>Mẫu tên file</b> (dùng <a href="#mau-iptc">biến</a>), <b>Số thứ tự bắt đầu</b> và dòng <b>Ví dụ</b> để xem trước. File <code>.xmp</code>, <code>.wav</code> (ghi âm) và file RAW/JPEG cặp đôi đi kèm được chuyển và đổi tên cùng. Ô <b>Đánh số theo thứ tự</b> chọn thứ tự cho <code>{seq}</code>: xem <a href="#doi-ten-thu-tu">mục 10</a>.</p>
     <div class="tip"><b>Quy trình giao ảnh nhanh:</b> lọc <b>Đã tag</b> → <kbd>Ctrl/Cmd</kbd>+<kbd>A</kbd> → <kbd>Ctrl/Cmd</kbd>+<kbd>Shift</kbd>+<kbd>Y</kbd> copy sang thư mục "Giao khách".</div>
   </section>
 
@@ -499,8 +526,8 @@ footer a:hover{color:var(--text)}
     <figure><img src="/img/giao-dien-mau.webp" alt="Giao diện màu TMV PhotoPick" loading="lazy"><figcaption>6 giao diện màu và màu nhấn tuỳ chọn.</figcaption></figure>
     <div class="grid2">
       <div class="card"><h4>👤 Tài khoản &amp; bản quyền</h4><p>Thông tin tài khoản Google, mã bản quyền, giấy chứng nhận, đăng xuất. Chế độ dùng thử hiện số ảnh còn chấm sao được.</p></div>
-      <div class="card"><h4>🎨 Giao diện</h4><p>6 giao diện: Tối, Đen tuyền, Mũ Vàng, Xanh đêm, Xám trung tính (chuẩn để đánh giá màu), Sáng. 8 màu nhấn hoặc tự chọn. Bật/tắt hiệu ứng khởi động.</p></div>
-      <div class="card"><h4>⭐ Chọn ảnh &amp; metadata</h4><p>Gộp RAW + JPEG; tự chuyển ảnh sau khi chấm; luôn ghi metadata ra file .xmp riêng (kể cả JPEG); file Code Replacement và ký tự bao code.</p></div>
+      <div class="card"><h4>🎨 Giao diện</h4><p>6 giao diện: Tối, Đen tuyền, Mũ Vàng, Xanh đêm, Xám trung tính (chuẩn để đánh giá màu), Sáng. 8 màu nhấn hoặc tự chọn. Bố cục thanh công cụ (trên, dưới, trái, phải, gọn). Bật/tắt hiệu ứng khởi động.</p></div>
+      <div class="card"><h4>⭐ Chọn ảnh &amp; metadata</h4><p>Tự chuyển ảnh sau khi chấm; luôn ghi metadata ra file .xmp riêng (kể cả JPEG); file Code Replacement và ký tự bao code.</p></div>
       <div class="card"><h4>🖌 Ứng dụng chỉnh sửa</h4><p>App mở bằng <kbd>Ctrl/Cmd</kbd>+<kbd>E</kbd>; đường dẫn Photoshop cho Camera Raw.</p></div>
       <div class="card"><h4>⟳ Cập nhật &amp; bộ nhớ</h4><p>Tự kiểm tra bản cập nhật, kiểm tra ngay, xoá cache thumbnail (khi ổ đĩa đầy).</p></div>
       <div class="card"><h4>ℹ Giới thiệu &amp; liên hệ</h4><p>Phiên bản, Facebook, email, website, group thợ ảnh và các sản phẩm khác của Tùng Mũ Vàng.</p></div>
@@ -513,7 +540,7 @@ footer a:hover{color:var(--text)}
     <ul>
       <li>Mỗi lần mở app mà bạn còn dùng bản cũ, <b>bảng cập nhật hiện giữa màn hình</b>, ghi rõ các tính năng mới. Xem xong, bấm <b>Cập nhật ngay</b> / <b>Tải về</b> để cập nhật, hoặc <b>Bỏ qua</b> để dùng tiếp bản đang có. App chỉ tải khi bạn bấm và tự chọn đúng file cho Windows / Mac chip Apple / Mac Intel.</li>
       <li>Xem lịch sử mọi phiên bản: <a href="/capnhat">Có gì mới</a>.</li>
-      <li>Kiểm tra thủ công: menu <b>Trợ giúp → Kiểm tra cập nhật…</b> hoặc <b>Cài đặt → Cập nhật &amp; bộ nhớ → Kiểm tra cập nhật ngay</b>.</li>
+      <li>Kiểm tra thủ công: bấm nút <b>⟳</b> cạnh nút ⚙ trên thanh công cụ (có chấm đỏ là đang có bản mới), menu <b>Trợ giúp → Kiểm tra cập nhật…</b> hoặc <b>Cài đặt → Cập nhật &amp; bộ nhớ → Kiểm tra cập nhật ngay</b>.</li>
       <li>Không muốn nhắc lại một bản nào đó: bấm <b>Không nhắc bản này nữa</b>.</li>
     </ul>
   </section>
@@ -537,11 +564,12 @@ footer a:hover{color:var(--text)}
       <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd></td><td>Chọn tất cả ảnh đã tag</td></tr>
       <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>S</kbd></td><td>Lưu metadata IPTC</td></tr>
       <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>T</kbd></td><td>Áp dụng mẫu IPTC</td></tr>
-      <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>J</kbd></td><td>Phân tích AI: trùng, mờ, sai sáng, nhắm mắt</td></tr>
       <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>G</kbd></td><td>Nhập ảnh từ thẻ nhớ</td></tr>
       <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>R</kbd></td><td>Mở bằng Camera Raw</td></tr>
       <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>E</kbd></td><td>Mở bằng ứng dụng chỉnh sửa</td></tr>
       <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>Shift</kbd>+<kbd>Y</kbd> / <kbd>M</kbd> / <kbd>R</kbd></td><td>Copy / Di chuyển / Đổi tên</td></tr>
+      <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd></td><td>Sắp xếp &amp; đổi tên bộ ảnh nhiều máy</td></tr>
+      <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd></td><td>Lọc ảnh theo số khách chọn</td></tr>
       <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd></td><td>Xuất JPEG thu nhỏ</td></tr>
       <tr><td><kbd>F1</kbd></td><td>Bảng phím tắt</td></tr>
       <tr><td>Chuột phải vào ảnh</td><td>Menu nhanh: tag, sao, nhãn, mẫu, xuất, copy, đổi tên, mở bằng…</td></tr>
@@ -578,15 +606,10 @@ footer a:hover{color:var(--text)}
     <p>Cần cài Adobe Photoshop. Nếu app không tự tìm thấy, chọn đường dẫn trong <b>Cài đặt → Ứng dụng chỉnh sửa</b>.</p>
     <h3>Không chấm sao được nữa</h3>
     <p>Bạn đang ở chế độ dùng thử và đã chấm đủ 2.000 ảnh. Đăng nhập Google (miễn phí) để dùng không giới hạn.</p>
-    <h3>Nhắm mắt báo sai</h3>
+    <h3>Đổi tên xong ảnh bị sai thứ tự</h3>
     <ul>
-      <li>Báo nhầm nhiều: chọn độ nhạy <b>Thấp</b> hoặc dùng <a href="#nham-mat">Kiểm tra lại bằng Gemini</a>.</li>
-      <li>Bỏ sót: chọn độ nhạy <b>Cao</b>. Mặt quá nhỏ, quay nghiêng hẳn, đeo kính đen sẽ được bỏ qua.</li>
-    </ul>
-    <h3>Gemini báo lỗi</h3>
-    <ul>
-      <li><b>"Khoá không hợp lệ"</b>: copy lại khoá từ Google AI Studio, không thừa dấu cách.</li>
-      <li><b>"Hết lượt miễn phí hôm nay"</b>: chờ sang ngày hôm sau.</li>
+      <li>Trong hộp thoại đổi tên, chọn <b>Đánh số theo: Thời gian chụp</b>. Ảnh chụp nhiều máy thì chỉnh giờ các máy khớp nhau trước khi chụp.</li>
+      <li>Ảnh không có giờ chụp (ảnh đã qua phần mềm khác xoá EXIF): chọn <b>Số file nối tiếp</b>.</li>
     </ul>
     <h3>Mac báo "app bị hỏng"</h3>
     <p>Xem lệnh Terminal ở <a href="#cai-dat">mục 1</a>.</p>
@@ -634,7 +657,7 @@ footer a:hover{color:var(--text)}
 
 <script>
 (function () {
-  var links = [].slice.call(document.querySelectorAll('.toc a'));
+  var links = [].slice.call(document.querySelectorAll('.toc a[href^="#"]'));
   var secs = links.map(function (a) { return document.querySelector(a.getAttribute('href')); });
   function spy() {
     var y = window.scrollY + 120, cur = 0;

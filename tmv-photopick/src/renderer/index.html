@@ -10,6 +10,7 @@
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
     <symbol id="i-folder" viewBox="0 0 24 24"><path fill="currentColor" d="M3 6.5A2.5 2.5 0 0 1 5.5 4h4.1c.7 0 1.3.3 1.8.8L12.6 6H18.5A2.5 2.5 0 0 1 21 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/></symbol>
     <symbol id="i-folder-open" viewBox="0 0 24 24"><path fill="currentColor" d="M3 6.5A2.5 2.5 0 0 1 5.5 4h4.1c.7 0 1.3.3 1.8.8L12.6 6H17.5A2.5 2.5 0 0 1 20 8.5V10H8.2a2.5 2.5 0 0 0-2.4 1.8L3.6 19.4A2.5 2.5 0 0 1 3 17.7z"/><path fill="currentColor" d="M8.2 11.5h13.1c.8 0 1.4.8 1.2 1.6l-1.7 5.6a2 2 0 0 1-1.9 1.3H5.2c-.8 0-1.4-.8-1.2-1.6l1.9-5.6c.3-.8 1.1-1.3 2.3-1.3z" opacity=".75"/></symbol>
+    <symbol id="i-update" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M20 12a8 8 0 1 1-2.34-5.66M20 4v4.5h-4.5M12 8v6m-2.6-2.6L12 14l2.6-2.6"/></symbol>
     <symbol id="i-clock" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z"/></symbol>
     <symbol id="i-drive" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M3 13l2.6-7.2A2 2 0 0 1 7.5 4.5h9a2 2 0 0 1 1.9 1.3L21 13v4.5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 13h18"/><circle cx="17" cy="16.3" r="1.2" fill="currentColor"/></symbol>
     <symbol id="i-card" viewBox="0 0 24 24"><path fill="currentColor" d="M8 2.5h8.5A2.5 2.5 0 0 1 19 5v14a2.5 2.5 0 0 1-2.5 2.5h-9A2.5 2.5 0 0 1 5 19V5.5zM9 5v3.5h1.6V5zm3 0v3.5h1.6V5zm3 0v3.5h1.6V5z"/></symbol>
@@ -19,11 +20,13 @@
     <div class="sp-brand"><img src="icon.png" alt=""><div><b>TMV PhotoPick</b><span>Chọn ảnh đẹp từ hàng nghìn tấm · © Tùng Mũ Vàng</span></div></div>
     <div class="sp-bar"><i></i></div>
   </div>
+  <div id="macbar"></div>
   <header id="toolbar">
     <div class="group">
       <button id="btn-open" class="btn" title="Mở thư mục (Ctrl/Cmd+O)">📂<span class="t"> Mở thư mục</span></button>
       <button id="btn-ingest" class="btn primary" title="Nhập ảnh từ thẻ nhớ (Ctrl/Cmd+G)">⤓<span class="t"> Nhập ảnh</span></button>
-      <button id="btn-ai" class="btn ai" title="Tự phát hiện ảnh trùng, mờ, sai sáng, nhắm mắt (Ctrl/Cmd+J)">✨<span class="t"> Phân tích</span></button>
+      <button id="btn-organize" class="btn" title="Sắp xếp &amp; đổi tên bộ ảnh nhiều máy (Ctrl/Cmd+Shift+O)">🗂<span class="t"> Sắp xếp</span></button>
+      <button id="btn-codes" class="btn" title="Lọc ảnh theo số khách chọn (Ctrl/Cmd+Shift+L)">🔢<span class="t"> Lọc số</span></button>
     </div>
     <div class="group filters">
       <div class="seg" id="f-tag" role="radiogroup" aria-label="Lọc theo tag">
@@ -31,16 +34,6 @@
         <button data-v="tagged">Đã tag</button>
         <button data-v="untagged">Chưa tag</button>
       </div>
-      <select id="f-ai" title="Lọc theo kết quả phân tích tự động">
-        <option value="">✨ Tất cả ảnh</option>
-        <option value="bad">⚠ Ảnh nên bỏ</option>
-        <option value="good">✓ Ảnh đạt</option>
-        <option value="dup">Ảnh trùng / giống nhau</option>
-        <option value="best">Tấm đẹp nhất mỗi nhóm</option>
-        <option value="blur">Ảnh mờ / rung</option>
-        <option value="exposure">Quá tối / cháy sáng</option>
-        <option value="eyes">Nhắm mắt</option>
-      </select>
       <select id="f-rating" title="Lọc theo số sao tối thiểu">
         <option value="0">★ Tất cả sao</option>
         <option value="1">≥ ★</option>
@@ -59,9 +52,10 @@
         <option value="Purple">Tím</option>
       </select>
       <select id="f-type" title="Lọc theo loại file">
-        <option value="">Tất cả loại file</option>
+        <option value="">Tất cả file (JPG, RAW)</option>
+        <option value="pair">RAW + JPG gộp chung</option>
         <option value="raw">Chỉ RAW</option>
-        <option value="jpeg">Chỉ JPEG</option>
+        <option value="jpeg">Chỉ JPG</option>
         <option value="other">Định dạng khác</option>
       </select>
       <input id="f-search" type="search" placeholder="Tìm tên, caption, keyword…" spellcheck="false">
@@ -70,6 +64,7 @@
       <select id="sort" title="Sắp xếp">
         <option value="date">Ngày chụp ↑</option>
         <option value="date-desc">Ngày chụp ↓</option>
+        <option value="seq">Số file (nối tiếp 9999→0001)</option>
         <option value="name">Tên file</option>
         <option value="rating">Số sao</option>
         <option value="mtime">Ngày sửa file</option>
@@ -78,6 +73,7 @@
       <input id="thumb-size" type="range" min="110" max="360" step="10" title="Kích thước thumbnail">
       <button id="btn-info" class="btn icon" title="Ẩn/hiện bảng thông tin (Ctrl/Cmd+I)">ⓘ</button>
       <button id="btn-account" class="btn acc-btn" title="Tài khoản &amp; bản quyền"><span class="acc-av" id="acc-av">?</span><span class="t" id="acc-label">Tài khoản</span></button>
+      <button id="btn-update" class="btn icon" title="Kiểm tra bản cập nhật"><svg class="ic"><use href="#i-update"/></svg><i class="dot" hidden></i></button>
       <button id="btn-settings" class="btn icon" title="Cài đặt">⚙</button>
       <button id="btn-help" class="btn icon" title="Phím tắt (F1)">?</button>
     </div>
@@ -221,7 +217,7 @@
           </label>
           <label>Thư mục con theo mẫu <input id="ing-folder" placeholder="{YYYY}/{date}"></label>
           <label>Đổi tên file theo mẫu <span class="muted small">(để trống = giữ tên gốc)</span>
-            <input id="ing-rename" placeholder="{date}_{seq:4}"></label>
+            <input id="ing-rename" placeholder="TMV_{seq:4}"></label>
           <div class="two">
             <label>Số thứ tự bắt đầu <input id="ing-seq" type="number" min="0" value="1"></label>
             <label>Áp dụng mẫu IPTC <select id="ing-tpl"><option value="">— Không —</option></select></label>
@@ -253,15 +249,107 @@
       </label>
       <label>Mẫu tên file <span class="muted small">(để trống = giữ tên gốc)</span><input id="tr-template" placeholder="{date}_{name}"></label>
       <label>Số thứ tự bắt đầu <input id="tr-seq" type="number" value="1" min="0"></label>
-      <p class="muted small">Ví dụ: <b id="tr-example"></b></p>
+      <label>Đánh số theo thứ tự
+        <select id="tr-order">
+          <option value="shot">Thời gian chụp (đúng thứ tự khi số file quay vòng 9999 → 0001)</option>
+          <option value="number">Số file nối tiếp (…9998, 9999, 0001, 0002…)</option>
+          <option value="view">Đúng thứ tự đang hiển thị trong lưới</option>
+          <option value="name">Tên file A → Z</option>
+        </select>
+      </label>
+      <div class="muted small tr-preview" id="tr-example"></div>
       <details class="tokens"><summary>Các biến có thể dùng</summary>
         <p><code>{name}</code> tên gốc · <code>{seq}</code> <code>{seq:4}</code> số thứ tự · <code>{date}</code> YYYY-MM-DD · <code>{time}</code> hhmmss ·
           <code>{YYYY}</code> <code>{YY}</code> <code>{MM}</code> <code>{DD}</code> <code>{hh}</code> <code>{mm}</code> <code>{ss}</code> ·
           <code>{camera}</code> <code>{make}</code> <code>{lens}</code> <code>{iso}</code> <code>{serial}</code> <code>{rating}</code> <code>{folder}</code> <code>{ext}</code></p>
       </details>
       <div class="dlg-actions">
+        <a href="#" class="btn link" data-link="https://photopick.tungmuvang.in/huongdan/sap-xep-doi-ten#doi-ten">📘 Hướng dẫn</a>
+        <span class="spacer"></span>
         <button value="cancel" class="btn">Huỷ</button>
         <button value="ok" class="btn primary" id="tr-ok">Thực hiện</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Sắp xếp & đổi tên bộ ảnh nhiều máy -->
+  <dialog id="dlg-org" class="dlg wide">
+    <form method="dialog">
+      <h2>🗂 Sắp xếp &amp; đổi tên bộ ảnh nhiều máy</h2>
+      <div data-step="setup">
+        <label>Thư mục tổng <span class="muted small">(mỗi thư mục con là ảnh của 1 máy, JPG và RAW để cạnh nhau)</span>
+          <div class="pick"><input id="org-base" readonly placeholder="Chọn thư mục…"><button type="button" class="btn" id="org-pick">Chọn…</button></div>
+        </label>
+        <div class="org-row">
+          <label>Tên ảnh (tiền tố)<input id="org-prefix" placeholder="TMV" spellcheck="false"></label>
+          <label>Số bắt đầu<input id="org-start" type="number" min="0" value="1"></label>
+          <label>Số chữ số<select id="org-digits"><option value="3">3 (001)</option><option value="4" selected>4 (0001)</option><option value="5">5 (00001)</option></select></label>
+        </div>
+        <div class="muted small" id="org-name-ex"></div>
+        <div class="field-title">Các máy ảnh (thư mục con) <span class="muted small">· máy chạy nhanh 30 phút thì nhập <b>-30</b>, chậm 1 tiếng nhập <b>60</b></span></div>
+        <div class="org-cams-wrap"><table class="org-cams"><thead><tr><th>Thư mục</th><th>JPG</th><th>RAW</th><th>Video</th><th>Lệch giờ (phút)</th><th>Nhà Gái tách riêng</th></tr></thead><tbody id="org-cams"></tbody></table></div>
+        <div class="org-opts">
+          <label class="check"><input type="checkbox" id="org-bydate" checked> Gom ảnh mọi máy vào thư mục theo <b>ngày chụp</b> (vd. 2026-12-11)</label>
+          <label class="check"><input type="checkbox" id="org-pair" checked> Chỉ đặt tên ảnh có đủ cặp <b>JPG + RAW</b>; ảnh thiếu cặp chuyển vào <code>File_Lẻ</code></label>
+          <label class="check"><input type="checkbox" id="org-junk" checked> Chuyển video vào <code>File_Video</code>, file không phải ảnh vào <code>File_Rác</code></label>
+          <label class="check"><input type="checkbox" id="org-writeshift" checked> Ghi giờ đã chỉnh lệch vào file ảnh (cả JPG và RAW)</label>
+          <label class="org-inline">Đuôi tên thư mục Nhà Gái <input id="org-bride" value="Nhà Gái"></label>
+        </div>
+      </div>
+      <div data-step="preview" hidden>
+        <div id="org-summary"></div>
+        <div class="org-prev" id="org-prev"></div>
+        <p class="muted small">Ảnh được đánh số liên tục cho mọi máy: theo ngày, trong cùng ngày <b>Nhà Gái trước</b>, rồi theo giờ chụp đã chỉnh lệch. Số file quay vòng 9999 → 0001 vẫn đúng thứ tự. File <code>.xmp</code> đi theo ảnh. Làm xong có file log và nút <b>Hoàn tác</b>.</p>
+      </div>
+      <div data-step="run" hidden>
+        <progress id="org-bar" max="1" value="0"></progress>
+        <div id="org-ptext" class="muted small"></div>
+      </div>
+      <div data-step="done" hidden>
+        <div id="org-result"></div>
+        <div id="org-folders"></div>
+      </div>
+      <div class="dlg-actions">
+        <button type="button" class="btn link" id="org-undo" hidden>↩ Hoàn tác</button>
+        <button type="button" class="btn link" id="org-log" hidden>Xem file log</button>
+        <a href="#" class="btn link" data-link="https://photopick.tungmuvang.in/huongdan/sap-xep-doi-ten#sap-xep">📘 Hướng dẫn</a>
+        <span class="spacer"></span>
+        <button type="button" class="btn" id="org-cancel">Huỷ</button>
+        <button type="button" class="btn" id="org-back" hidden>‹ Quay lại</button>
+        <button type="button" class="btn primary" id="org-next">Xem trước ›</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Lọc ảnh theo số khách chọn -->
+  <dialog id="dlg-codes" class="dlg wide">
+    <form method="dialog">
+      <h2>🔢 Lọc ảnh theo số khách chọn</h2>
+      <div class="cols">
+        <div>
+          <label>Dán số ảnh khách chọn <span class="muted small">(dán nguyên tin nhắn cũng được; <code>200-205</code> = từ 200 đến 205)</span>
+            <textarea id="cd-text" rows="9" placeholder="Ví dụ: 12, 45, 0123&#10;200-205"></textarea></label>
+          <label>Thư mục ảnh
+            <div class="pick"><input id="cd-root" readonly placeholder="Chọn thư mục…"><button type="button" class="btn" id="cd-pick">Chọn…</button></div>
+          </label>
+          <div id="cd-subs-wrap" hidden>
+            <div class="field-title">Tìm trong các thư mục con <span class="muted small">(bỏ tích thư mục không cần)</span></div>
+            <div id="cd-subs" class="cd-subs"></div>
+          </div>
+        </div>
+        <div>
+          <div class="field-title">Kết quả</div>
+          <div id="cd-result" class="cd-result muted small">Dán số rồi bấm <b>Kiểm tra</b>.</div>
+        </div>
+      </div>
+      <div class="dlg-actions">
+        <button type="button" class="btn" id="cd-check">Kiểm tra</button>
+        <a href="#" class="btn link" data-link="https://photopick.tungmuvang.in/huongdan/sap-xep-doi-ten#loc-so">📘 Hướng dẫn</a>
+        <span class="spacer"></span>
+        <button type="button" class="btn" id="cd-close">Đóng</button>
+        <button type="button" class="btn" id="cd-select" disabled title="Chọn các ảnh tìm thấy trong lưới để chấm sao, tag, xuất…">Chọn trong lưới</button>
+        <button type="button" class="btn" id="cd-copy" disabled>Copy tới…</button>
+        <button type="button" class="btn primary" id="cd-move" disabled>Di chuyển tới…</button>
       </div>
     </form>
   </dialog>
@@ -295,39 +383,6 @@
         <a href="#" class="rv-web" data-link="https://photopick.tungmuvang.in/#danh-gia">Xem đánh giá trên web ↗</a>
         <button type="button" class="btn" id="rv-later">Để sau</button>
         <button type="button" class="btn primary" id="rv-send">Gửi đánh giá</button>
-      </div>
-    </form>
-  </dialog>
-
-  <!-- Phân tích tự động -->
-  <dialog id="dlg-ai" class="dlg">
-    <form method="dialog">
-      <h2>✨ Phân tích ảnh tự động</h2>
-      <p class="muted" id="ai-desc"></p>
-      <label class="check"><input type="checkbox" id="ai-dup" checked> Ảnh trùng &amp; ảnh chụp liên tiếp gần giống nhau (giữ tấm đẹp nhất)</label>
-      <label class="check"><input type="checkbox" id="ai-blur" checked> Ảnh mờ, rung, lệch nét</label>
-      <label class="check"><input type="checkbox" id="ai-exp" checked> Ảnh quá tối / cháy sáng</label>
-      <label class="check"><input type="checkbox" id="ai-eyes" checked> Nhắm mắt (AI nhận diện khuôn mặt, chạy offline)</label>
-      <label>Độ nhạy
-        <select id="ai-sens">
-          <option value="low">Thấp: chỉ báo lỗi rõ ràng</option>
-          <option value="mid">Vừa (khuyên dùng)</option>
-          <option value="high">Cao: khắt khe, báo nhiều hơn</option>
-        </select>
-      </label>
-      <div id="ai-progress" hidden><progress id="ai-bar" max="1" value="0"></progress><div id="ai-text" class="muted small"></div></div>
-      <div id="ai-summary" hidden></div>
-      <details id="ai-gem">
-        <summary>🌐 Kiểm tra lại nhắm mắt bằng Gemini <span class="muted">(online, tuỳ chọn)</span></summary>
-        <p class="muted small">AI của Google xem lại những ảnh <b>nghi nhắm mắt</b> để bớt báo nhầm (cười híp mắt, nhìn xuống). App chỉ gửi <b>ảnh cắt nhỏ khuôn mặt</b> của các ảnh nghi ngờ, không gửi cả bức ảnh. Cần khoá Gemini API của riêng bạn: miễn phí, có giới hạn số lượt mỗi ngày. <a href="#" data-link="https://aistudio.google.com/apikey">Lấy khoá miễn phí ↗</a></p>
-        <div class="gem-key"><input type="password" id="gem-key" placeholder="Dán khoá Gemini API vào đây" autocomplete="off" spellcheck="false"><button type="button" class="btn" id="gem-save">Lưu khoá</button></div>
-        <div id="gem-status" class="muted small"></div>
-        <div class="gem-run"><button type="button" class="btn" id="gem-run" disabled>Kiểm tra lại</button><span id="gem-text" class="muted small"></span></div>
-      </details>
-      <p class="muted small">Kết quả chỉ là gợi ý; ảnh không bị xoá hay sửa cho tới khi bạn quyết định. AI quét cả ảnh để tìm từng khuôn mặt (kể cả ảnh đông người) rồi đo mắt trên ảnh gốc; mặt quá nhỏ, quay nghiêng hẳn hoặc bị che sẽ được bỏ qua.</p>
-      <div class="dlg-actions">
-        <button type="button" class="btn" id="ai-close">Đóng</button>
-        <button type="button" class="btn primary" id="ai-start">Bắt đầu phân tích</button>
       </div>
     </form>
   </dialog>
@@ -391,12 +446,25 @@
             <div class="field-title">Giao diện màu</div>
             <div class="theme-grid" id="set-themes"></div>
             <div class="accent-row" id="set-accents"><span class="muted small">Màu nhấn:</span></div>
+            <div class="field-title">Bố cục thanh công cụ</div>
+            <div class="tb-grid" id="set-tbpos">
+              <button type="button" class="tb-opt" data-pos="top"><div class="mini-l top"><b></b><i></i></div><div class="nm">Phía trên</div></button>
+              <button type="button" class="tb-opt" data-pos="bottom"><div class="mini-l bottom"><b></b><i></i></div><div class="nm">Phía dưới</div></button>
+              <button type="button" class="tb-opt" data-pos="left"><div class="mini-l left"><b></b><i></i></div><div class="nm">Bên trái</div></button>
+              <button type="button" class="tb-opt" data-pos="right"><div class="mini-l right"><b></b><i></i></div><div class="nm">Bên phải</div></button>
+            </div>
+            <label>Kiểu nút trên thanh công cụ
+              <select id="set-tbstyle">
+                <option value="full">Biểu tượng + chữ</option>
+                <option value="compact">Gọn: chỉ biểu tượng</option>
+              </select>
+            </label>
             <label class="check"><input type="checkbox" id="set-splash"> Hiệu ứng khởi động khi mở app (ảnh bay vào, xếp hàng, chấm sao)</label>
           </section>
 
           <section data-pane="work">
             <h2>Chọn ảnh &amp; metadata</h2>
-            <label class="check"><input type="checkbox" id="set-pair"> Gộp RAW + JPEG cùng tên thành 1 ảnh (chấm sao, tag, nhãn màu, copy/move áp dụng cho cả 2 file)</label>
+            <p class="muted small">Hiển thị RAW/JPG: chọn ở ô loại file trên thanh công cụ. <b>Tất cả</b> = mỗi file 1 ô (JPG đứng trước RAW cùng tên); <b>RAW + JPG gộp chung</b> = ảnh có đủ cả RAW và JPG cùng tên gộp thành 1 ô (chấm sao, tag, nhãn màu, copy/move áp dụng cho cả 2 file), ảnh chỉ có 1 loại vẫn để riêng.</p>
             <label class="check"><input type="checkbox" id="set-auto"> Tự chuyển sang ảnh kế tiếp sau khi chấm sao / tag (mặc định tắt)</label>
             <label>Con lăn chuột khi xem ảnh lớn
               <select id="set-wheel">
@@ -473,10 +541,11 @@
         <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd></td><td>Chọn tất cả ảnh đã tag</td></tr>
         <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>S</kbd></td><td>Lưu metadata IPTC</td></tr>
         <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>T</kbd></td><td>Áp dụng mẫu IPTC cho ảnh đã chọn</td></tr>
-        <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>J</kbd></td><td>Phân tích tự động: ảnh trùng, mờ, sai sáng, nhắm mắt</td></tr>
         <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>G</kbd></td><td>Nhập ảnh từ thẻ nhớ</td></tr>
         <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>R</kbd> / <kbd>E</kbd></td><td>Mở bằng Camera Raw (Photoshop) / ứng dụng chỉnh sửa</td></tr>
         <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>Shift</kbd>+<kbd>Y</kbd> / <kbd>M</kbd> / <kbd>R</kbd></td><td>Copy / Di chuyển / Đổi tên</td></tr>
+        <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd></td><td>Sắp xếp &amp; đổi tên bộ ảnh nhiều máy</td></tr>
+        <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd></td><td>Lọc ảnh theo số khách chọn</td></tr>
         <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd></td><td>Xuất JPEG thu nhỏ (gửi tòa soạn, mạng xã hội)</td></tr>
         <tr><td>Chuột phải vào ảnh</td><td>Menu nhanh: tag, sao, nhãn, xuất, copy…</td></tr>
         <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>E</kbd></td><td>Mở bằng ứng dụng chỉnh sửa (Photoshop, Lightroom…)</td></tr>
@@ -577,6 +646,7 @@
   </dialog>
   <div id="toast" hidden></div>
   <div id="mark-flash" hidden></div>
+  <script src="seqorder.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

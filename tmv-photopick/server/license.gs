@@ -9,12 +9,15 @@
  * App gửi:  { action:'register', code, verifier, redirectUri, version, platform, machine }
  *           { action:'review', licenseId, email, stars, text, idea, version, platform }   (từ app)
  *           { action:'review', idToken, stars, text, idea }                              (từ trang web)
+ *           { action:'admin', op:'list'|'save'|'delete', idToken, notice }            (trang quản trị /admin)
  * GET ?action=reviews  -> danh sách đánh giá công khai + điểm trung bình
+ * GET ?action=notices  -> thông báo đang bật (app đọc qua photopick.tungmuvang.in/thongbao.json)
  */
 
 var CONFIG = {
   GOOGLE_CLIENT_ID: '556488568587-e5jt0lks1eenf9dculkfickqojudl7ql.apps.googleusercontent.com', // OAuth client loại Desktop (app)
   GOOGLE_CLIENT_SECRET: '', // mã bí mật của client Desktop (để trống thì đọc Script properties)
+  ADMIN_EMAILS: 'tungmuvang@gmail.com', // email được vào trang quản trị (nhiều email: cách nhau dấu phẩy)
   GOOGLE_WEB_CLIENT_ID: '556488568587-1ittf1auldl34pq2o9ll9r2unj47c638.apps.googleusercontent.com', // OAuth client loại Web application (đăng nhập trên trang web để đánh giá)
 };
 
@@ -30,6 +33,7 @@ function prop_(k) {
 function doGet(e) {
   var action = e && e.parameter && e.parameter.action;
   if (action === 'reviews') return json_(listReviews_());
+  if (action === 'notices') return json_({ notices: activeNotices_() });
   return json_({ ok: true, service: 'TMV PhotoPick license' });
 }
 
@@ -38,6 +42,7 @@ function doPost(e) {
     var req = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     if (req.action === 'register') return json_(register_(req));
     if (req.action === 'review') return json_(review_(req));
+    if (req.action === 'admin') return json_(admin_(req));
     return json_({ ok: false, error: 'Yêu cầu không hợp lệ.' });
   } catch (err) {
     return json_({ ok: false, error: 'Lỗi máy chủ: ' + (err && err.message ? err.message : err) });
@@ -193,6 +198,109 @@ function reviewSheet_() {
     sh.getRange(1, 1, 1, REVIEW_HEADERS.length).setFontWeight('bold');
   }
   return sh;
+}
+
+// ---------------- Thông báo (quản trị trên web) ----------------
+
+var NOTICE_SHEET = 'Thông báo';
+var NOTICE_FIELDS = ['id', 'title', 'body', 'buttonText', 'buttonUrl', 'from', 'until', 'minVersion', 'maxVersion', 'platforms', 'active', 'updatedAt'];
+var NOTICE_HEADERS = ['Mã', 'Tiêu đề', 'Nội dung', 'Chữ trên nút', 'Link nút', 'Từ ngày', 'Đến ngày', 'Từ bản', 'Đến bản', 'Hệ điều hành', 'Đang bật', 'Sửa lúc'];
+
+function noticeSheet_() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sh = ss.getSheetByName(NOTICE_SHEET);
+  if (!sh) {
+    sh = ss.insertSheet(NOTICE_SHEET);
+    sh.appendRow(NOTICE_HEADERS);
+    sh.setFrozenRows(1);
+    sh.getRange(1, 1, 1, NOTICE_HEADERS.length).setFontWeight('bold');
+  }
+  return sh;
+}
+
+function day_(v) {
+  if (v instanceof Date) return Utilities.formatDate(v, 'Asia/Ho_Chi_Minh', 'yyyy-MM-dd');
+  var s = String(v || '').trim();
+  return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : '';
+}
+
+function readNotices_() {
+  var data = noticeSheet_().getDataRange().getValues();
+  var out = [];
+  for (var i = 1; i < data.length; i++) {
+    var r = data[i];
+    if (!String(r[0]).trim()) continue;
+    out.push({
+      id: String(r[0]), title: String(r[1]), body: String(r[2]), buttonText: String(r[3]), buttonUrl: String(r[4]),
+      from: day_(r[5]), until: day_(r[6]), minVersion: String(r[7]), maxVersion: String(r[8]),
+      platforms: String(r[9]), active: r[10] === true || String(r[10]) === 'Có' || String(r[10]).toUpperCase() === 'TRUE',
+      updatedAt: toIso_(r[11]), row: i + 1,
+    });
+  }
+  return out;
+}
+
+/** Thông báo đang bật, đúng định dạng app đọc (xem src/main/notices.js). */
+function activeNotices_() {
+  return readNotices_().filter(function (n) { return n.active && n.title; }).reverse().map(function (n) {
+    var o = { id: n.id, title: n.title, body: n.body };
+    if (n.buttonUrl) o.button = { text: n.buttonText || 'Xem ngay', url: n.buttonUrl };
+    if (n.from) o.from = n.from;
+    if (n.until) o.until = n.until;
+    if (n.minVersion) o.minVersion = n.minVersion;
+    if (n.maxVersion) o.maxVersion = n.maxVersion;
+    if (n.platforms) o.platforms = n.platforms.split(',').map(function (s) { return s.trim(); }).filter(String);
+    return o;
+  });
+}
+
+/** Người gọi có phải quản trị không (Google ID token từ trang web, email nằm trong ADMIN_EMAILS). */
+function adminWho_(req) {
+  if (!req.idToken) return { error: 'Cần đăng nhập Google.' };
+  var who = reviewer_({ idToken: req.idToken });
+  if (who.error) return who;
+  var admins = String(prop_('ADMIN_EMAILS')).toLowerCase().split(',').map(function (s) { return s.trim(); });
+  if (admins.indexOf(who.email) < 0) return { error: 'Tài khoản ' + who.email + ' không có quyền quản trị.' };
+  return who;
+}
+
+function admin_(req) {
+  var who = adminWho_(req);
+  if (who.error) return { ok: false, error: who.error, denied: true };
+  if (req.op === 'list') return { ok: true, email: who.email, notices: readNotices_() };
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var sh = noticeSheet_();
+    var list = readNotices_();
+    if (req.op === 'delete') {
+      for (var i = 0; i < list.length; i++) if (list[i].id === req.id) { sh.deleteRow(list[i].row); return { ok: true }; }
+      return { ok: false, error: 'Không tìm thấy thông báo.' };
+    }
+    if (req.op === 'save') {
+      var n = req.notice || {};
+      var title = String(n.title || '').trim().slice(0, 200);
+      if (!title) return { ok: false, error: 'Chưa có tiêu đề.' };
+      var url = String(n.buttonUrl || '').trim();
+      if (url && !/^https:\/\//.test(url)) return { ok: false, error: 'Link nút phải bắt đầu bằng https://' };
+      var id = String(n.id || '').trim() || Utilities.formatDate(new Date(), 'Asia/Ho_Chi_Minh', 'yyyyMMdd-HHmmss');
+      var row = [id, title, String(n.body || '').slice(0, 4000), String(n.buttonText || '').slice(0, 60), url,
+        day_(n.from), day_(n.until), String(n.minVersion || '').trim(), String(n.maxVersion || '').trim(),
+        String(n.platforms || '').trim(), n.active ? 'Có' : 'Không', new Date()];
+      // ngày dạng chữ (không để Sheet tự đổi thành ngày giờ)
+      for (var j = 0; j < list.length; j++) {
+        if (list[j].id === id) {
+          sh.getRange(list[j].row, 1, 1, row.length).setNumberFormat('@').setValues([row]);
+          return { ok: true, id: id };
+        }
+      }
+      sh.appendRow(row);
+      return { ok: true, id: id };
+    }
+    return { ok: false, error: 'Yêu cầu không hợp lệ.' };
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 // ---------------- chung ----------------

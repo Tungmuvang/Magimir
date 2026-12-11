@@ -39,12 +39,16 @@ async function api(request, u) {
       return new Response(JSON.stringify({ ok: false, error: 'Không tải được đánh giá.' }), { status: 502, headers: J });
     }
   }
-  if (u.pathname === '/api/review' && request.method === 'POST') {
+  // gửi đánh giá (/api/review) và quản trị thông báo (/api/admin): chuyển nguyên yêu cầu tới Apps Script
+  if ((u.pathname === '/api/review' || u.pathname === '/api/admin') && request.method === 'POST') {
     const text = await request.text();
-    if (text.length > 8000) return new Response(JSON.stringify({ ok: false, error: 'Nội dung quá dài.' }), { status: 413, headers: J });
+    if (text.length > 12000) return new Response(JSON.stringify({ ok: false, error: 'Nội dung quá dài.' }), { status: 413, headers: J });
     try {
       const r = await fetch(LICENSE_URL, { method: 'POST', headers: { 'content-type': 'text/plain;charset=utf-8' }, body: text, redirect: 'follow' });
-      return new Response(await r.text(), { headers: { ...J, 'cache-control': 'no-store' } });
+      const out = await r.text();
+      // admin vừa sửa thông báo: bỏ bản lưu tạm để app nhận ngay
+      if (u.pathname === '/api/admin' && typeof caches !== 'undefined') await caches.default.delete(NOTICE_KEY);
+      return new Response(out, { headers: { ...J, 'cache-control': 'no-store' } });
     } catch (e) {
       return new Response(JSON.stringify({ ok: false, error: 'Không kết nối được máy chủ.' }), { status: 502, headers: J });
     }
@@ -52,6 +56,28 @@ async function api(request, u) {
   if (u.pathname === '/api/releases' && request.method === 'GET') return releases();
   return new Response(JSON.stringify({ ok: false, error: 'Không tìm thấy.' }), { status: 404, headers: J });
 }
+// Thông báo cho app (/thongbao.json): lấy từ sheet "Thông báo" (trang /admin), lưu tạm 2 phút.
+// Máy chủ lỗi thì trả bản đã lưu, không có thì trả file thongbao.json nhúng sẵn.
+const NOTICE_KEY = 'https://photopick.tungmuvang.in/__cache/notices';
+async function notices() {
+  const cache = typeof caches !== 'undefined' ? caches.default : null;
+  const hit = cache ? await cache.match(NOTICE_KEY) : null;
+  const at = hit ? Number(hit.headers.get('x-at') || 0) : 0;
+  const out = (text) => new Response(text, { headers: { ...J, 'cache-control': 'no-cache' } });
+  if (hit && Date.now() - at < 2 * 60 * 1000) return out(await hit.text());
+  try {
+    const r = await fetch(LICENSE_URL + '?action=notices', { redirect: 'follow' });
+    const data = r.ok ? await r.json() : null;
+    if (data && Array.isArray(data.notices)) {
+      const text = JSON.stringify({ notices: data.notices });
+      if (cache) await cache.put(NOTICE_KEY, new Response(text, { headers: { ...J, 'x-at': String(Date.now()), 'cache-control': 'public, max-age=2592000' } }));
+      return out(text);
+    }
+  } catch (e) {}
+  if (hit) return out(await hit.text());
+  return out(new TextDecoder().decode(body('/thongbao.json')));
+}
+
 // Bản sao danh sách phát hành trên GitHub cho app kiểm tra cập nhật.
 // GitHub giới hạn 60 lượt/giờ cho mỗi IP: worker chỉ hỏi GitHub 10 phút/lần, GitHub lỗi thì trả bản đã lưu.
 const REL_KEY = 'https://photopick.tungmuvang.in/__cache/releases';
@@ -84,6 +110,7 @@ export default {
   async fetch(request) {
     const u = new URL(request.url);
     if (u.pathname.startsWith('/api/')) return api(request, u);
+    if (u.pathname === '/thongbao.json') return notices();
     // tên miền cũ (gõ nhầm) -> tên miền mới
     if (u.hostname === 'photopic.tungmuvang.in') return Response.redirect('https://photopick.tungmuvang.in' + u.pathname + u.search, 301);
     let p = decodeURIComponent(u.pathname);

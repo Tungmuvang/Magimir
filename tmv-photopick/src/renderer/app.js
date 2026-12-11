@@ -101,7 +101,7 @@
     selected: new Set(),
     focus: -1,
     anchor: -1,
-    filter: { tag: 'all', rating: 0, label: '', type: '', q: '', ai: '' },
+    filter: { tag: 'all', rating: 0, label: '', type: '', q: '' },
     sort: 'date',
     cellW: 180,
     cellH: 224,
@@ -304,7 +304,6 @@
     document.title = `TMV PhotoPick — ${listing.dir}`;
     if (!sameDir && S.view.length) setFocus(0, { select: true });
     loadMeta();
-    loadAnalysisCache();
   }
 
   async function loadMeta() {
@@ -358,17 +357,6 @@
     if (f.label === 'none' && m.label) return false;
     if (f.label && f.label !== 'none' && m.label !== f.label) return false;
     if (f.type && typeOf(it) !== f.type && !(it.pair && f.type === 'raw')) return false;
-    if (f.ai) {
-      const fl = it.flags;
-      if (!fl) return false;
-      if (f.ai === 'bad' && !fl.bad) return false;
-      if (f.ai === 'good' && fl.bad) return false;
-      if (f.ai === 'dup' && !fl.group) return false;
-      if (f.ai === 'best' && !fl.best) return false;
-      if (f.ai === 'blur' && !fl.blur) return false;
-      if (f.ai === 'exposure' && !(fl.dark || fl.bright)) return false;
-      if (f.ai === 'eyes' && !fl.eyes) return false;
-    }
     if (f.q) {
       const q = f.q.toLowerCase();
       const iptc = m.iptc || {};
@@ -378,9 +366,13 @@
     return true;
   }
   const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+  const baseOf = (n) => n.replace(/\.[^.]+$/, '');
+  const extRank = (it) => ({ jpeg: 0, raw: 1 })[typeOf(it)] ?? 2;
+  const shotTime = (it) => (it.meta && it.meta.dateMs) || it.mtimeMs;
   function comparator(sort) {
-    const d = (it) => (it.meta && it.meta.dateMs) || it.mtimeMs;
-    const byName = (a, b) => collator.compare(a.name, b.name);
+    const d = shotTime;
+    // cùng tên gốc: JPG đứng trước RAW
+    const byName = (a, b) => collator.compare(baseOf(a.name), baseOf(b.name)) || extRank(a) - extRank(b) || collator.compare(a.name, b.name);
     switch (sort) {
       case 'date-desc': return (a, b) => d(b) - d(a) || byName(a, b);
       case 'name': return byName;
@@ -392,8 +384,12 @@
   }
   function applyView({ keepFocus = true } = {}) {
     const focusPath = keepFocus && S.focus >= 0 && S.view[S.focus] ? S.view[S.focus].path : null;
-    const view = S.items.filter(passes);
-    view.sort(comparator(S.sort));
+    let view = S.items.filter(passes);
+    if (S.sort === 'date' || S.sort === 'date-desc' || S.sort === 'seq') {
+      // theo thứ tự chụp; trùng giây thì theo số file nối tiếp (xử lý máy ảnh quay vòng 9999 → 0001)
+      view = SeqOrder.sortShots(view, { by: S.sort === 'seq' ? 'number' : 'shot', getTime: shotTime });
+      if (S.sort === 'date-desc') view.reverse();
+    } else view.sort(comparator(S.sort));
     S.view = view;
     S.viewIndex = new Map(view.map((it, i) => [it.path, i]));
     // bỏ chọn những ảnh bị ẩn bởi bộ lọc
@@ -494,7 +490,7 @@
     el.dataset.path = it.path;
     el.innerHTML = `<div class="imgbox"><img class="loading" alt=""><div class="tagbox" title="Tag (T)">✓</div></div>
       <div class="meta"><div class="row1"><span class="fname"></span><span class="badge"></span></div>
-      <div class="row2"><span class="stars"></span><span class="chips"></span></div></div><div class="labelbar"></div>`;
+      <div class="row2"><span class="stars"></span></div></div><div class="labelbar"></div>`;
     const img = $('img', el);
     img.onload = () => img.classList.remove('loading');
     img.onerror = () => {
@@ -524,8 +520,6 @@
     $('.stars', el).innerHTML = starsHtml(m.rating || 0);
     $('.tagbox', el).classList.toggle('on', !!m.tagged);
     $('.labelbar', el).className = 'labelbar' + (m.label ? ' lab-' + m.label : '');
-    $('.chips', el).innerHTML = chipsHtml(it.flags);
-    el.classList.toggle('flag-bad', !!(it.flags && it.flags.bad));
     const img = $('img', el);
     const box = $('.imgbox', el);
     const errEl = $('.err', box);
@@ -766,7 +760,6 @@
       add('Dung lượng', it.pair ? `${fmtSize(it.size)} + ${fmtSize(it.pairSize)} (RAW)` : fmtSize(it.size));
       if (it.pair) add('File RAW kèm theo', it.pairName);
       add('Serial', m.serial);
-      if (it.ai) add('Phân tích', describeAi(it));
       add('Đường dẫn', it.path);
       if (m.error) add('Lỗi', m.error);
     }
@@ -1385,6 +1378,12 @@
     return out.replace(/[<>:"/\\|?*]/g, '_') + ext;
   }
 
+  // Thứ tự đánh số {seq} khi copy / di chuyển / đổi tên
+  function orderForSeq(list, order) {
+    if (order === 'view') return list;
+    if (order === 'name') return [...list].sort((a, b) => collator.compare(a.name, b.name));
+    return SeqOrder.sortShots(list, { by: order === 'number' ? 'number' : 'shot', getTime: shotTime });
+  }
   async function transferDialog(mode) {
     const list = targets();
     if (!list.length) return toast('Chưa chọn ảnh nào');
@@ -1396,14 +1395,26 @@
     const key = 'transfer_' + mode;
     const saved = S.settings[key] || {};
     $('#tr-dest').value = saved.dest || '';
-    $('#tr-template').value = saved.template || (mode === 'rename' ? '{date}_{seq:4}' : '');
+    $('#tr-template').value = saved.template || (mode === 'rename' ? 'TMV_{seq:4}' : '');
     $('#tr-seq').value = saved.seq || 1;
+    $('#tr-order').value = saved.order || 'shot';
+    const ordered = () => orderForSeq(list, $('#tr-order').value);
     const upd = () => {
-      $('#tr-example').textContent = previewName($('#tr-template').value, list[0], Number($('#tr-seq').value) || 1);
+      const tpl = $('#tr-template').value;
+      const start = Number($('#tr-seq').value) || 1;
+      const l = ordered();
+      const ex = esc(previewName(tpl, l[0], start));
+      let html = `Ví dụ: <b>${esc(l[0].name)}</b> → <b>${ex}</b>`;
+      if (l.length > 1) {
+        const last = l[l.length - 1];
+        html += `<br>…<br>Ảnh cuối: <b>${esc(last.name)}</b> → <b>${esc(previewName(tpl, last, start + l.length - 1))}</b>`;
+      }
+      $('#tr-example').innerHTML = html;
     };
     upd();
     $('#tr-template').oninput = upd;
     $('#tr-seq').oninput = upd;
+    $('#tr-order').onchange = upd;
     $('#tr-pick').onclick = async () => {
       const p = await rc.pickFolder({ title: 'Chọn thư mục đích', defaultPath: $('#tr-dest').value || S.dir });
       if (p) $('#tr-dest').value = p;
@@ -1416,11 +1427,13 @@
     if (mode !== 'rename' && !dest) return toast('Chưa chọn thư mục đích', { error: true });
     const template = $('#tr-template').value;
     const startSeq = Number($('#tr-seq').value) || 1;
-    S.settings = await rc.setSettings({ [key]: { dest, template, seq: startSeq } });
+    const order = $('#tr-order').value;
+    S.settings = await rc.setSettings({ [key]: { dest, template, seq: startSeq, order } });
+    const run = ordered();
     status('Đang xử lý…');
     const pairs = {};
-    for (const it of list) if (it.pair) pairs[it.path] = [it.pair];
-    const res = await rc.transfer(list.map((i) => i.path), { mode, destDir: dest, template, startSeq, pairs });
+    for (const it of run) if (it.pair) pairs[it.path] = [it.pair];
+    const res = await rc.transfer(run.map((i) => i.path), { mode, destDir: dest, template, startSeq, pairs });
     status('');
     const errs = res.filter((r) => r.error);
     const ok = res.filter((r) => !r.error);
@@ -1432,487 +1445,6 @@
   }
 
 
-  // ------------------------- Phân tích tự động -------------------------
-  const SENS = {
-    low: { blur: 50, rel: 0.15, dark: 30, lo: 0.6, hi: 0.35, eye: 0.62, eye2: 0.7, ham: 4, dupSec: 30 },
-    mid: { blur: 110, rel: 0.25, dark: 45, lo: 0.45, hi: 0.2, eye: 0.5, eye2: 0.58, ham: 7, dupSec: 60 },
-    high: { blur: 220, rel: 0.35, dark: 60, lo: 0.3, hi: 0.12, eye: 0.42, eye2: 0.46, ham: 10, dupSec: 180 },
-  };
-  const FACE_V = 2; // khớp FACE_VERSION trong analyzeworker.js
-  const AI = { running: false, cancel: false, workers: [], checks: { dup: true, blur: true, exp: true, eyes: true } };
-
-  function popcount32(n) {
-    n -= (n >>> 1) & 0x55555555;
-    n = (n & 0x33333333) + ((n >>> 2) & 0x33333333);
-    return (((n + (n >>> 4)) & 0x0f0f0f0f) * 0x01010101) >>> 24;
-  }
-  function hamming(a, b) {
-    if (!a || !b) return 64;
-    return popcount32(parseInt(a.slice(0, 8), 16) ^ parseInt(b.slice(0, 8), 16)) + popcount32(parseInt(a.slice(8), 16) ^ parseInt(b.slice(8), 16));
-  }
-  /**
-   * Điểm nhắm mắt của một khuôn mặt (0..1). Kết hợp điểm "chớp mắt" của AI với độ mở mí mắt đo bằng hình học,
-   * bỏ qua mắt bị che khi mặt quay nghiêng, và trừ điểm khi người đó đang nhìn xuống hoặc cười híp mắt.
-   */
-  function eyeClosedScore(f) {
-    if (f.el === undefined) return Math.min(f.l, f.r); // kết quả phân tích bản cũ
-    const one = (blink, ear) => 0.5 * blink + 0.5 * Math.min(1, Math.max(0, (0.22 - ear) / 0.16));
-    const L = one(f.l, f.el);
-    const R = one(f.r, f.er);
-    const wmax = Math.max(f.wl, f.wr);
-    let s = f.wl < wmax * 0.55 ? R : f.wr < wmax * 0.55 ? L : Math.min(L, R);
-    if (f.dn > 0.45) s -= 0.15; // đang nhìn xuống: mí mắt hạ nhưng không phải nhắm
-    if (f.sm > 0.6 && f.sq > 0.35) s -= 0.1; // cười híp mắt
-    return s;
-  }
-  // mặt đủ lớn để xét mắt
-  const faceCounts = (f) => (f.px ? f.px >= 40 && f.size >= 0.02 : f.size >= 0.04);
-  function faceClosed(f, th) {
-    return faceCounts(f) && eyeClosedScore(f) >= (f.el === undefined ? th.eye : th.eye2);
-  }
-  // ảnh "nghi nhắm mắt" để gửi Gemini xem lại: có mặt gần ngưỡng hoặc vượt ngưỡng
-  function eyeSuspect(a, th) {
-    return !!(a.faces && a.fv >= FACE_V && a.faces.some((f) => faceCounts(f) && eyeClosedScore(f) >= th.eye2 - 0.15));
-  }
-  function closedFaces(a, th) {
-    // đã có kết quả Gemini thì tin Gemini
-    if (a.gem && Array.isArray(a.gem.eyes)) return a.gem.eyes.filter((e) => e === 'closed').length;
-    return (a.faces || []).filter((f) => faceClosed(f, th)).length;
-  }
-
-  /** Gắn cờ cho từng ảnh dựa trên kết quả phân tích + độ nhạy + các mục người dùng bật. */
-  function classifyAll() {
-    const th = SENS[S.settings.aiSens || 'mid'] || SENS.mid;
-    const ck = S.settings.aiChecks || AI.checks;
-    const withAi = S.items.filter((i) => i.ai);
-    const sharps = withAi.map((i) => i.ai.sharp).sort((a, b) => a - b);
-    const median = sharps.length ? sharps[Math.floor(sharps.length / 2)] : 0;
-    for (const it of S.items) {
-      const a = it.ai;
-      if (!a) {
-        it.flags = null;
-        continue;
-      }
-      const f = {};
-      const dark = a.mean < th.dark || a.lo > th.lo;
-      if (ck.exp) {
-        f.dark = dark;
-        f.bright = a.hi > th.hi || a.mean > 225;
-      }
-      // ảnh tối tự nhiên có ít chi tiết -> chỉ so ngưỡng tuyệt đối, không so với các ảnh khác
-      if (ck.blur) f.blur = a.sharp < th.blur || (!dark && withAi.length >= 6 && a.sharp < median * th.rel && a.sharp < th.blur * 3);
-      if (ck.eyes && a.faces) {
-        f.eyesN = closedFaces(a, th);
-        f.eyes = f.eyesN > 0;
-        f.gem = !!a.gem;
-      }
-      it.flags = f;
-    }
-    // ---- Nhóm ảnh trùng / gần giống (theo thời gian chụp + dHash) ----
-    if (ck.dup) {
-      const order = withAi.slice().sort((x, y) => ((x.meta && x.meta.dateMs) || x.mtimeMs) - ((y.meta && y.meta.dateMs) || y.mtimeMs));
-      const parent = new Map(order.map((i) => [i.path, i.path]));
-      const find = (p) => {
-        while (parent.get(p) !== p) {
-          parent.set(p, parent.get(parent.get(p)));
-          p = parent.get(p);
-        }
-        return p;
-      };
-      const union = (a, b) => parent.set(find(a), find(b));
-      const t = (i) => (i.meta && i.meta.dateMs) || null;
-      for (let i = 0; i < order.length; i++) {
-        for (let j = i + 1; j < Math.min(order.length, i + 15); j++) {
-          const ti = t(order[i]);
-          const tj = t(order[j]);
-          if (ti && tj && tj - ti > th.dupSec * 1000) break;
-          if (hamming(order[i].ai.hash, order[j].ai.hash) <= th.ham) union(order[i].path, order[j].path);
-        }
-      }
-      // ảnh giống hệt nhau (copy) dù chụp ở thời điểm khác
-      const exact = new Map();
-      for (const it of order) {
-        const k = it.ai.hash + '|' + it.ai.w + 'x' + it.ai.h;
-        if (exact.has(k) && hamming(it.ai.hash, exact.get(k).ai.hash) === 0) union(it.path, exact.get(k).path);
-        else exact.set(k, it);
-      }
-      const groups = new Map();
-      for (const it of order) {
-        const r = find(it.path);
-        if (!groups.has(r)) groups.set(r, []);
-        groups.get(r).push(it);
-      }
-      let gid = 0;
-      for (const g of groups.values()) {
-        if (g.length < 2) continue;
-        gid++;
-        const score = (it) => {
-          const f = it.flags;
-          const a = it.ai;
-          // nét hơn thì tốt hơn, nhưng trừ điểm theo mức cháy sáng / tối đen / lệch sáng
-          let sc = Math.log(1 + a.sharp) - 6 * a.hi - 3 * a.lo - Math.abs(a.mean - 120) / 80;
-          if (a.faces) sc -= 3 * closedFaces(a, th);
-          if (f.blur) sc -= 1;
-          if (it.meta && it.meta.rating) sc += it.meta.rating; // ưu tiên ảnh bạn đã chấm sao
-          if (it.meta && it.meta.tagged) sc += 5;
-          return sc;
-        };
-        const best = g.reduce((b, x) => (score(x) > score(b) ? x : b), g[0]);
-        for (const it of g) {
-          it.flags.group = gid;
-          it.flags.groupSize = g.length;
-          it.flags.best = it === best;
-          it.flags.dup = it !== best;
-        }
-      }
-    }
-    for (const it of S.items) {
-      const f = it.flags;
-      if (f) f.bad = !!(f.blur || f.dark || f.bright || f.eyes || f.dup);
-    }
-  }
-
-  function chipsHtml(f) {
-    if (!f) return '';
-    const c = [];
-    if (f.best) c.push(`<span class="chip best" title="Tấm đẹp nhất trong nhóm ${f.groupSize} ảnh giống nhau">★ ĐẸP NHẤT</span>`);
-    if (f.dup) c.push(`<span class="chip dup" title="Giống ${f.groupSize - 1} ảnh khác">TRÙNG</span>`);
-    if (f.blur) c.push('<span class="chip bad">MỜ</span>');
-    if (f.dark) c.push('<span class="chip bad">TỐI</span>');
-    if (f.bright) c.push('<span class="chip bad">CHÁY</span>');
-    if (f.eyes) c.push(`<span class="chip eyes"${f.gem ? ' title="Gemini đã xác nhận"' : ''}>NHẮM MẮT${f.gem ? ' ✓' : ''}</span>`);
-    return c.join('');
-  }
-
-  function describeAi(it) {
-    const a = it.ai;
-    const f = it.flags || {};
-    const parts = [];
-    parts.push(`Độ nét ${a.sharp}${f.blur ? ' (mờ)' : ''}`);
-    parts.push(`sáng ${Math.round((a.mean / 255) * 100)}%${f.dark ? ' (tối)' : f.bright ? ' (cháy sáng)' : ''}`);
-    if (a.faces) parts.push(`${a.faces.length} khuôn mặt${f.eyesN ? `, ${f.eyesN} nhắm mắt` : ''}${a.gem ? ' (Gemini đã xem lại)' : ''}`);
-    if (f.group) parts.push(`nhóm ${f.groupSize} ảnh giống nhau${f.best ? ' (đẹp nhất)' : ''}`);
-    return parts.join(' · ');
-  }
-
-  async function loadAnalysisCache() {
-    const token = S.loadToken;
-    const keys = S.items.map((i) => i.thumbKey);
-    if (!keys.length) return;
-    const map = await rc.analysisGet(keys).catch(() => ({}));
-    if (token !== S.loadToken) return;
-    let n = 0;
-    for (const it of S.items) {
-      if (map[it.thumbKey]) {
-        it.ai = map[it.thumbKey];
-        n++;
-      }
-    }
-    if (n) {
-      // chờ metadata (ngày chụp) để nhóm ảnh trùng chính xác
-      const wait = () => (S.metaLoading ? setTimeout(wait, 300) : refreshAi());
-      wait();
-    }
-  }
-
-  function refreshAi() {
-    classifyAll();
-    for (const it of S.items) updateCell(it);
-    applyView({ keepFocus: true });
-    renderAiSummary();
-  }
-
-  function aiWorkers(n) {
-    while (AI.workers.length < n) AI.workers.push(new Worker('analyzeworker.js'));
-    return AI.workers.slice(0, n);
-  }
-  function analyzeWith(w, it, wantFaces) {
-    return new Promise((resolve) => {
-      const id = Math.random();
-      const fn = (e) => {
-        if (e.data.id !== id) return;
-        w.removeEventListener('message', fn);
-        resolve(e.data);
-      };
-      w.addEventListener('message', fn);
-      w.postMessage({ id, url: previewUrl(it.path), wantFaces });
-    });
-  }
-
-  function openAiDialog() {
-    if (!S.items.length) return toast('Mở một thư mục ảnh trước');
-    const d = $('#dlg-ai');
-    const ck = S.settings.aiChecks || AI.checks;
-    $('#ai-dup').checked = ck.dup !== false;
-    $('#ai-blur').checked = ck.blur !== false;
-    $('#ai-exp').checked = ck.exp !== false;
-    $('#ai-eyes').checked = ck.eyes !== false;
-    $('#ai-sens').value = S.settings.aiSens || 'mid';
-    const done = S.items.filter((i) => i.ai).length;
-    $('#ai-desc').textContent = `${S.items.length} ảnh trong thư mục${done ? `, đã phân tích ${done}` : ''}.`;
-    $('#ai-start').textContent = done === S.items.length ? 'Áp dụng lại' : done ? 'Phân tích tiếp' : 'Bắt đầu phân tích';
-    renderAiSummary();
-    refreshGem();
-    if (!d.open) d.showModal();
-  }
-
-  async function saveAiOptions() {
-    const aiChecks = { dup: $('#ai-dup').checked, blur: $('#ai-blur').checked, exp: $('#ai-exp').checked, eyes: $('#ai-eyes').checked };
-    S.settings = await rc.setSettings({ aiChecks, aiSens: $('#ai-sens').value });
-  }
-  ['#ai-dup', '#ai-blur', '#ai-exp', '#ai-eyes', '#ai-sens'].forEach((sel) => {
-    $(sel).addEventListener('change', async () => {
-      await saveAiOptions();
-      if (S.items.some((i) => i.ai)) refreshAi();
-    });
-  });
-  $('#ai-close').onclick = () => {
-    if (AI.running) AI.cancel = true;
-    $('#dlg-ai').close();
-  };
-
-  $('#ai-start').onclick = async () => {
-    if (AI.running) return;
-    await saveAiOptions();
-    const wantFaces = $('#ai-eyes').checked;
-    // ảnh đang hiển thị được phân tích trước
-    const todo = S.view.concat(S.items.filter((i) => !S.viewIndex.has(i.path)))
-      .filter((i) => !i.ai || (wantFaces && ((!i.ai.faces && !i.ai.faceError) || (i.ai.faces && !(i.ai.fv >= FACE_V)))));
-    if (!todo.length) {
-      refreshAi();
-      return;
-    }
-    AI.running = true;
-    AI.cancel = false;
-    const token = S.loadToken;
-    $('#ai-start').disabled = true;
-    $('#ai-close').textContent = 'Chạy nền';
-    $('#ai-progress').hidden = false;
-    const bar = $('#ai-bar');
-    bar.max = todo.length;
-    bar.value = 0;
-    const started = performance.now();
-    let next = 0;
-    let done = 0;
-    let faceErr = null;
-    let pending = {};
-    const flush = () => {
-      if (Object.keys(pending).length) rc.analysisPut(pending);
-      pending = {};
-    };
-    const n = Math.max(1, Math.min(wantFaces ? 3 : 4, (navigator.hardwareConcurrency || 4) - 1));
-    async function loop(w) {
-      while (!AI.cancel && next < todo.length && token === S.loadToken) {
-        const it = todo[next++];
-        const r = await analyzeWith(w, it, wantFaces);
-        if (token !== S.loadToken) return;
-        if (r.ok) {
-          it.ai = r.result;
-          if (r.result.faceError) faceErr = r.result.faceError;
-          pending[it.thumbKey] = r.result;
-          if (Object.keys(pending).length >= 25) flush();
-        }
-        done++;
-        bar.value = done;
-        const eta = ((performance.now() - started) / done) * (todo.length - done);
-        const msg = `Đang phân tích ${done}/${todo.length} ảnh · còn khoảng ${Math.ceil(eta / 1000)} giây`;
-        $('#ai-text').textContent = msg;
-        $('#st-progress').textContent = '✨ ' + msg;
-      }
-    }
-    await Promise.all(aiWorkers(n).map(loop));
-    flush();
-    AI.running = false;
-    $('#ai-start').disabled = false;
-    $('#ai-close').textContent = 'Đóng';
-    $('#st-progress').textContent = '';
-    if (token !== S.loadToken) return;
-    $('#ai-text').textContent = `${AI.cancel ? 'Đã dừng' : 'Xong'}: ${done} ảnh trong ${((performance.now() - started) / 1000).toFixed(1)} giây.`;
-    if (faceErr) toast('Không chạy được AI nhận diện khuôn mặt: ' + faceErr, { error: true, ms: 7000 });
-    refreshAi();
-    if (!$('#dlg-ai').open) toast('✨ Phân tích xong. Chọn bộ lọc "⚠ Ảnh nên bỏ" để xem.', { ms: 5000 });
-    openAiDialog();
-  };
-
-  // ---- Kiểm tra lại bằng Gemini ----
-  const GEM = { running: false, cancel: false, status: { hasKey: false } };
-  function gemCandidates() {
-    const th = SENS[S.settings.aiSens || 'mid'] || SENS.mid;
-    return S.items.filter((i) => i.ai && !i.ai.gem && eyeSuspect(i.ai, th));
-  }
-  function renderGem() {
-    const st = GEM.status;
-    const el = $('#gem-status');
-    el.className = 'muted small';
-    el.textContent = st.hasKey ? `Đã lưu khoá ${st.hint}. Xoá ô trên rồi bấm Lưu khoá để gỡ.` : 'Chưa có khoá.';
-    if (st.hasKey) el.classList.add('ok');
-    if (GEM.running) return;
-    const n = gemCandidates().length;
-    const checked = S.items.filter((i) => i.ai && i.ai.gem).length;
-    $('#gem-run').disabled = !st.hasKey || !n;
-    $('#gem-run').textContent = n ? `Kiểm tra lại ${n} ảnh nghi nhắm mắt` : 'Kiểm tra lại';
-    $('#gem-text').textContent = !S.items.some((i) => i.ai && i.ai.fv >= FACE_V)
-      ? 'Chạy phân tích (có mục Nhắm mắt) trước.'
-      : n ? '' : checked ? `Đã xem lại ${checked} ảnh.` : 'Không có ảnh nghi nhắm mắt.';
-  }
-  async function refreshGem() {
-    GEM.status = await rc.geminiStatus().catch(() => ({ hasKey: false }));
-    renderGem();
-  }
-  $('#gem-save').onclick = async () => {
-    const btn = $('#gem-save');
-    btn.disabled = true;
-    $('#gem-status').textContent = 'Đang kiểm tra khoá…';
-    const r = await rc.geminiSetKey($('#gem-key').value);
-    btn.disabled = false;
-    GEM.status = r;
-    renderGem();
-    if (!r.ok) {
-      $('#gem-status').className = 'muted small err';
-      $('#gem-status').textContent = r.error;
-    } else {
-      $('#gem-key').value = '';
-      toast(r.hasKey ? 'Đã lưu khoá Gemini' : 'Đã gỡ khoá Gemini');
-    }
-  };
-  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-  function cropFaces(w, it, boxes) {
-    return new Promise((resolve) => {
-      const id = Math.random();
-      const fn = (e) => {
-        if (e.data.id !== id) return;
-        w.removeEventListener('message', fn);
-        resolve(e.data);
-      };
-      w.addEventListener('message', fn);
-      w.postMessage({ id, url: previewUrl(it.path), crops: boxes });
-    });
-  }
-  $('#gem-run').onclick = async () => {
-    if (GEM.running) {
-      GEM.cancel = true;
-      return;
-    }
-    const todo = gemCandidates();
-    if (!todo.length) return;
-    if (!S.settings.geminiConsent) {
-      const r = await rc.confirm({
-        message: 'Gửi ảnh khuôn mặt lên Google Gemini?',
-        detail: `App sẽ gửi ảnh cắt nhỏ các khuôn mặt trong ${todo.length} ảnh nghi nhắm mắt lên máy chủ Google để AI xem lại. Với khoá miễn phí, Google có thể dùng dữ liệu gửi lên để cải thiện sản phẩm của họ. Không gửi cả bức ảnh, không gửi tên file hay thông tin khác.`,
-        buttons: ['Đồng ý gửi', 'Huỷ'],
-      });
-      if (r !== 0) return;
-      S.settings = await rc.setSettings({ geminiConsent: true });
-    }
-    GEM.running = true;
-    GEM.cancel = false;
-    const token = S.loadToken;
-    const th = SENS[S.settings.aiSens || 'mid'] || SENS.mid;
-    const [w] = aiWorkers(1);
-    $('#gem-run').textContent = 'Dừng';
-    let done = 0;
-    let changed = 0;
-    let stop = '';
-    for (const it of todo) {
-      if (GEM.cancel || token !== S.loadToken) break;
-      $('#gem-text').textContent = `Đang hỏi Gemini ${done + 1}/${todo.length}…`;
-      $('#st-progress').textContent = `🌐 Gemini ${done + 1}/${todo.length}`;
-      // gửi tối đa 12 mặt lớn nhất đủ điều kiện xét mắt
-      const faces = it.ai.faces.filter(faceCounts).slice(0, 12);
-      const cr = await cropFaces(w, it, faces.map((f) => f.box));
-      if (!cr.ok) {
-        done++;
-        continue;
-      }
-      let r;
-      for (;;) {
-        r = await rc.geminiCheck(cr.crops);
-        if (r.ok || r.code !== 'quota' || GEM.cancel) break;
-        // chạm giới hạn mỗi phút: chờ rồi thử lại
-        for (let s = Math.ceil((r.retryMs || 30000) / 1000); s > 0 && !GEM.cancel; s--) {
-          $('#gem-text').textContent = `Gemini giới hạn số lượt mỗi phút, thử lại sau ${s} giây…`;
-          await sleep(1000);
-        }
-      }
-      if (!r.ok) {
-        stop = r.error;
-        break;
-      }
-      const before = closedFaces(it.ai, th);
-      it.ai.gem = { eyes: r.eyes, model: r.model, at: Date.now() };
-      if (closedFaces(it.ai, th) !== before) changed++;
-      rc.analysisPut({ [it.thumbKey]: it.ai });
-      done++;
-    }
-    GEM.running = false;
-    $('#st-progress').textContent = '';
-    if (token !== S.loadToken) return;
-    refreshAi();
-    renderGem();
-    $('#gem-text').textContent = stop || `${GEM.cancel ? 'Đã dừng' : 'Xong'}: Gemini đã xem lại ${done} ảnh, ${changed} ảnh đổi kết quả.`;
-    if (stop) $('#gem-text').classList.add('err');
-    else $('#gem-text').classList.remove('err');
-  };
-
-  function renderAiSummary() {
-    renderGem();
-    const box = $('#ai-summary');
-    const its = S.items.filter((i) => i.flags);
-    if (!its.length) {
-      box.hidden = true;
-      return;
-    }
-    const cnt = (fn) => its.filter(fn).length;
-    const groups = new Set(its.filter((i) => i.flags.group).map((i) => i.flags.group)).size;
-    const rows = [
-      ['bad', cnt((i) => i.flags.bad), '⚠ Ảnh nên bỏ (tổng)'],
-      ['dup', cnt((i) => i.flags.dup), `Ảnh trùng / giống nhau (${groups} nhóm, đã giữ lại tấm đẹp nhất)`],
-      ['blur', cnt((i) => i.flags.blur), 'Ảnh mờ / rung'],
-      ['exposure', cnt((i) => i.flags.dark || i.flags.bright), 'Quá tối / cháy sáng'],
-      ['eyes', cnt((i) => i.flags.eyes), 'Nhắm mắt'],
-      ['good', cnt((i) => !i.flags.bad), '✓ Ảnh đạt'],
-    ];
-    box.innerHTML = rows.map(([k, n, l]) => `<div class="row"><span class="n">${n}</span><span class="l">${l}</span><button type="button" class="mini" data-ai-filter="${k}">Xem</button></div>`).join('')
-      + `<div class="actions">
-        <button type="button" class="btn" data-ai-act="select-bad">Chọn ảnh nên bỏ</button>
-        <button type="button" class="btn" data-ai-act="red-bad">Gắn nhãn Đỏ cho ảnh nên bỏ</button>
-        <button type="button" class="btn" data-ai-act="tag-good">Tag ảnh đạt</button>
-      </div>`;
-    box.hidden = false;
-  }
-  $('#ai-summary').addEventListener('click', async (e) => {
-    const fb = e.target.closest('[data-ai-filter]');
-    if (fb) {
-      S.filter.ai = fb.dataset.aiFilter;
-      $('#f-ai').value = S.filter.ai;
-      applyView({ keepFocus: false });
-      if (S.view.length) setFocus(0);
-      $('#dlg-ai').close();
-      return;
-    }
-    const act = e.target.closest('[data-ai-act]');
-    if (!act) return;
-    const bad = S.items.filter((i) => i.flags && i.flags.bad);
-    const good = S.items.filter((i) => i.flags && !i.flags.bad);
-    if (act.dataset.aiAct === 'select-bad') {
-      S.filter.ai = 'bad';
-      $('#f-ai').value = 'bad';
-      applyView({ keepFocus: false });
-      S.selected = new Set(bad.map((i) => i.path));
-      refreshSelectionClasses();
-      renderInfo();
-      updateCount();
-      $('#dlg-ai').close();
-      toast(`Đã chọn ${bad.length} ảnh nên bỏ: nhấn Delete để chuyển vào Thùng rác, hoặc Ctrl/Cmd+Shift+M để chuyển sang thư mục khác`, { ms: 7000 });
-    } else if (act.dataset.aiAct === 'red-bad') {
-      await writeMeta(bad, { label: 'Red' });
-      toast(`Đã gắn nhãn Đỏ cho ${bad.length} ảnh`);
-    } else if (act.dataset.aiAct === 'tag-good') {
-      await writeMeta(good, { tagged: true });
-      toast(`Đã tag ${good.length} ảnh đạt`);
-    }
-  });
-  $('#btn-ai').onclick = openAiDialog;
 
   // ------------------------- Xuất JPEG -------------------------
   const EX = { running: false, cancel: false, workers: [] };
@@ -2315,16 +1847,17 @@
     S.filter.label = e.target.value;
     applyView();
   };
-  $('#f-ai').onchange = (e) => {
-    S.filter.ai = e.target.value;
-    if (S.filter.ai && !S.items.some((i) => i.flags)) {
-      toast('Chưa phân tích thư mục này: bấm ✨ Phân tích trước');
-    }
-    applyView();
-  };
-  $('#f-type').onchange = (e) => {
-    S.filter.type = e.target.value;
-    applyView();
+  // Loại file: Tất cả (tách riêng) / RAW + JPG gộp chung / Chỉ RAW / Chỉ JPG / Khác
+  $('#f-type').onchange = async (e) => {
+    const v = e.target.value;
+    const wasPair = S.settings.fileView === 'pair';
+    S.settings = await rc.setSettings({ fileView: v || 'all' });
+    S.filter.type = v === 'pair' ? '' : v;
+    if (wasPair !== (v === 'pair') && S.dir) {
+      const dir = S.dir;
+      S.dir = null; // mở lại thư mục để gộp / tách RAW + JPG
+      await openFolder(dir);
+    } else applyView();
   };
   let qTimer = null;
   $('#f-search').oninput = (e) => {
@@ -2421,6 +1954,314 @@
   $('#set-accents').addEventListener('change', (e) => {
     if (e.target.id === 'set-accent-custom') saveTheme({ accent: e.target.value });
   });
+
+  // ------------------------- Sắp xếp & đổi tên bộ ảnh nhiều máy -------------------------
+  const ORGUI = { step: 'setup', cams: [], result: null, running: false };
+  const orgDlg = () => $('#dlg-org');
+  function orgStep(step) {
+    ORGUI.step = step;
+    $$('#dlg-org [data-step]').forEach((el) => (el.hidden = el.dataset.step !== step));
+    const next = $('#org-next');
+    $('#org-back').hidden = step !== 'preview';
+    $('#org-cancel').hidden = step === 'run' || step === 'done';
+    next.hidden = step === 'run';
+    next.textContent = step === 'setup' ? 'Xem trước ›' : step === 'preview' ? 'Bắt đầu sắp xếp' : 'Xong';
+    $('#org-undo').hidden = step !== 'done';
+    $('#org-log').hidden = step !== 'done' || !(ORGUI.result && ORGUI.result.logFile);
+  }
+  function orgNameExample() {
+    let p = $('#org-prefix').value.trim();
+    if (p && !/[_\-\s.]$/.test(p)) p += '_';
+    const d = Number($('#org-digits').value) || 4;
+    const n = Math.max(0, Number($('#org-start').value) || 1);
+    $('#org-name-ex').innerHTML = `Ảnh sẽ có tên: <b>${esc(p + String(n).padStart(d, '0'))}</b>, <b>${esc(p + String(n + 1).padStart(d, '0'))}</b>…`;
+  }
+  async function orgLoadBase(base) {
+    $('#org-base').value = base;
+    $('#org-cams').innerHTML = '<tr><td colspan="6" class="muted">Đang quét…</td></tr>';
+    try {
+      const r = await rc.orgScan(base);
+      ORGUI.cams = r.cams;
+      $('#org-cams').innerHTML = r.cams.length
+        ? r.cams
+            .map(
+              (c, i) =>
+                `<tr><td class="nm" title="${esc(c.path || base)}">📁 ${esc(c.name)}</td><td class="n">${c.jpg}</td><td class="n">${c.raw + c.img}</td><td class="n">${c.video}</td>` +
+                `<td><input type="number" step="1" value="0" data-off="${i}"></td><td><label class="check"><input type="checkbox" data-bride="${i}"> Nhà Gái</label></td></tr>`
+            )
+            .join('')
+        : '<tr><td colspan="6" class="muted">Không thấy ảnh nào trong thư mục này.</td></tr>';
+    } catch (err) {
+      $('#org-cams').innerHTML = `<tr><td colspan="6" class="muted">Lỗi: ${esc(err.message || err)}</td></tr>`;
+    }
+  }
+  function orgOpts() {
+    const offsets = {};
+    const bride = {};
+    ORGUI.cams.forEach((c, i) => {
+      const off = Math.round(Number($(`[data-off="${i}"]`).value) || 0);
+      if (off) offsets[c.path] = off;
+      if ($(`[data-bride="${i}"]`).checked) bride[c.path] = true;
+    });
+    return {
+      prefix: $('#org-prefix').value,
+      startSeq: Number($('#org-start').value) || 1,
+      digits: Number($('#org-digits').value) || 4,
+      offsets,
+      bride,
+      byDate: $('#org-bydate').checked,
+      requirePair: $('#org-pair').checked,
+      sortJunk: $('#org-junk').checked,
+      writeShift: $('#org-writeshift').checked,
+      brideSuffix: ' ' + ($('#org-bride').value.trim() || 'Nhà Gái'),
+    };
+  }
+  async function openOrganize() {
+    const d = orgDlg();
+    if (d.open) return;
+    const saved = S.settings.organize || {};
+    $('#org-prefix').value = saved.prefix || 'TMV';
+    $('#org-digits').value = String(saved.digits || 4);
+    $('#org-start').value = 1;
+    $('#org-bydate').checked = saved.byDate !== false;
+    $('#org-pair').checked = saved.requirePair !== false;
+    $('#org-junk').checked = saved.sortJunk !== false;
+    $('#org-writeshift').checked = saved.writeShift !== false;
+    $('#org-bride').value = saved.bride || 'Nhà Gái';
+    ORGUI.result = null;
+    ORGUI.cams = [];
+    orgStep('setup');
+    orgNameExample();
+    d.showModal();
+    if (S.dir) await orgLoadBase(S.dir);
+    else $('#org-cams').innerHTML = '<tr><td colspan="6" class="muted">Bấm Chọn… để chọn thư mục tổng.</td></tr>';
+  }
+  $('#org-prefix').oninput = orgNameExample;
+  $('#org-start').oninput = orgNameExample;
+  $('#org-digits').onchange = orgNameExample;
+  $('#org-pick').onclick = async () => {
+    const p = await rc.pickFolder({ title: 'Chọn thư mục tổng (mỗi thư mục con là 1 máy ảnh)', defaultPath: $('#org-base').value || S.dir });
+    if (p) await orgLoadBase(p);
+  };
+  $('#org-cancel').onclick = () => orgDlg().close();
+  $('#org-back').onclick = () => orgStep('setup');
+  orgDlg().addEventListener('cancel', (e) => {
+    if (ORGUI.running) e.preventDefault();
+  });
+  rc.onOrgProgress((p) => {
+    if (!orgDlg().open) return;
+    const names = { read: 'Đang đọc giờ chụp', shift: 'Đang chỉnh lệch giờ', move: 'Đang chuyển ảnh', rename: 'Đang đặt tên', extra: 'Đang dọn video / file rác / ảnh lẻ', undo: 'Đang hoàn tác', done: 'Xong' };
+    $('#org-bar').value = p.total ? p.done / p.total : 0;
+    $('#org-ptext').textContent = `${names[p.phase] || ''} ${p.total ? `${p.done}/${p.total}` : ''} ${p.file ? '· ' + p.file : ''}`;
+  });
+  function orgRow(r) {
+    return `<div class="r"><span>${esc(r.from)}</span><b>→</b><span>${esc(r.to)}${r.n > 1 ? ` <span class="muted">+${r.n - 1}</span>` : ''}${r.off ? ` <span class="muted">(${r.off > 0 ? '+' : ''}${r.off}′)</span>` : ''}</span></div>`;
+  }
+  $('#org-next').onclick = async () => {
+    if (ORGUI.step === 'setup') {
+      if (!$('#org-base').value) return toast('Chưa chọn thư mục tổng', { error: true });
+      if (!$('#org-prefix').value.trim()) {
+        $('#org-prefix').focus();
+        return toast('Nhập tên ảnh (tiền tố), ví dụ TMV hoặc tên cô dâu chú rể', { error: true });
+      }
+      const opts = orgOpts();
+      S.settings = await rc.setSettings({ organize: { prefix: opts.prefix.trim(), digits: opts.digits, byDate: opts.byDate, requirePair: opts.requirePair, sortJunk: opts.sortJunk, writeShift: opts.writeShift, bride: $('#org-bride').value.trim() } });
+      orgStep('run');
+      let pv;
+      try {
+        pv = await rc.orgPlan(opts);
+      } catch (err) {
+        orgStep('setup');
+        return toast('Lỗi: ' + (err.message || err), { error: true, ms: 6000 });
+      }
+      const s = pv.stats;
+      const k = (n, t, cls = '') => `<div class="k ${cls}"><b>${n}</b>${t}</div>`;
+      $('#org-summary').innerHTML =
+        k(s.units, 'ảnh sẽ đặt tên') +
+        k(s.pairs, 'cặp JPG + RAW') +
+        (s.shifted ? k(s.shifted, 'ảnh chỉnh lệch giờ') : '') +
+        (s.loose ? k(s.loose, 'file lẻ → File_Lẻ', 'warn') : '') +
+        (s.video ? k(s.video, 'video → File_Video') : '') +
+        (s.junk ? k(s.junk, 'file khác → File_Rác') : '') +
+        (s.noDate ? k(s.noDate, 'ảnh không có giờ chụp (dùng ngày sửa file)', 'warn') : '');
+      $('#org-prev').innerHTML =
+        (pv.folders.length && pv.folders[0].name
+          ? '<h4>Thư mục theo ngày</h4>' + pv.folders.map((f) => `<div class="f"><span>📁 ${esc(f.name)}</span><span class="muted">${f.count} ảnh · ${esc(f.first)} … ${esc(f.last)}</span></div>`).join('')
+          : '') +
+        '<h4>Xem trước tên mới</h4>' +
+        pv.head.map(orgRow).join('') +
+        (pv.tail.length ? '<div class="muted">…</div>' + pv.tail.map(orgRow).join('') : '');
+      orgStep(s.units ? 'preview' : 'setup');
+      if (!s.units) toast('Không có ảnh nào để đặt tên. Kiểm tra lại thư mục hoặc bỏ tích "Chỉ đặt tên ảnh có đủ cặp".', { error: true, ms: 7000 });
+    } else if (ORGUI.step === 'preview') {
+      ORGUI.running = true;
+      orgStep('run');
+      try {
+        const r = await rc.orgRun();
+        ORGUI.result = r;
+        $('#org-result').innerHTML =
+          `<p><b>✓ Đã sắp xếp xong.</b> ${r.errorCount ? `<span style="color:#ff6b6b">${r.errorCount} file lỗi (xem file log).</span>` : 'Không có lỗi.'}</p>` +
+          (r.errors.length ? `<div class="muted small">${r.errors.slice(0, 5).map((e) => esc(e.file + ': ' + e.error)).join('<br>')}</div>` : '');
+        $('#org-folders').innerHTML = r.folders.length
+          ? '<div class="field-title">Đặt tên lại thư mục <span class="muted small">(vd. "Lễ Vu Quy", "Lễ Thành Hôn"; để nguyên nếu không cần)</span></div>' +
+            r.folders.map((f, i) => `<div class="fr"><span title="${esc(f)}">📁 ${esc(f.split(/[\\/]/).pop())}</span><input data-fold="${i}" value="${esc(f.split(/[\\/]/).pop())}"><span></span></div>`).join('')
+          : '';
+        orgStep('done');
+      } catch (err) {
+        orgStep('preview');
+        toast('Lỗi: ' + (err.message || err), { error: true, ms: 7000 });
+      } finally {
+        ORGUI.running = false;
+      }
+    } else if (ORGUI.step === 'done') {
+      const r = ORGUI.result;
+      const list = r.folders.map((f, i) => ({ from: f, name: $(`[data-fold="${i}"]`).value })).filter((x) => x.name.trim() && x.name.trim() !== x.from.split(/[\\/]/).pop());
+      if (list.length) {
+        const res = await rc.orgRenameFolders(list);
+        const bad = res.filter((x) => x.error);
+        if (bad.length) toast(`Không đổi được tên ${bad.length} thư mục: ${bad[0].error}`, { error: true, ms: 6000 });
+      }
+      orgDlg().close();
+      toast('Đã sắp xếp xong. Muốn trả lại như cũ: menu Tệp → Hoàn tác lần sắp xếp gần nhất.', { ms: 6000 });
+      S.dir = null;
+      await openFolder(r.base);
+    }
+  };
+  $('#org-log').onclick = () => ORGUI.result && ORGUI.result.logFile && rc.reveal(ORGUI.result.logFile);
+  async function organizeUndo({ fromDialog = false } = {}) {
+    const info = await rc.orgUndoInfo();
+    if (!info) return toast('Không có lần sắp xếp nào để hoàn tác');
+    const when = new Date(info.at).toLocaleString('vi-VN');
+    if (!confirm(`Hoàn tác lần sắp xếp lúc ${when}?\n\n${info.base}\n\nẢnh sẽ được trả về tên và thư mục cũ, giờ chụp được chỉnh lại như trước.`)) return;
+    if (fromDialog) orgStep('run');
+    const r = await rc.orgUndo();
+    if (fromDialog) orgDlg().close();
+    if (!r.ok) return toast(r.error, { error: true });
+    toast(r.errors ? `Đã hoàn tác, ${r.errors} bước lỗi` : 'Đã hoàn tác: ảnh đã về như cũ', { error: !!r.errors, ms: 6000 });
+    S.dir = null;
+    await openFolder(r.base);
+  }
+  $('#org-undo').onclick = () => organizeUndo({ fromDialog: true });
+  $('#btn-organize').onclick = openOrganize;
+  for (const id of ['#dlg-org', '#dlg-codes']) $(id + ' form').addEventListener('submit', (e) => e.preventDefault());
+
+  // ------------------------- Lọc ảnh theo số khách chọn -------------------------
+  const CD = { result: null };
+  function cdFiles() {
+    return CD.result ? CD.result.codes.flatMap((c) => c.files) : [];
+  }
+  function cdButtons() {
+    const n = cdFiles().length;
+    $('#cd-copy').disabled = !n;
+    $('#cd-move').disabled = !n;
+    const inGrid = n && S.dir && cdFiles().some((f) => S.byPath.has(f) || S.items.some((it) => it.pair === f));
+    $('#cd-select').disabled = !inGrid;
+  }
+  async function cdLoadRoot(root) {
+    $('#cd-root').value = root;
+    CD.result = null;
+    cdButtons();
+    const subs = await rc.codesSubdirs(root).catch(() => []);
+    $('#cd-subs-wrap').hidden = !subs.length;
+    $('#cd-subs').innerHTML = subs.map((s) => `<label class="check"><input type="checkbox" data-sub="${esc(s)}" checked> ${esc(s)}</label>`).join('');
+  }
+  async function openCodeFilter() {
+    const d = $('#dlg-codes');
+    if (d.open) return;
+    d.showModal();
+    if (S.dir && $('#cd-root').value !== S.dir) await cdLoadRoot(S.dir);
+    $('#cd-text').focus();
+  }
+  $('#cd-pick').onclick = async () => {
+    const p = await rc.pickFolder({ title: 'Chọn thư mục ảnh', defaultPath: $('#cd-root').value || S.dir });
+    if (p) await cdLoadRoot(p);
+  };
+  $('#cd-close').onclick = () => $('#dlg-codes').close();
+  $('#cd-check').onclick = async () => {
+    const root = $('#cd-root').value;
+    const text = $('#cd-text').value;
+    if (!root) return toast('Chưa chọn thư mục ảnh', { error: true });
+    if (!/\d/.test(text)) return toast('Chưa dán số ảnh nào', { error: true });
+    $('#cd-result').innerHTML = 'Đang tìm…';
+    const boxes = $$('#cd-subs [data-sub]');
+    const subdirs = boxes.length ? boxes.filter((b) => b.checked).map((b) => b.dataset.sub) : null;
+    const r = await rc.codesScan({ root, subdirs, text });
+    CD.result = r;
+    const found = r.codes.filter((c) => c.files.length);
+    const nFiles = found.reduce((n, c) => n + c.files.length, 0);
+    const base = (f) => f.split(/[\\/]/).pop();
+    $('#cd-result').innerHTML =
+      `<div class="sum">Tìm thấy <b>${found.length}/${r.codes.length}</b> số · ${nFiles} file (đã quét ${r.scanned} ảnh)</div>` +
+      (r.missing.length
+        ? `<div class="miss"><b style="color:#ff6b6b">Không tìm thấy ${r.missing.length} số:</b><br>${r.missing.map((m) => `<span class="chip-m">${esc(m)}</span>`).join('')} <button type="button" class="mini" id="cd-copymiss">Copy danh sách thiếu</button></div>`
+        : '<div class="miss" style="color:#5fd38d">✓ Tìm thấy đủ tất cả các số.</div>') +
+      found.map((c) => `<div class="ok"><b>${esc(c.code)}</b><span>${c.files.map((f) => esc(base(f))).join(', ')}</span></div>`).join('');
+    const cm = $('#cd-copymiss');
+    if (cm) cm.onclick = () => rc.copyText(r.missing.join(', ')).then(() => toast('Đã copy danh sách số không tìm thấy'));
+    cdButtons();
+  };
+  $('#cd-select').onclick = () => {
+    const want = new Set(cdFiles());
+    const paths = S.items.filter((it) => want.has(it.path) || (it.pair && want.has(it.pair))).map((it) => it.path);
+    // bỏ bộ lọc đang ẩn ảnh để thấy hết ảnh được chọn
+    const hidden = paths.filter((p) => !S.viewIndex.has(p)).length;
+    selectPaths(paths.filter((p) => S.viewIndex.has(p)));
+    $('#dlg-codes').close();
+    toast(`Đã chọn ${paths.length - hidden} ảnh trong lưới${hidden ? ` (${hidden} ảnh đang bị bộ lọc ẩn)` : ''}. Bấm T để tag, 1–5 chấm sao, Ctrl/Cmd+Shift+S để xuất.`, { ms: 7000 });
+  };
+  async function cdTransfer(mode) {
+    const files = [...new Set(cdFiles())];
+    if (!files.length) return;
+    const root = $('#cd-root').value;
+    const dest = await rc.pickFolder({ title: mode === 'copy' ? 'Copy ảnh khách chọn tới thư mục' : 'Di chuyển ảnh khách chọn tới thư mục', defaultPath: root });
+    if (!dest) return;
+    if (mode === 'move' && !confirm(`Di chuyển ${files.length} file sang:\n${dest}?`)) return;
+    status('Đang xử lý…');
+    const res = await rc.transfer(files, { mode, destDir: dest });
+    status('');
+    const errs = res.filter((r) => r.error);
+    toast(errs.length ? `${errs.length} file lỗi: ${errs[0].error}` : `Đã ${mode === 'copy' ? 'copy' : 'di chuyển'} ${res.length} file tới ${dest}`, { error: !!errs.length, ms: 6000 });
+    if (mode === 'move') {
+      CD.result = null;
+      cdButtons();
+      if (S.dir) await openFolder(S.dir, { keepSelection: false });
+    }
+  }
+  $('#cd-copy').onclick = () => cdTransfer('copy');
+  $('#cd-move').onclick = () => cdTransfer('move');
+  $('#btn-codes').onclick = openCodeFilter;
+
+  // ------------------------- Bố cục thanh công cụ -------------------------
+  const TB_POS = ['top', 'bottom', 'left', 'right'];
+  function applyToolbarLayout() {
+    const s = S.settings || {};
+    const pos = TB_POS.includes(s.toolbarPos) ? s.toolbarPos : 'top';
+    const b = document.body.classList;
+    for (const p of TB_POS) b.toggle('tb-' + p, p === pos);
+    b.toggle('tb-v', pos === 'left' || pos === 'right');
+    b.toggle('tb-compact', s.toolbarStyle === 'compact');
+    $$('#set-tbpos .tb-opt').forEach((x) => x.classList.toggle('on', x.dataset.pos === pos));
+    $('#set-tbstyle').value = s.toolbarStyle === 'compact' ? 'compact' : 'full';
+    try {
+      localStorage.setItem('tmv-toolbar', JSON.stringify({ toolbarPos: pos, toolbarStyle: s.toolbarStyle }));
+    } catch {}
+  }
+  try {
+    const t = JSON.parse(localStorage.getItem('tmv-toolbar') || 'null');
+    if (t) {
+      S.settings = { ...(S.settings || {}), ...t };
+      applyToolbarLayout(); // áp ngay khi mở để không bị nhảy bố cục
+    }
+  } catch {}
+  async function saveToolbar(patch) {
+    S.settings = await rc.setSettings(patch);
+    applyToolbarLayout();
+  }
+  $('#set-tbpos').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-pos]');
+    if (b) saveToolbar({ toolbarPos: b.dataset.pos });
+  });
+  $('#set-tbstyle').onchange = (e) => saveToolbar({ toolbarStyle: e.target.value });
 
   // ------------------------- Đánh giá & góp ý -------------------------
   // Xong một bộ ảnh (xuất JPEG / copy / di chuyển từ MIN ảnh trở lên) mà chưa đánh giá: mời đánh giá.
@@ -2597,6 +2438,7 @@
       return;
     }
     pendingUpdate = u;
+    markUpdateButton();
     setUpdateMode(manual || !updateDismissed ? 'center' : 'bottom');
     await refreshUpdateState();
     revealUpdate();
@@ -2652,12 +2494,30 @@
     updState = { ...updState, status: 'idle' };
     S.settings = await rc.setSettings({ skipVersion: pendingUpdate.version });
     hideUpdate();
+    $('#btn-update').classList.remove('has');
+    $('#btn-update .dot').hidden = true;
     toast(`Sẽ không nhắc bản ${pendingUpdate.version} nữa. Muốn cập nhật: menu Trợ giúp → Kiểm tra cập nhật.`, { ms: 6000 });
+  };
+  function markUpdateButton() {
+    const b = $('#btn-update');
+    const has = !!pendingUpdate;
+    b.classList.toggle('has', has);
+    $('.dot', b).hidden = !has;
+    b.title = has ? `Có bản mới ${pendingUpdate.version}: bấm để xem và cập nhật` : 'Kiểm tra bản cập nhật';
+  }
+  $('#btn-update').onclick = () => {
+    if (pendingUpdate) {
+      setUpdateMode('center');
+      renderUpdateCard();
+      revealUpdate();
+    } else manualUpdateCheck();
   };
   async function manualUpdateCheck() {
     const msg = $('#set-update-msg');
     if (msg) msg.textContent = 'Đang kiểm tra…';
-    const r = await rc.checkUpdate({ download: false });
+    const btn = $('#btn-update');
+    btn.classList.add('busy');
+    const r = await rc.checkUpdate({ download: false }).finally(() => btn.classList.remove('busy'));
     let text;
     if (!r.ok) text = 'Không kiểm tra được bản cập nhật: ' + r.error;
     else if (r.update) {
@@ -2689,7 +2549,6 @@
     $('#set-delim').value = s.codeDelim || '\\';
     $('#set-auto').checked = !!s.autoNext;
     $('#set-wheel').value = s.loupeWheel === 'nav' ? 'nav' : 'zoom';
-    $('#set-pair').checked = s.pairRawJpeg !== false;
     $('#set-sidecar').checked = !!s.forceSidecar;
     renderThemeSettings();
     $('#set-update-auto').checked = s.autoUpdateCheck !== false;
@@ -2744,15 +2603,6 @@
     } catch {
       /* bỏ qua */
     }
-  };
-  $('#set-pair').onchange = async (e) => {
-    S.settings = await rc.setSettings({ pairRawJpeg: e.target.checked });
-    if (S.dir) {
-      const dir = S.dir;
-      S.dir = null; // mở lại thư mục để gộp / tách ảnh
-      await openFolder(dir);
-    }
-    toast(e.target.checked ? 'Đã gộp RAW + JPEG cùng tên thành 1 ảnh' : 'Đã tách RAW và JPEG thành 2 ảnh riêng');
   };
   $('#set-sidecar').onchange = async (e) => {
     S.settings = await rc.setSettings({ forceSidecar: e.target.checked });
@@ -3039,6 +2889,11 @@
       case 'settings': openSettings(); break;
       case 'help': $('#dlg-help').showModal(); break;
       case 'check-update': manualUpdateCheck(); break;
+      case 'organize': openOrganize(); break;
+      case 'organizeUndo': organizeUndo(); break;
+      case 'codeFilter': openCodeFilter(); break;
+      case 'tb-top': case 'tb-bottom': case 'tb-left': case 'tb-right': saveToolbar({ toolbarPos: id.slice(3) }); break;
+      case 'tb-compact': saveToolbar({ toolbarStyle: S.settings.toolbarStyle === 'compact' ? 'full' : 'compact' }); break;
       case 'review': openReview(); break;
       case 'selectAll':
         if (isTextField(active)) active.select();
@@ -3061,7 +2916,6 @@
       case 'loupe': openLoupe(); break;
       case 'compare': openCompare(); break;
       case 'toggleInfo': toggleInfo(); break;
-      case 'analyze': openAiDialog(); break;
       case 'export': exportDialog(); break;
       case 'tag': toggleTag(); break;
       case 'trash': trashSelected(); break;
@@ -3104,8 +2958,14 @@
   (async () => {
     S.settings = await rc.getSettings();
     applyTheme(S.settings.theme, S.settings.accent);
+    applyToolbarLayout();
     S.sort = S.settings.sort || 'date';
     $('#sort').value = S.sort;
+    {
+      const fv = ['pair', 'raw', 'jpeg', 'other'].includes(S.settings.fileView) ? S.settings.fileView : '';
+      $('#f-type').value = fv;
+      S.filter.type = fv === 'pair' ? '' : fv;
+    }
     $('#thumb-size').value = S.settings.thumbSize || 180;
     if (S.settings.showInfoPanel === false) document.body.classList.add('no-info');
     renderTemplateSelects();

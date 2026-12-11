@@ -72,6 +72,7 @@ async function movePreserve(src, dst) {
  * Trả về [{ from, to, error? }]
  */
 async function transfer(files, opts) {
+  if (opts.mode === 'rename') return renameAll(files, opts);
   const { mode, template, infoOf } = opts;
   let seq = Number(opts.startSeq) || 1;
   const reserved = new Set();
@@ -124,6 +125,84 @@ async function transfer(files, opts) {
       results.push({ from: file, to: target });
     } catch (err) {
       results.push({ from: file, error: String(err.message || err) });
+    }
+  }
+  return results;
+}
+
+/**
+ * Đổi tên hàng loạt tại chỗ, theo đúng thứ tự `files` (số {seq} tăng dần theo thứ tự đó).
+ * Làm 2 bước: đổi hết sang tên tạm rồi mới đặt tên mới, nên tên mới trùng tên cũ của ảnh khác
+ * trong cùng đợt (vd. đổi lại 0001, 0002… theo thứ tự khác) không bị thêm đuôi -1.
+ */
+async function renameAll(files, opts) {
+  const { template, infoOf } = opts;
+  let seq = Number(opts.startSeq) || 1;
+  const results = [];
+  const stamp = `.tmvrn-${process.pid}-${Date.now().toString(36)}`;
+  const staged = [];
+  // bước 0: đọc thông tin (ngày chụp, máy ảnh…) khi file còn tên cũ, tính tên mới
+  for (const file of files) {
+    try {
+      const ext = path.extname(file);
+      const info = (infoOf && (await infoOf(file))) || { path: file };
+      let base = path.basename(file, ext);
+      if (template && template.trim()) base = sanitize(expand(template, { ...info, path: file }, seq, { forFilename: true })) || base;
+      seq++;
+      const partners = (opts.pairs && opts.pairs[file]) || [];
+      const comps = await companionsOf(file);
+      staged.push({ file, ext, base, dir: path.dirname(file), members: [file, ...partners, ...comps], partners, comps });
+    } catch (err) {
+      results.push({ from: file, error: String(err.message || err) });
+    }
+  }
+  // bước 1: đổi sang tên tạm (giữ đuôi file)
+  staged.forEach((s, i) => (s.tmp = path.join(s.dir, `${stamp}-${i}`)));
+  for (const s of staged) {
+    const done = [];
+    try {
+      for (const m of s.members) {
+        const t = s.tmp + path.extname(m);
+        await fs.promises.rename(m, t);
+        done.push([m, t]);
+      }
+    } catch (err) {
+      for (const [m, t] of done.reverse()) await fs.promises.rename(t, m).catch(() => {});
+      s.error = String(err.message || err);
+      results.push({ from: s.file, error: s.error });
+    }
+  }
+  // bước 2: đặt tên mới
+  const reserved = new Set();
+  for (const s of staged) {
+    if (s.error) continue;
+    const back = []; // [tạm, tên cũ] để trả lại nếu lỗi
+    try {
+      let target = await uniqueTarget(s.dir, s.base, s.ext, reserved);
+      let newBase = path.basename(target, s.ext);
+      for (let n = 1; s.partners.length && n < 10000; n++) {
+        const clash = await Promise.all(s.partners.map((pp) => exists(path.join(s.dir, newBase + path.extname(pp)))));
+        if (!clash.some(Boolean)) break;
+        reserved.delete(target.toLowerCase());
+        target = await uniqueTarget(s.dir, `${s.base}-${n}`, s.ext, reserved);
+        newBase = path.basename(target, s.ext);
+      }
+      for (const m of s.members) {
+        const ext = path.extname(m);
+        const t = s.tmp + ext;
+        const dst = m === s.file ? target : path.join(s.dir, newBase + ext);
+        if (m !== s.file && (await exists(dst))) {
+          await fs.promises.rename(t, m).catch(() => {}); // file đi kèm bị trùng: giữ tên cũ
+          continue;
+        }
+        await fs.promises.rename(t, dst);
+        back.push([dst, m]);
+      }
+      results.push({ from: s.file, to: target });
+    } catch (err) {
+      for (const [dst, m] of back) await fs.promises.rename(dst, m).catch(() => {});
+      for (const m of s.members) await fs.promises.rename(s.tmp + path.extname(m), m).catch(() => {});
+      results.push({ from: s.file, error: String(err.message || err) });
     }
   }
   return results;

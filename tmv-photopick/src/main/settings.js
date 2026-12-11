@@ -12,7 +12,9 @@ const DEFAULTS = {
   reviewed: null, // đã đánh giá app: { stars, text, idea, version, at }
   loupeWheel: 'zoom', // con lăn chuột trong ảnh lớn: zoom | nav (chuyển ảnh)
   showSplash: true, // hiệu ứng khởi động
-  pairRawJpeg: true, // gộp RAW + JPEG cùng tên thành 1 ảnh (chấm sao/tag/màu áp dụng cho cả 2)
+  toolbarPos: 'top', // vị trí thanh công cụ: top | bottom | left | right
+  toolbarStyle: 'full', // full: biểu tượng + chữ | compact: chỉ biểu tượng
+  fileView: 'all', // all: JPG + RAW tách riêng (JPG trước) | pair: gộp RAW + JPG cùng tên | raw | jpeg | other
   autoUpdateCheck: true, // tự kiểm tra bản mới
   seenNotices: [], // id các thông báo đã xem
   skipVersion: '', // bản mà người dùng bấm Không hiện lại
