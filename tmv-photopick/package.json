@@ -1,7 +1,7 @@
 {
   "name": "tmv-photopick",
   "productName": "TMV PhotoPick",
-  "version": "1.6.7",
+  "version": "1.6.8",
   "description": "Trình xem, lọc (cull) và gắn metadata ảnh siêu nhanh cho Windows và macOS",
   "main": "src/main/main.js",
   "private": true,
@@ -23,7 +23,7 @@
     "exiftool-vendored": "^39.4.0"
   },
   "devDependencies": {
-    "electron": "^45.6.1",
+    "electron": "~43.9.2",
     "electron-builder": "^26.18.0"
   },
   "build": {
@@ -44,6 +44,7 @@
     ],
     "mac": {
       "category": "public.app-category.photography",
+      "minimumSystemVersion": "12.0",
       "icon": "build/icon.png",
       "identity": "-",
       "hardenedRuntime": false,
