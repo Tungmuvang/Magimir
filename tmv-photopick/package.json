@@ -17,14 +17,16 @@
     "test": "node --test test/*.test.js",
     "dist:win": "electron-builder --win",
     "dist:mac": "electron-builder --mac",
-    "dist": "electron-builder"
+    "dist": "electron-builder",
+    "postinstall": "node scripts/prepare-ai.js"
   },
   "dependencies": {
     "exiftool-vendored": "^39.4.0"
   },
   "devDependencies": {
     "electron": "~43.9.2",
-    "electron-builder": "^26.18.0"
+    "electron-builder": "^26.18.0",
+    "@mediapipe/tasks-vision": "0.10.21"
   },
   "build": {
     "appId": "vn.tmv.photopick",

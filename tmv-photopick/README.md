@@ -14,6 +14,7 @@
 |---|---|
 | **Xem ảnh RAW tức thì** | Không giải mã RAW mà lấy ảnh JPEG preview nhúng sẵn trong file → lướt hàng nghìn ảnh rất nhanh. Tự xoay đúng chiều ảnh dọc. Thumbnail được tạo song song ở nền và lưu cache. |
 | **Định dạng** | JPEG, PNG, WebP, HEIC, TIFF, DNG, và RAW: Canon (CR2, CR3, CRW), Nikon (NEF, NRW), Sony (ARW, SR2), Fujifilm (RAF), Olympus/OM (ORF), Panasonic (RW2), Pentax (PEF), Leica, Hasselblad (3FR), Phase One (IIQ), Samsung (SRW)… |
+| **✨ Phân tích tự động (AI)** | Bấm **Phân tích** (`Ctrl/Cmd+J`): trước tiên hiện **cảnh báo toàn màn hình** "Tính năng phù hợp với ảnh chân dung, độ chính xác chưa cao, còn nhiều thiếu sót", bấm **Đồng ý** mới vào phân tích. Tìm **ảnh trùng / chụp liên tiếp gần giống** và gợi ý tấm **đẹp nhất**, **ảnh mờ / rung**, **quá tối / cháy sáng**, **nhắm mắt** (chạy offline). Tuỳ chọn kiểm tra lại nhắm mắt bằng **Gemini** (khoá API của bạn, chỉ gửi ảnh cắt khuôn mặt). Kết quả chỉ là gợi ý. |
 | **Đổi tên đúng thứ tự chụp** | Đổi tên hàng loạt, đánh số `{seq}` theo **thời gian chụp** (hoặc số file nối tiếp, thứ tự đang xem, tên file): số file máy ảnh quay vòng 9999 → 0001 vẫn đúng thứ tự. Đổi qua tên tạm trước nên đổi lại nhiều lần không bị thêm đuôi `-1`. Nhập ảnh từ thẻ cũng đánh số theo cách này. Sắp xếp lưới theo **Số file (nối tiếp 9999→0001)**. |
 | **🗂 Sắp xếp bộ ảnh nhiều máy** | Thư mục tổng, mỗi thư mục con là 1 máy: chỉnh lệch giờ từng máy (ghi vào cả JPG và RAW), tách riêng Nhà Gái, gom mọi máy vào thư mục theo ngày chụp, đánh số liên tục `TMV_0001…` theo giờ chụp, dọn video (`File_Video`), file rác (`File_Rác`), ảnh thiếu cặp (`File_Lẻ`), đặt lại tên thư mục ngày; có xem trước, file log và **hoàn tác**. |
 | **🔢 Lọc ảnh theo số khách chọn** | Dán danh sách số khách chọn (cả khoảng `200-205`), báo số không tìm thấy, copy / di chuyển ảnh (kèm RAW, .xmp) hoặc chọn trong lưới. |
@@ -77,6 +78,7 @@ Khi mở, app kiểm tra trang **Releases** của repo (mỗi 6 giờ một lầ
 | `Delete` | Chuyển vào Thùng rác |
 | `Ctrl/Cmd+S` | Lưu metadata |
 | `Ctrl/Cmd+T` | Áp dụng mẫu IPTC |
+| `Ctrl/Cmd+J` | Phân tích tự động (trùng / mờ / nhắm mắt / phơi sáng) |
 | `Ctrl/Cmd+G` | Nhập ảnh từ thẻ nhớ |
 | `Ctrl/Cmd+Shift+T` | Chọn tất cả ảnh đã tag |
 | `Ctrl/Cmd+Shift+Y` / `M` / `R` | Copy / Di chuyển / Đổi tên |
