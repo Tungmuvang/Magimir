@@ -22,9 +22,11 @@ class PreviewService {
     this.inflight = new Map();
   }
 
-  thumbKey(file, mtimeMs) {
-    // mtime làm tròn giây: exiftool -P chỉ giữ độ chính xác tới giây
-    return crypto.createHash('sha1').update(`${file}|${Math.floor((mtimeMs || 0) / 1000)}`).digest('hex');
+  thumbKey(file, mtimeMs, size) {
+    // mtime làm tròn giây: exiftool -P chỉ giữ độ chính xác tới giây.
+    // Thêm dung lượng: file đang chép dở (Windows giữ nguyên giờ sửa của file gốc) không dùng nhầm thumbnail cũ.
+    const s = size == null ? '' : `|${size}`;
+    return crypto.createHash('sha1').update(`${file}|${Math.floor((mtimeMs || 0) / 1000)}${s}`).digest('hex');
   }
 
   thumbPath(key) {

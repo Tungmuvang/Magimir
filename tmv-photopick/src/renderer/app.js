@@ -179,25 +179,37 @@
   // ------------------------- Thumbnail workers -------------------------
   const Thumbs = (() => {
     const N = Math.max(2, Math.min(6, (navigator.hardwareConcurrency || 4) - 1));
-    const workers = [];
+    const TIMEOUT = 25000; // một ảnh quá 25 giây (ổ chậm, file bị khoá, exiftool treo…) thì bỏ worker đó, thử lại
     const idle = [];
     const queue = []; // items
     const queued = new Set();
+    const busy = new Set(); // path đang tạo thumbnail
     let nextId = 1;
-    const pending = new Map();
-    for (let i = 0; i < N; i++) {
+    const pending = new Map(); // id -> { done, w, timer, path }
+    function spawn() {
       const w = new Worker('thumbworker.js');
-      w.onmessage = (e) => {
-        const { id } = e.data;
-        const p = pending.get(id);
-        pending.delete(id);
-        idle.push(w);
-        if (p) p(e.data);
-        pump();
+      w.onmessage = (e) => finish(e.data.id, e.data);
+      w.onerror = () => {
+        // worker hỏng: trả lỗi cho việc đang làm, thay worker mới
+        for (const [id, p] of pending) if (p.w === w) finish(id, { ok: false, error: 'Lỗi tạo thumbnail', retry: true }, true);
       };
-      workers.push(w);
       idle.push(w);
+      return w;
     }
+    function finish(id, data, killed = false) {
+      const p = pending.get(id);
+      if (!p) return;
+      pending.delete(id);
+      clearTimeout(p.timer);
+      busy.delete(p.path);
+      if (killed) {
+        p.w.terminate();
+        spawn();
+      } else idle.push(p.w);
+      p.done(data);
+      pump();
+    }
+    for (let i = 0; i < N; i++) spawn();
     function pickNext() {
       // ưu tiên ảnh đang hiển thị trên màn hình
       let best = -1;
@@ -215,28 +227,39 @@
         const it = pickNext();
         queued.delete(it.path);
         if (it.thumbUrl || it.thumbError) continue;
+        if (busy.has(it.path)) continue;
         const w = idle.pop();
         const id = nextId++;
         const token = S.loadToken;
-        pending.set(id, async (res) => {
+        busy.add(it.path);
+        const done = (res) => {
           if (token !== S.loadToken) return;
+          const cur = S.byPath.get(it.path) || it; // thư mục được làm mới trong lúc chờ: cập nhật ảnh đang hiển thị
           if (res.ok) {
             const blob = new Blob([res.buf], { type: 'image/jpeg' });
-            it.thumbUrl = URL.createObjectURL(blob);
-            rc.saveThumb(it.thumbKey, res.buf).catch(() => {});
+            const url = URL.createObjectURL(blob);
+            it.thumbUrl = url;
+            if (cur !== it && cur.thumbKey === it.thumbKey && !cur.thumbUrl) cur.thumbUrl = url;
+            // file vừa chép xong vài giây (có thể chưa ghi hết) thì không lưu cache
+            if (Date.now() - (it.mtimeMs || 0) > 5000) rc.saveThumb(it.thumbKey, res.buf).catch(() => {});
+          } else if (res.retry && !it.thumbRetried) {
+            it.thumbRetried = true;
+            Thumbs.request(it);
           } else {
             it.thumbError = res.error || 'Không đọc được ảnh';
           }
-          updateCell(it);
+          updateCell(cur);
           updateProgress();
-        });
+        };
+        const timer = setTimeout(() => finish(id, { ok: false, error: 'Quá thời gian tạo thumbnail', retry: true }, true), TIMEOUT);
+        pending.set(id, { done, w, timer, path: it.path });
         w.postMessage({ id, url: previewUrl(it.path) });
       }
       updateProgress();
     }
     return {
       request(it) {
-        if (it.thumbUrl || it.thumbError || queued.has(it.path)) return;
+        if (it.thumbUrl || it.thumbError || queued.has(it.path) || busy.has(it.path)) return;
         queued.add(it.path);
         queue.push(it);
         pump();
@@ -247,6 +270,9 @@
       },
       get pending() {
         return queue.length + pending.size;
+      },
+      has(path) {
+        return queued.has(path) || busy.has(path);
       },
     };
   })();
@@ -284,7 +310,7 @@
     S.listing = listing;
     const items = listing.files.map((f) => {
       const old = prevItems.get(f.path);
-      if (old && old.mtimeMs === f.mtimeMs) return old;
+      if (old && old.mtimeMs === f.mtimeMs && old.size === f.size) return old;
       return { ...f, meta: old ? old.meta : null, thumbUrl: f.hasThumb ? `rc://thumb/${f.thumbKey}.jpg` : null };
     });
     S.items = items;
@@ -319,7 +345,10 @@
     for (let i = 0; i < todo.length; i += CHUNK) {
       const chunk = todo.slice(i, i + CHUNK);
       const res = await rc.readMeta(withPairs(chunk)).catch(() => []);
-      if (token !== S.loadToken) return;
+      if (token !== S.loadToken) {
+        S.metaLoading = false;
+        return;
+      }
       const byFile = new Map(res.filter(Boolean).map((m) => [m.path, m]));
       for (const it of chunk) {
         const m = byFile.get(it.path);
@@ -489,6 +518,29 @@
     }
   }
 
+  setInterval(() => {
+    if (document.hidden || !cells.size) return;
+    const now = Date.now();
+    for (const [p, el] of cells) {
+      const it = S.byPath.get(p);
+      if (!it || it.thumbError) continue;
+      const img = el.querySelector('img');
+      if (!it.thumbUrl) {
+        if (!Thumbs.has(p)) Thumbs.request(it);
+      } else if (img && img.getAttribute('src') !== it.thumbUrl) {
+        fillCell(el, it);
+      } else if (img && img.classList.contains('loading')) {
+        if (img.complete && img.naturalWidth) img.classList.remove('loading');
+        else if (!img._since) img._since = now;
+        else if (now - img._since > 8000) {
+          img._since = now;
+          img.removeAttribute('src');
+          fillCell(el, it); // nạp lại; lỗi thì onerror sẽ tạo lại thumbnail
+        }
+      }
+    }
+  }, 2000);
+
   function starsHtml(n, { clickable = false } = {}) {
     let s = '';
     for (let i = 1; i <= 5; i++) s += `<span data-star="${i}" class="${i <= n ? 'on' : ''}">${i <= n ? '★' : '☆'}</span>`;
@@ -506,10 +558,12 @@
     const img = $('img', el);
     img.onload = () => img.classList.remove('loading');
     img.onerror = () => {
-      if (it.thumbUrl && it.thumbUrl.startsWith('rc://thumb')) {
-        // cache hỏng -> tạo lại
-        it.thumbUrl = null;
-        Thumbs.request(it);
+      const cur = S.byPath.get(it.path) || it;
+      if (cur.thumbUrl && !cur.thumbError && !cur.thumbReloaded) {
+        // cache hỏng hoặc ảnh tạm đã bị thu hồi -> tạo lại một lần
+        cur.thumbReloaded = true;
+        cur.thumbUrl = null;
+        Thumbs.request(cur);
       }
     };
     fillCell(el, it);

@@ -1,6 +1,15 @@
 {
   "versions": [
     {
+      "version": "1.6.9",
+      "date": "2026-12-15",
+      "items": [
+        "**Sửa lỗi không hiện thumbnail** trên một số máy Windows (phải mở thư mục ở ổ khác rồi quay lại mới hiện): Windows báo thư mục \"thay đổi\" cả khi app chỉ đọc ảnh, làm app tự làm mới liên tục. Giờ app chỉ làm mới khi có ảnh mới, ảnh bị xoá hoặc sửa.",
+        "Ảnh đọc quá lâu (ổ chậm, file đang bị chương trình khác khoá) không còn làm kẹt cả lưới: app bỏ qua sau 25 giây, thử lại, rồi báo lỗi trên đúng ô đó; các ảnh khác vẫn hiện bình thường.",
+        "Ảnh đang chép dở vào thư mục (nhập thẻ, copy từ Explorer) được tạo lại thumbnail khi chép xong; ô ảnh trống được tự nạp lại."
+      ]
+    },
+    {
       "version": "1.6.8",
       "date": "2026-12-13",
       "items": [
