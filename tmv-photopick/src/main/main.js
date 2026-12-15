@@ -247,11 +247,30 @@ function watchFolder(dir) {
   }
   if (!dir) return;
   let timer = null;
+  // dấu vân tay thư mục: tên + dung lượng + giờ sửa của ảnh/.xmp. Windows báo sự kiện cả khi file chỉ được ĐỌC
+  // (đổi giờ truy cập) -> nếu không so sánh thì app tự làm mới liên tục khi đang tạo thumbnail.
+  const signature = async () => {
+    const names = await fs.promises.readdir(dir).catch(() => []);
+    const parts = [];
+    for (const n of names.sort()) {
+      if (!isImage(n) && !n.toLowerCase().endsWith('.xmp')) continue;
+      const st = await fs.promises.stat(path.join(dir, n)).catch(() => null);
+      if (st && st.isFile()) parts.push(`${n}|${st.size}|${Math.floor(st.mtimeMs)}`);
+    }
+    return parts.join('\n');
+  };
+  let lastSig = null;
+  signature().then((s) => { if (lastSig === null) lastSig = s; });
   try {
     watcher = fs.watch(dir, { persistent: false }, (evt, name) => {
       if (name && !isImage(String(name)) && !String(name).toLowerCase().endsWith('.xmp')) return;
       clearTimeout(timer);
-      timer = setTimeout(() => send('folder-changed', dir), 700);
+      timer = setTimeout(async () => {
+        const s = await signature();
+        if (s === lastSig) return;
+        lastSig = s;
+        send('folder-changed', dir);
+      }, 700);
     });
     watcher.on('error', () => {});
   } catch {
@@ -324,7 +343,7 @@ function registerIpc() {
     settings.addRecent(dir);
     watchFolder(dir);
     res.files = res.files.map((f) => {
-      const key = previews.thumbKey(f.path, f.mtimeMs);
+      const key = previews.thumbKey(f.path, f.mtimeMs, f.size);
       return { ...f, ext: extOf(f.path), raw: isRaw(f.path), thumbKey: key, hasThumb: previews.hasThumb(key) };
     });
     if (settings.get().fileView === 'pair') res.files = pairRawJpeg(res.files, isRaw);
