@@ -17,6 +17,7 @@ const NOTICES = require('./notices');
 const AU = require('./autoupdate');
 const ACR = require('./cameraraw');
 const AUTH = require('./auth');
+const BUG = require('./bugreport');
 const GEMINI = require('./gemini');
 const ORG = require('./organize');
 const CODES = require('./codes-filter');
@@ -203,6 +204,7 @@ function buildMenu() {
         { label: 'Phím tắt', accelerator: 'F1', click: cmd('help') },
         { label: 'Kiểm tra cập nhật…', click: cmd('check-update') },
         { label: 'Đánh giá & góp ý…', click: cmd('review') },
+        { label: '🐞 Báo lỗi…', click: cmd('bugReport') },
         { type: 'separator' },
         { label: 'Thông tin bản quyền', click: cmd('license') },
       ],
@@ -608,6 +610,48 @@ function registerIpc() {
       settings.set({ reviewed: { stars: Math.round(review.stars), text: String(review.text || ''), idea: String(review.idea || ''), version: app.getVersion(), at: Date.now() } });
     }
     return r;
+  });
+
+  // ---- Báo lỗi ----
+  // Chụp màn hình cửa sổ app (để đính kèm vào báo lỗi), thu nhỏ còn cạnh dài 1600 px
+  // Xem ảnh lớn: trên Windows/Linux chuyển cửa sổ sang toàn màn hình để ẩn nút ✕ thoát app
+  // (nằm ngay trên nút đóng ảnh, dễ bấm nhầm). Chỉ thoát toàn màn hình nếu chính app đã bật.
+  let loupeFs = false;
+  ipcMain.on('loupe:fullscreen', (e, on) => {
+    const w = BrowserWindow.fromWebContents(e.sender);
+    if (!w || w.isDestroyed() || process.platform === 'darwin') return;
+    if (on && !w.isFullScreen()) { loupeFs = true; w.setFullScreen(true); }
+    else if (!on && loupeFs) { loupeFs = false; if (w.isFullScreen()) w.setFullScreen(false); }
+  });
+
+  ipcMain.handle('bug:capture', async () => {
+    if (!win || win.isDestroyed()) return null;
+    let img = await win.webContents.capturePage();
+    const { width, height } = img.getSize();
+    const k = Math.min(1, 1600 / Math.max(width, height));
+    if (k < 1) img = img.resize({ width: Math.round(width * k), height: Math.round(height * k), quality: 'good' });
+    return { name: 'chup-man-hinh-app.jpg', type: 'image/jpeg', data: img.toJPEG(82).toString('base64') };
+  });
+  ipcMain.handle('bug:submit', async (_e, report) => {
+    const os = require('os');
+    const disp = require('electron').screen.getPrimaryDisplay();
+    const s = settings.get();
+    const info = {
+      app: app.getVersion(), electron: process.versions.electron, os: `${os.type()} ${os.release()} ${process.arch}`,
+      cpu: (os.cpus()[0] || {}).model || '', cores: os.cpus().length, ramGB: Math.round(os.totalmem() / 1073741824),
+      screen: `${disp.size.width}x${disp.size.height}@${disp.scaleFactor}`, lang: app.getLocale(),
+      fileView: s.fileView, toolbar: `${s.toolbarPos}/${s.toolbarStyle}`, theme: s.theme,
+    };
+    const built = BUG.buildPayload(report, {
+      license: AUTH.readLicense(app.getPath('userData')),
+      version: app.getVersion(),
+      platform: `${process.platform}-${process.arch}`,
+      os: `${process.platform === 'darwin' ? 'macOS' : process.platform === 'win32' ? 'Windows' : process.platform} ${os.release()}`,
+      info,
+      machine: AUTH.machineId(),
+    });
+    if (built.error) return { ok: false, error: built.error };
+    return BUG.submit({ fetchFn: (url, opts) => net.fetch(url, opts), payload: built.payload });
   });
 
   // ---- Sắp xếp & đổi tên bộ ảnh nhiều máy ----

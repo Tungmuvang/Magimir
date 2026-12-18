@@ -334,7 +334,7 @@ footer a:hover{color:var(--text)}
     <p>Trên thanh công cụ có các bộ lọc, kết hợp được với nhau:</p>
     <ul>
       <li><b>Tất cả / Đã tag / Chưa tag</b>.</li>
-      <li><b>Sao:</b> Tất cả sao, từ ≥ 1 sao đến ≥ 4 sao, hoặc đúng 5 sao.</li>
+      <li><b>Sao:</b> lọc đúng từng mức: chỉ 1 sao, chỉ 2 sao … chỉ 5 sao, hoặc <b>Chưa có sao</b> (từ bản 1.7.0; bản cũ lọc “từ N sao trở lên”).</li>
       <li><b>Nhãn màu:</b> Tất cả nhãn, Không có nhãn, hoặc từng màu.</li>
       <li><b>Loại file:</b> Tất cả file (JPG, RAW), RAW + JPG gộp chung, Chỉ RAW, Chỉ JPG, Định dạng khác (xem <a href="#raw-jpeg">mục 8</a>).</li>
       <li><b>Ô tìm kiếm:</b> tìm theo tên file, caption, keyword.</li>
@@ -625,7 +625,12 @@ footer a:hover{color:var(--text)}
       <li>Group cộng đồng thợ ảnh: <a href="https://www.facebook.com/share/g/WSTRC1Y9CxpebZrF/" target="_blank" rel="noopener">tham gia group</a></li>
       <li>Website: <a href="https://www.tungmuvang.in/" target="_blank" rel="noopener">tungmuvang.in</a></li>
     </ul>
-    <p>Khi báo lỗi, gửi kèm: phiên bản app (<b>Cài đặt → Giới thiệu</b>), Windows hay Mac, và ảnh chụp màn hình lỗi.</p>
+    <h3 id="bao-loi">Báo lỗi</h3>
+    <ul>
+      <li>Trong app (từ bản 1.7.0): bấm nút <b>🐞</b> trên thanh công cụ hoặc menu <b>Trợ giúp → Báo lỗi…</b>. Mô tả lỗi, bấm <b>📷 Chụp màn hình app</b> hoặc <b>🖼 Chọn ảnh…</b> (tối đa 3 ảnh, dán bằng <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>V</kbd> hoặc kéo thả cũng được), rồi <b>Gửi báo lỗi</b>. App tự gửi kèm phiên bản app, hệ điều hành và cấu hình máy (bỏ tích nếu không muốn).</li>
+      <li>Không mở được app? Báo lỗi trên web tại <a href="/baoloi">photopick.tungmuvang.in/baoloi</a>, không cần đăng nhập.</li>
+      <li>Mỗi báo lỗi có một mã dạng <code>BL-…</code>; nhắn mã này khi cần hỏi thêm.</li>
+    </ul>
     <h3 id="danh-gia">Đánh giá &amp; góp ý</h3>
     <ul>
       <li>Trong app: menu <b>Trợ giúp → Đánh giá &amp; góp ý…</b> (hoặc <b>Cài đặt → Giới thiệu</b>). Chọn số sao, viết <b>Cảm nhận</b> (hiện công khai trên trang chủ kèm tên Google của bạn, không hiện email). Đã đánh giá rồi thì chỉ còn nút <b>Sửa đánh giá</b>.</li>
@@ -648,6 +653,7 @@ footer a:hover{color:var(--text)}
     <div>
       <a href="/">Trang chủ</a>
       <a href="/capnhat">Có gì mới</a>
+      <a href="/baoloi">Báo lỗi</a>
       <a href="https://www.facebook.com/TungMuVang" target="_blank" rel="noopener">Hỗ trợ</a>
       <a href="https://www.tungmuvang.in/" target="_blank" rel="noopener">tungmuvang.in</a>
     </div>

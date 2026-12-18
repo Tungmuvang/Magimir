@@ -53,6 +53,30 @@ async function api(request, u) {
       return new Response(JSON.stringify({ ok: false, error: 'Không kết nối được máy chủ.' }), { status: 502, headers: J });
     }
   }
+  // báo lỗi từ app và từ trang /baoloi: có ảnh nên cho tối đa 9 MB; mỗi IP tối đa 12 lần / giờ
+  if (u.pathname === '/api/bug' && request.method === 'POST') {
+    const text = await request.text();
+    if (text.length > 9 * 1024 * 1024) return new Response(JSON.stringify({ ok: false, error: 'Ảnh đính kèm quá lớn.' }), { status: 413, headers: J });
+    let req;
+    try { req = JSON.parse(text); } catch (e) { req = null; }
+    if (!req || req.action !== 'bug') return new Response(JSON.stringify({ ok: false, error: 'Yêu cầu không hợp lệ.' }), { status: 400, headers: J });
+    if (req.website) return new Response(JSON.stringify({ ok: true, id: 'BL-0' }), { headers: J }); // ô bẫy chống spam
+    const cache = typeof caches !== 'undefined' ? caches.default : null;
+    const ip = request.headers.get('cf-connecting-ip') || 'x';
+    const rk = 'https://photopick.tungmuvang.in/__rl/bug/' + encodeURIComponent(ip) + '/' + Math.floor(Date.now() / 3600000);
+    const hit = cache ? await cache.match(rk) : null;
+    const n = hit ? Number(await hit.text()) || 0 : 0;
+    if (n >= 12) return new Response(JSON.stringify({ ok: false, error: 'Bạn đã gửi nhiều báo lỗi trong 1 giờ qua, vui lòng thử lại sau.' }), { status: 429, headers: J });
+    if (cache) await cache.put(rk, new Response(String(n + 1), { headers: { 'cache-control': 'max-age=3600' } }));
+    try {
+      const r = await fetch(LICENSE_URL, { method: 'POST', headers: { 'content-type': 'text/plain;charset=utf-8' }, body: text, redirect: 'follow' });
+      const out = await r.text();
+      try { JSON.parse(out); } catch (e) { return new Response(JSON.stringify({ ok: false, error: 'Máy chủ báo lỗi chưa sẵn sàng (cần cập nhật Apps Script).' }), { status: 502, headers: J }); }
+      return new Response(out, { headers: { ...J, 'cache-control': 'no-store' } });
+    } catch (e) {
+      return new Response(JSON.stringify({ ok: false, error: 'Không kết nối được máy chủ.' }), { status: 502, headers: J });
+    }
+  }
   if (u.pathname === '/api/releases' && request.method === 'GET') return releases();
   return new Response(JSON.stringify({ ok: false, error: 'Không tìm thấy.' }), { status: 404, headers: J });
 }

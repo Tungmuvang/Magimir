@@ -45,13 +45,14 @@
         <option value="exposure">Quá tối / cháy sáng</option>
         <option value="eyes">Nhắm mắt</option>
       </select>
-      <select id="f-rating" title="Lọc theo số sao tối thiểu">
+      <select id="f-rating" title="Lọc theo số sao (đúng từng mức)">
         <option value="0">★ Tất cả sao</option>
-        <option value="1">≥ ★</option>
-        <option value="2">≥ ★★</option>
-        <option value="3">≥ ★★★</option>
-        <option value="4">≥ ★★★★</option>
-        <option value="5">★★★★★</option>
+        <option value="-1">Chưa có sao</option>
+        <option value="1">Chỉ ★</option>
+        <option value="2">Chỉ ★★</option>
+        <option value="3">Chỉ ★★★</option>
+        <option value="4">Chỉ ★★★★</option>
+        <option value="5">Chỉ ★★★★★</option>
       </select>
       <select id="f-label" title="Lọc theo nhãn màu">
         <option value="">● Tất cả nhãn</option>
@@ -86,6 +87,7 @@
       <button id="btn-account" class="btn acc-btn" title="Tài khoản &amp; bản quyền"><span class="acc-av" id="acc-av">?</span><span class="t" id="acc-label">Tài khoản</span></button>
       <button id="btn-update" class="btn icon" title="Kiểm tra bản cập nhật"><svg class="ic"><use href="#i-update"/></svg><i class="dot" hidden></i></button>
       <button id="btn-settings" class="btn icon" title="Cài đặt">⚙</button>
+      <button id="btn-bug" class="btn icon" title="Báo lỗi cho Tùng Mũ Vàng">🐞</button>
       <button id="btn-help" class="btn icon" title="Phím tắt (F1)">?</button>
     </div>
   </header>
@@ -193,7 +195,7 @@
       <span class="spacer"></span>
       <span id="lp-exif" class="muted"></span>
       <span id="lp-pos" class="muted"></span>
-      <button id="lp-close" class="btn icon" title="Đóng (Esc)">✕</button>
+      <button id="lp-close" class="btn lp-back" title="Quay lại lưới ảnh (Esc)">← Quay lại</button>
     </div>
     <div id="lp-stage"><img id="lp-img" alt=""><div id="lp-spin" class="spin" hidden></div></div>
     <div id="lp-zoom" aria-live="polite"></div>
@@ -394,6 +396,32 @@
         <a href="#" class="rv-web" data-link="https://photopick.tungmuvang.in/#danh-gia">Xem đánh giá trên web ↗</a>
         <button type="button" class="btn" id="rv-later">Để sau</button>
         <button type="button" class="btn primary" id="rv-send">Gửi đánh giá</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Báo lỗi -->
+  <dialog id="dlg-bug" class="dlg">
+    <form method="dialog">
+      <h2>🐞 Báo lỗi</h2>
+      <p class="muted small">Gặp lỗi hay app chạy không đúng? Mô tả giúp mình, kèm ảnh chụp nếu có. Báo lỗi được gửi thẳng tới Tùng Mũ Vàng.</p>
+      <label>Mô tả lỗi <span class="muted small">(bạn đang làm gì, mong đợi gì, app làm gì)</span>
+        <textarea id="bug-text" rows="6" maxlength="5000" placeholder="Ví dụ: Mở thư mục D:\Ảnh cưới, lưới hiện ô trống không có ảnh. Phải mở thư mục khác rồi quay lại mới thấy."></textarea></label>
+      <label>Liên hệ của bạn <span class="muted small">(email, số điện thoại hoặc Facebook để mình hỏi thêm; tuỳ chọn)</span>
+        <input id="bug-contact" maxlength="200" placeholder="email / SĐT / Facebook"></label>
+      <div class="bug-imgs-h">Ảnh đính kèm <span class="muted small">(tối đa 3 ảnh; dán bằng Ctrl/Cmd+V hoặc kéo thả vào đây)</span></div>
+      <div class="bug-imgs" id="bug-imgs"></div>
+      <div class="bug-add">
+        <button type="button" class="btn" id="bug-shot">📷 Chụp màn hình app</button>
+        <button type="button" class="btn" id="bug-pick">🖼 Chọn ảnh…</button>
+        <input type="file" id="bug-file" accept="image/*" multiple hidden>
+      </div>
+      <label class="check"><input type="checkbox" id="bug-info" checked> Kèm thông tin máy (phiên bản app, hệ điều hành, RAM, màn hình) để dễ tìm lỗi</label>
+      <div id="bug-err" class="rv-err"></div>
+      <div class="dlg-actions">
+        <a href="#" class="rv-web" data-link="https://photopick.tungmuvang.in/baoloi">Báo lỗi trên web ↗</a>
+        <button type="button" class="btn" id="bug-cancel">Huỷ</button>
+        <button type="button" class="btn primary" id="bug-send">Gửi báo lỗi</button>
       </div>
     </form>
   </dialog>

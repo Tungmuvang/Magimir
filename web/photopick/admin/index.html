@@ -73,6 +73,30 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--gold)}
 .item .b{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .note{font-size:13px;color:var(--muted);margin-top:16px}
 @media(max-width:860px){.grid{grid-template-columns:1fr}.row2{grid-template-columns:1fr}.item{flex-direction:column}}
+/* tab + báo lỗi */
+.tabs{display:flex;gap:6px;margin:0 0 22px;border-bottom:1px solid var(--line)}
+.tabs button{background:none;border:0;border-bottom:2px solid transparent;color:var(--muted);font:700 15px 'Be Vietnam Pro',sans-serif;padding:10px 14px;cursor:pointer;margin-bottom:-1px}
+.tabs button.on{color:var(--text);border-bottom-color:var(--gold)}
+.tabs .cnt{display:inline-block;min-width:20px;font-size:12px;background:var(--red);color:#fff;border-radius:99px;padding:1px 6px;margin-left:6px}
+.bug-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:14px 0}
+.bug-bar select{width:auto;display:inline-block;margin:0}
+.bug{background:var(--card);border:1px solid var(--line2);border-radius:14px;padding:16px 18px;margin-bottom:14px}
+.bug .hd{display:flex;gap:10px;flex-wrap:wrap;align-items:baseline}
+.bug .hd b{font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--gold2)}
+.bug .meta{font-size:13px;color:var(--muted)}
+.bug .txt{white-space:pre-wrap;word-break:break-word;margin:10px 0;font-size:15px}
+.bug details{font-size:13px;color:var(--muted)}
+.bug details pre{white-space:pre-wrap;word-break:break-word;background:#111114;border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:6px 0 0}
+.bug .imgs{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0}
+.bug .imgs a{display:block;width:150px;height:100px;border-radius:8px;overflow:hidden;border:1px solid var(--line2);background:#000;color:var(--muted);font-size:12px;text-align:center;line-height:100px;text-decoration:none}
+.bug .imgs img{width:100%;height:100%;object-fit:cover;display:block}
+.bug .ed{display:grid;grid-template-columns:180px minmax(0,1fr) auto auto;gap:8px;align-items:center;margin-top:10px}
+.bug .ed select,.bug .ed input{margin:0}
+.st{display:inline-block;font-size:12px;font-weight:700;border-radius:99px;padding:1px 9px}
+.st-0{background:rgba(239,83,80,.15);color:var(--red)}.st-1{background:rgba(245,179,36,.15);color:var(--gold)}.st-2{background:rgba(76,175,125,.15);color:var(--green)}.st-3{background:#2a2a30;color:var(--muted)}
+#lightbox{position:fixed;inset:0;background:rgba(0,0,0,.9);display:flex;align-items:center;justify-content:center;z-index:50;cursor:zoom-out}
+#lightbox img{max-width:95vw;max-height:95vh}
+@media(max-width:860px){.bug .ed{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -90,6 +114,22 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--gold)}
   </div>
 
   <div id="panel" hidden>
+    <div class="tabs" id="tabs">
+      <button type="button" data-tab="notice" class="on">📣 Thông báo</button>
+      <button type="button" data-tab="bugs">🐞 Báo lỗi<span class="cnt" id="bug-cnt" hidden></span></button>
+    </div>
+    <div id="tab-bugs" hidden>
+      <h1>Báo lỗi từ người dùng</h1>
+      <p class="muted">Báo lỗi gửi từ app (nút 🐞) và trang <a href="/baoloi" target="_blank">/baoloi</a>. Tất cả cũng nằm ở tab <b>Báo lỗi</b> trong Google Sheet, ảnh lưu trong thư mục Drive “TMV PhotoPick - Báo lỗi”.</p>
+      <div class="bug-bar">
+        <select id="bug-filter"><option value="">Tất cả trạng thái</option></select>
+        <input type="text" id="bug-q" placeholder="Tìm mã, email, nội dung…" style="width:260px;display:inline-block;margin:0">
+        <button class="btn btn-ghost btn-sm" id="bug-reload" type="button">↻ Tải lại</button>
+        <span class="muted" id="bug-sum" style="font-size:13px"></span>
+      </div>
+      <div id="bug-list"><p class="muted">Đang tải…</p></div>
+    </div>
+    <div id="tab-notice">
     <h1>Thông báo trong app</h1>
     <p class="muted">Thông báo hiện giữa màn hình app, mỗi máy một lần. App kiểm tra khi mở và 3 tiếng một lần, nên người dùng nhận trong vòng vài giờ. Chỉ người dùng <b>từ bản 1.6.6</b> trở lên nhận được.</p>
     <div class="grid">
@@ -131,6 +171,7 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--gold)}
           <div id="list"><p class="muted">Đang tải…</p></div>
         </div>
       </div>
+    </div>
     </div>
   </div>
 </div></main>
@@ -263,6 +304,115 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--gold)}
     }
   };
 
+  // ---- báo lỗi ----
+  var B = { list: [], statuses: ['Mới', 'Đang xử lý', 'Đã sửa', 'Không sửa'], loaded: false, imgs: {} };
+  function bmsg(t) { $('bug-list').innerHTML = '<p class="muted">' + esc(t) + '</p>'; }
+  function loadBugs() {
+    $('bug-reload').disabled = true;
+    return call('bugs').then(function (d) {
+      if (!d.ok) throw new Error(d.error || 'Không tải được báo lỗi.');
+      B.list = d.bugs || [];
+      if (d.statuses) B.statuses = d.statuses;
+      B.loaded = true;
+      var f = $('bug-filter'), cur = f.value;
+      f.innerHTML = '<option value="">Tất cả trạng thái</option>' + B.statuses.map(function (s) { return '<option>' + esc(s) + '</option>'; }).join('');
+      f.value = cur;
+      renderBugs();
+    }).catch(function (e) {
+      bmsg(e.message === 'Failed to fetch' ? 'Không kết nối được máy chủ.' : (e.message || 'Không tải được.') + ' (Apps Script đã cập nhật bản có báo lỗi chưa?)');
+    }).then(function () { $('bug-reload').disabled = false; });
+  }
+  function renderBugs() {
+    var news = B.list.filter(function (b) { return b.status === B.statuses[0]; }).length;
+    $('bug-cnt').hidden = !news; $('bug-cnt').textContent = news;
+    var st = $('bug-filter').value, q = $('bug-q').value.trim().toLowerCase();
+    var rows = B.list.filter(function (b) {
+      if (st && b.status !== st) return false;
+      if (q && [b.id, b.email, b.name, b.contact, b.text, b.version, b.os].join(' ').toLowerCase().indexOf(q) < 0) return false;
+      return true;
+    });
+    $('bug-sum').textContent = rows.length + ' / ' + B.list.length + ' báo lỗi · ' + news + ' mới';
+    if (!rows.length) return bmsg(B.list.length ? 'Không có báo lỗi khớp bộ lọc.' : 'Chưa có báo lỗi nào. 🎉');
+    $('bug-list').innerHTML = rows.map(function (b) {
+      var si = Math.max(0, B.statuses.indexOf(b.status));
+      var who = [b.name && b.name !== b.email ? b.name : '', b.email, b.contact && b.contact !== b.email ? '☎ ' + b.contact : ''].filter(Boolean).join(' · ') || 'Khách';
+      var env = [b.source, b.version, b.os].filter(Boolean).join(' · ');
+      var imgs = (b.images || []).map(function (im, i) {
+        return '<a href="' + esc(im.url) + '" target="_blank" rel="noopener" data-fid="' + esc(im.id) + '">Ảnh ' + (i + 1) + '</a>';
+      }).join('');
+      return '<div class="bug" data-id="' + esc(b.id) + '">' +
+        '<div class="hd"><span class="st st-' + si + '">' + esc(b.status) + '</span><b>' + esc(b.id) + '</b>' +
+        '<span class="meta">' + esc(b.at ? new Date(b.at).toLocaleString('vi-VN') : '') + ' · ' + esc(who) + '</span></div>' +
+        '<div class="meta">' + esc(env) + '</div>' +
+        '<div class="txt">' + esc(b.text) + '</div>' +
+        (imgs ? '<div class="imgs">' + imgs + '</div>' : '') +
+        (b.info ? '<details><summary>Thông tin máy</summary><pre>' + esc(b.info) + '</pre></details>' : '') +
+        '<div class="ed"><select data-k="status">' + B.statuses.map(function (s) { return '<option' + (s === b.status ? ' selected' : '') + '>' + esc(s) + '</option>'; }).join('') + '</select>' +
+        '<input type="text" data-k="note" maxlength="2000" placeholder="Ghi chú (chỉ admin thấy)" value="' + esc(b.note) + '">' +
+        '<button class="btn btn-gold btn-sm" data-op="bsave" type="button">Lưu</button>' +
+        '<button class="btn btn-red btn-sm" data-op="bdel" type="button">Xoá</button></div></div>';
+    }).join('');
+    loadThumbs();
+  }
+  // ảnh lấy qua máy chủ (Drive riêng tư); không tải được thì giữ link Drive
+  function loadThumbs() {
+    [].forEach.call(document.querySelectorAll('#bug-list .imgs a[data-fid]'), function (a) {
+      var fid = a.getAttribute('data-fid');
+      if (!fid) return;
+      var show = function (src) { a.textContent = ''; var im = document.createElement('img'); im.src = src; im.alt = ''; a.appendChild(im); a.setAttribute('data-src', src); };
+      if (B.imgs[fid]) return show(B.imgs[fid]);
+      call('bugImage', { fileId: fid }).then(function (d) {
+        if (!d.ok || !d.data) return;
+        B.imgs[fid] = 'data:' + (d.type || 'image/jpeg') + ';base64,' + d.data;
+        show(B.imgs[fid]);
+      }).catch(function () {});
+    });
+  }
+  $('bug-list').onclick = function (e) {
+    var a = e.target.closest('.imgs a[data-src]');
+    if (a && !e.ctrlKey && !e.metaKey) {
+      e.preventDefault();
+      var lb = document.createElement('div'); lb.id = 'lightbox';
+      var im = document.createElement('img'); im.src = a.getAttribute('data-src'); lb.appendChild(im);
+      lb.onclick = function () { lb.remove(); };
+      document.body.appendChild(lb);
+      return;
+    }
+    var btn = e.target.closest('button[data-op]');
+    if (!btn) return;
+    var card = btn.closest('.bug'), id = card.getAttribute('data-id');
+    var b = B.list.filter(function (x) { return x.id === id; })[0];
+    if (!b) return;
+    if (btn.getAttribute('data-op') === 'bdel') {
+      if (!confirm('Xoá báo lỗi ' + id + '? (ảnh trên Drive vẫn giữ)')) return;
+      btn.disabled = true;
+      return call('bugDelete', { id: id }).then(function (d) {
+        if (!d.ok) throw new Error(d.error);
+        B.list = B.list.filter(function (x) { return x.id !== id; });
+        renderBugs();
+      }).catch(function (x) { btn.disabled = false; alert(x.message || 'Không xoá được.'); });
+    }
+    var status = card.querySelector('[data-k=status]').value, note = card.querySelector('[data-k=note]').value;
+    btn.disabled = true; btn.textContent = 'Đang lưu…';
+    call('bugSave', { id: id, status: status, note: note }).then(function (d) {
+      if (!d.ok) throw new Error(d.error);
+      b.status = status; b.note = note;
+      renderBugs();
+    }).catch(function (x) { btn.disabled = false; btn.textContent = 'Lưu'; alert(x.message || 'Không lưu được.'); });
+  };
+  $('bug-filter').onchange = renderBugs;
+  $('bug-q').oninput = renderBugs;
+  $('bug-reload').onclick = loadBugs;
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $('lightbox')) $('lightbox').remove(); });
+  function showTab(t) {
+    [].forEach.call(document.querySelectorAll('#tabs button'), function (b) { b.classList.toggle('on', b.getAttribute('data-tab') === t); });
+    $('tab-notice').hidden = t !== 'notice';
+    $('tab-bugs').hidden = t !== 'bugs';
+    try { history.replaceState(null, '', t === 'bugs' ? '#baoloi' : '#'); } catch (e) {}
+    if (t === 'bugs' && !B.loaded) loadBugs();
+  }
+  $('tabs').onclick = function (e) { var b = e.target.closest('button[data-tab]'); if (b) showTab(b.getAttribute('data-tab')); };
+
   // ---- đăng nhập ----
   function showGate(text) {
     $('gate').hidden = false;
@@ -282,6 +432,7 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--gold)}
       $('gate').hidden = true;
       $('panel').hidden = false;
       fill(null);
+      if (location.hash === '#baoloi') showTab('bugs'); else loadBugs();
     }).catch(function (d) {
       if (d && /đăng nhập/i.test(d.error || '')) { signOut(); return showGate('Phiên đăng nhập đã hết hạn, đăng nhập lại.'); }
       showGate((d && d.error) || 'Không kết nối được máy chủ. Có thể Apps Script chưa được cập nhật bản mới.');

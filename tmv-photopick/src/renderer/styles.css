@@ -195,6 +195,7 @@ label.check { flex-direction: row !important; align-items: center; gap: 6px !imp
 
 /* Overlays */
 .overlay { position: fixed; inset: 0; background: #111214; z-index: 50; display: flex; flex-direction: column; }
+.lp-back { font-weight: 600; padding: 0 14px; margin-left: 10px; }
 .loupe-bar { height: 42px; display: flex; align-items: center; gap: 14px; padding: 0 12px; background: #18191c; border-bottom: 1px solid #2a2b30; flex: none; }
 body.mac .loupe-bar { padding-left: 80px; }
 #lp-stage { flex: 1; position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; cursor: zoom-in; }
@@ -520,6 +521,20 @@ body.locked #update-card, body.locked #update-backdrop { visibility: hidden; }
 #update-card.bottom .uc-all { display: none; }
 
 /* Đánh giá app */
+#dlg-bug { width: 600px; }
+#dlg-bug label { display: block; margin-top: 12px; }
+#dlg-bug textarea, #dlg-bug input:not([type=checkbox]) { width: 100%; margin-top: 4px; }
+#dlg-bug textarea { resize: vertical; }
+#dlg-bug .dlg-actions { align-items: center; }
+#dlg-bug .rv-web { margin-right: auto; font-size: 12px; color: var(--muted); }
+.bug-imgs-h { margin-top: 12px; }
+.bug-imgs { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; min-height: 0; }
+.bug-imgs:empty { display: none; }
+.bug-imgs .bi { position: relative; width: 120px; height: 84px; border-radius: 6px; overflow: hidden; border: 1px solid var(--line); background: var(--bg2); }
+.bug-imgs .bi img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.bug-imgs .bi button { position: absolute; top: 3px; right: 3px; width: 22px; height: 22px; border-radius: 50%; border: none; background: rgba(0,0,0,.7); color: #fff; cursor: pointer; line-height: 22px; padding: 0; }
+.bug-add { display: flex; gap: 8px; margin-top: 8px; }
+#dlg-bug.drop { outline: 2px dashed var(--accent); outline-offset: -6px; }
 #dlg-review { width: 520px; }
 #dlg-review label { display: block; margin-top: 12px; }
 #dlg-review textarea { width: 100%; margin-top: 4px; resize: vertical; }

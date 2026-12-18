@@ -383,7 +383,7 @@
     const m = it.meta || {};
     if (f.tag === 'tagged' && !m.tagged) return false;
     if (f.tag === 'untagged' && m.tagged) return false;
-    if (f.rating && (m.rating || 0) < f.rating) return false;
+    if (f.rating && (m.rating || 0) !== Math.max(0, f.rating)) return false; // lọc đúng từng mức sao (-1 = chưa có sao)
     if (f.label === 'none' && m.label) return false;
     if (f.label && f.label !== 'none' && m.label !== f.label) return false;
     if (f.type && typeOf(it) !== f.type && !(it.pair && f.type === 'raw')) return false;
@@ -1007,11 +1007,13 @@
     if (S.focus < 0) return;
     S.loupeOpen = true;
     $('#loupe').hidden = false;
+    rc.loupeFullscreen && rc.loupeFullscreen(true); // ẩn thanh tiêu đề (nút thoát) để khỏi bấm nhầm
     showLoupe();
   }
   function closeLoupe() {
     S.loupeOpen = false;
     $('#loupe').hidden = true;
+    rc.loupeFullscreen && rc.loupeFullscreen(false);
     setZoom(false);
     applyView({ keepFocus: true });
     gridwrap.focus();
@@ -2831,6 +2833,132 @@
   });
   $('#set-tbstyle').onchange = (e) => saveToolbar({ toolbarStyle: e.target.value });
 
+  // ------------------------- Báo lỗi -------------------------
+  const BUG = { images: [], sending: false };
+  const BUG_MAX = 3;
+  // nén ảnh: cạnh dài tối đa 1600 px, JPEG 82% (đủ nhìn rõ lỗi, gửi nhanh)
+  async function bugCompress(blob, name) {
+    const bmp = await createImageBitmap(blob);
+    const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+    const c = new OffscreenCanvas(Math.max(1, Math.round(bmp.width * k)), Math.max(1, Math.round(bmp.height * k)));
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    bmp.close();
+    const out = await c.convertToBlob({ type: 'image/jpeg', quality: 0.82 });
+    const data = await new Promise((res, rej) => {
+      const fr = new FileReader();
+      fr.onload = () => res(String(fr.result).replace(/^data:[^,]*,/, ''));
+      fr.onerror = rej;
+      fr.readAsDataURL(out);
+    });
+    return { name: String(name || 'anh.jpg').replace(/\.[^.]+$/, '') + '.jpg', type: 'image/jpeg', data };
+  }
+  function renderBugImages() {
+    $('#bug-imgs').innerHTML = BUG.images.map((im, i) =>
+      `<div class="bi" title="${esc(im.name)}"><img src="data:${im.type};base64,${im.data}" alt=""><button type="button" data-rm="${i}" title="Bỏ ảnh này">×</button></div>`).join('');
+    const full = BUG.images.length >= BUG_MAX;
+    $('#bug-shot').disabled = full;
+    $('#bug-pick').disabled = full;
+  }
+  async function bugAddBlobs(list) {
+    for (const f of list) {
+      if (BUG.images.length >= BUG_MAX) {
+        toast(`Tối đa ${BUG_MAX} ảnh`);
+        break;
+      }
+      if (!f || !/^image\//.test(f.type)) continue;
+      try {
+        BUG.images.push(await bugCompress(f, f.name));
+      } catch {
+        toast('Không đọc được ảnh ' + (f.name || ''), { error: true });
+      }
+    }
+    renderBugImages();
+  }
+  function openBugReport() {
+    const d = $('#dlg-bug');
+    if (d.open) return;
+    BUG.images = [];
+    renderBugImages();
+    $('#bug-err').textContent = '';
+    $('#bug-send').disabled = false;
+    $('#bug-send').textContent = 'Gửi báo lỗi';
+    if (!$('#bug-contact').value && AUTH.license) $('#bug-contact').value = AUTH.license.email;
+    d.showModal();
+    $('#bug-text').focus();
+  }
+  $('#btn-bug').onclick = openBugReport;
+  $('#bug-cancel').onclick = () => $('#dlg-bug').close();
+  $('#bug-pick').onclick = () => $('#bug-file').click();
+  $('#bug-file').onchange = async (e) => {
+    await bugAddBlobs([...e.target.files]);
+    e.target.value = '';
+  };
+  $('#bug-shot').onclick = async () => {
+    // ẩn hộp báo lỗi một chút để chụp đúng màn hình đang gặp lỗi
+    const d = $('#dlg-bug');
+    d.style.visibility = 'hidden';
+    await new Promise((r) => setTimeout(r, 180));
+    const shot = await rc.bugCapture().catch(() => null);
+    d.style.visibility = '';
+    if (!shot) return toast('Không chụp được màn hình', { error: true });
+    if (BUG.images.length < BUG_MAX) BUG.images.push(shot);
+    renderBugImages();
+  };
+  $('#bug-imgs').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-rm]');
+    if (!b) return;
+    BUG.images.splice(Number(b.dataset.rm), 1);
+    renderBugImages();
+  });
+  $('#dlg-bug').addEventListener('paste', (e) => {
+    const files = [...((e.clipboardData && e.clipboardData.files) || [])].filter((f) => /^image\//.test(f.type));
+    if (files.length) {
+      e.preventDefault();
+      bugAddBlobs(files);
+    }
+  });
+  $('#dlg-bug').addEventListener('dragover', (e) => {
+    if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) {
+      e.preventDefault();
+      e.stopPropagation();
+      $('#dlg-bug').classList.add('drop');
+    }
+  });
+  $('#dlg-bug').addEventListener('dragleave', () => $('#dlg-bug').classList.remove('drop'));
+  $('#dlg-bug').addEventListener('drop', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    $('#dlg-bug').classList.remove('drop');
+    bugAddBlobs([...e.dataTransfer.files]);
+  });
+  $('#bug-text').addEventListener('input', () => { $('#bug-err').textContent = ''; });
+  $('#bug-send').onclick = async () => {
+    if (BUG.sending) return;
+    const text = $('#bug-text').value;
+    if (text.replace(/\s/g, '').length < 10) {
+      $('#bug-err').textContent = 'Hãy mô tả lỗi rõ hơn (ít nhất 10 ký tự).';
+      $('#bug-text').focus();
+      return;
+    }
+    BUG.sending = true;
+    $('#bug-err').textContent = '';
+    $('#bug-send').disabled = true;
+    $('#bug-send').textContent = BUG.images.length ? 'Đang gửi ảnh…' : 'Đang gửi…';
+    const r = await rc.bugSubmit({ text, contact: $('#bug-contact').value, images: BUG.images, includeInfo: $('#bug-info').checked })
+      .catch((err) => ({ ok: false, error: String(err.message || err) }));
+    BUG.sending = false;
+    $('#bug-send').disabled = false;
+    $('#bug-send').textContent = 'Gửi báo lỗi';
+    if (!r.ok) {
+      $('#bug-err').textContent = r.error || 'Không gửi được báo lỗi.';
+      return;
+    }
+    $('#dlg-bug').close();
+    $('#bug-text').value = '';
+    BUG.images = [];
+    toast(`✅ Đã gửi báo lỗi${r.id ? ' ' + r.id : ''}. Cảm ơn bạn, mình sẽ xem và phản hồi sớm!`, { ms: 6000 });
+  };
+
   // ------------------------- Đánh giá & góp ý -------------------------
   // Xong một bộ ảnh (xuất JPEG / copy / di chuyển từ MIN ảnh trở lên) mà chưa đánh giá: mời đánh giá.
   // Mỗi lần mở app hỏi tối đa 1 lần; đã đánh giá thì không hỏi nữa.
@@ -3463,6 +3591,7 @@
       case 'tb-top': case 'tb-bottom': case 'tb-left': case 'tb-right': saveToolbar({ toolbarPos: id.slice(3) }); break;
       case 'tb-compact': saveToolbar({ toolbarStyle: S.settings.toolbarStyle === 'compact' ? 'full' : 'compact' }); break;
       case 'review': openReview(); break;
+      case 'bugReport': openBugReport(); break;
       case 'selectAll':
         if (isTextField(active)) active.select();
         else if (!$$('dialog[open]').length) selectAllView();
