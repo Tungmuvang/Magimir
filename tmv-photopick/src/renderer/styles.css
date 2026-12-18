@@ -84,6 +84,12 @@ body.mac.fullscreen #toolbar { padding-left: 10px; }
 #sidebar { width: 220px; flex: none; background: var(--bg2); border-right: 1px solid var(--line); overflow-y: auto; padding: 8px 0; }
 #info { width: 320px; flex: none; background: var(--bg2); border-left: 1px solid var(--line); position: relative; }
 body.no-info #info { display: none; }
+/* thanh kéo đổi độ rộng thanh bên */
+.pane-resizer { flex: none; width: 6px; margin: 0 -3px; position: relative; z-index: 5; cursor: col-resize; touch-action: none; }
+.pane-resizer::after { content: ''; position: absolute; top: 0; bottom: 0; left: 2px; width: 2px; background: transparent; transition: background .12s; }
+.pane-resizer:hover::after, .pane-resizer.drag::after { background: var(--accent, #f5b324); }
+body.no-info .pane-resizer[data-pane=info] { display: none; }
+body.pane-dragging, body.pane-dragging * { cursor: col-resize !important; user-select: none !important; }
 .panel-scroll { position: absolute; inset: 0; overflow-y: auto; padding: 10px 12px 20px; }
 /* Cột trái: mỗi mục một khối có tiêu đề + đường kẻ phân cách */
 .side-section { margin: 0 0 6px; padding: 8px 0 10px; border-bottom: 1px solid var(--line); }

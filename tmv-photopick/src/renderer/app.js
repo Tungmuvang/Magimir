@@ -2388,6 +2388,50 @@
   $('#btn-settings').onclick = () => openSettings();
   $('#btn-account').onclick = () => openSettings('account');
 
+  // ------------------------- Kéo đổi độ rộng thanh bên -------------------------
+  const PANE = { sidebar: { def: 220, min: 160, max: 520 }, info: { def: 320, min: 260, max: 620 } };
+  function setPaneWidth(name, w, save) {
+    const p = PANE[name], el = $('#' + name);
+    if (!p || !el) return;
+    w = Math.round(Math.min(p.max, Math.max(p.min, w)));
+    el.style.width = w + 'px';
+    if (save) {
+      try {
+        const all = JSON.parse(localStorage.getItem('tmv.paneW') || '{}');
+        all[name] = w;
+        localStorage.setItem('tmv.paneW', JSON.stringify(all));
+      } catch (e) {}
+    }
+  }
+  try {
+    const saved = JSON.parse(localStorage.getItem('tmv.paneW') || '{}');
+    for (const k of Object.keys(PANE)) if (saved[k]) setPaneWidth(k, saved[k]);
+  } catch (e) {}
+  $$('.pane-resizer').forEach((h) => {
+    const name = h.dataset.pane;
+    h.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      const el = $('#' + name), x0 = e.clientX, w0 = el.getBoundingClientRect().width;
+      h.setPointerCapture(e.pointerId);
+      h.classList.add('drag');
+      document.body.classList.add('pane-dragging');
+      const move = (ev) => setPaneWidth(name, w0 + (name === 'info' ? x0 - ev.clientX : ev.clientX - x0));
+      const up = () => {
+        h.removeEventListener('pointermove', move);
+        h.removeEventListener('pointerup', up);
+        h.removeEventListener('pointercancel', up);
+        h.classList.remove('drag');
+        document.body.classList.remove('pane-dragging');
+        setPaneWidth(name, el.getBoundingClientRect().width, true);
+      };
+      h.addEventListener('pointermove', move);
+      h.addEventListener('pointerup', up);
+      h.addEventListener('pointercancel', up);
+    });
+    h.addEventListener('dblclick', () => setPaneWidth(name, PANE[name].def, true));
+  });
+
   function toggleInfo() {
     const hide = !document.body.classList.contains('no-info');
     document.body.classList.toggle('no-info', hide);

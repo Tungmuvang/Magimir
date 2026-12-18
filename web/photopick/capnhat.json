@@ -6,7 +6,8 @@
       "items": [
         "**🐞 Báo lỗi ngay trong app**: nút 🐞 trên thanh công cụ (hoặc menu Trợ giúp → Báo lỗi…). Mô tả lỗi, chụp màn hình app bằng 1 nút hoặc đính kèm tối đa 3 ảnh (dán Ctrl/Cmd+V, kéo thả), gửi thẳng tới Tùng Mũ Vàng. Không có app? Báo lỗi trên web tại photopick.tungmuvang.in/baoloi.",
         "**Lọc sao đúng từng mức**: chọn 5 sao chỉ hiện ảnh 5 sao, chọn 3 sao chỉ hiện ảnh 3 sao… (không gộp các mức khác nữa). Thêm mục **Chưa có sao**.",
-        "**Xem ảnh lớn toàn màn hình** trên Windows: ẩn thanh tiêu đề nên không còn bấm nhầm nút ✕ thoát app; nút đóng ảnh đổi thành **← Quay lại** (hoặc phím Esc)."
+        "**Xem ảnh lớn toàn màn hình** trên Windows: ẩn thanh tiêu đề nên không còn bấm nhầm nút ✕ thoát app; nút đóng ảnh đổi thành **← Quay lại** (hoặc phím Esc).",
+        "**Kéo đổi độ rộng thanh bên**: kéo mép thanh thư mục (trái) hoặc thanh thông tin (phải) để rộng/hẹp tuỳ ý, app nhớ cho lần mở sau; bấm đúp vào mép để về mặc định."
       ]
     },
     {
