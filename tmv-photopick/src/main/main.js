@@ -149,6 +149,11 @@ function buildMenu() {
       : []),
     { label: 'Tệp', submenu: [
       { label: 'Mở thư mục…', accelerator: 'CmdOrCtrl+O', click: cmd('open') },
+      { label: 'Mở thư mục trong tab mới…', accelerator: 'CmdOrCtrl+N', click: cmd('openNewTab') },
+      { label: 'Đóng tab', accelerator: 'CmdOrCtrl+W', click: cmd('closeTab') },
+      { label: 'Tab sau', accelerator: 'Ctrl+Tab', click: cmd('nextTab') },
+      { label: 'Tab trước', accelerator: 'Ctrl+Shift+Tab', click: cmd('prevTab') },
+      { label: 'Nhập đường dẫn thư mục', accelerator: 'CmdOrCtrl+L', click: cmd('focusAddr') },
       { label: 'Nhập ảnh từ thẻ nhớ (Ingest)…', accelerator: 'CmdOrCtrl+G', click: cmd('ingest') },
       { label: 'Làm mới thư mục', accelerator: 'F5', click: cmd('refresh') },
       { type: 'separator' },
@@ -338,6 +343,13 @@ function registerIpc() {
   ipcMain.handle('dialog:confirm', async (e, { message, detail, buttons }) => {
     const r = await dialog.showMessageBox(win, { type: 'question', message, detail, buttons: buttons || ['OK', 'Huỷ'], defaultId: 0, cancelId: (buttons || [0, 1]).length - 1 });
     return r.response;
+  });
+
+  // đóng hết tab -> về trang chủ: thôi theo dõi thư mục, lần mở app sau không tự mở lại
+  ipcMain.handle('folder:close', () => {
+    watchFolder(null);
+    settings.set({ lastDir: '' });
+    return true;
   });
 
   ipcMain.handle('folder:list', async (e, dir) => {

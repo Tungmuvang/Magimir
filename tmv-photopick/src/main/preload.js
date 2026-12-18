@@ -24,6 +24,7 @@ contextBridge.exposeInMainWorld('rc', {
   pickFile: (opts) => ipcRenderer.invoke('dialog:file', opts),
   confirm: (opts) => ipcRenderer.invoke('dialog:confirm', opts),
   listFolder: (dir) => ipcRenderer.invoke('folder:list', dir),
+  closeFolder: () => ipcRenderer.invoke('folder:close'),
   readMeta: (files) => ipcRenderer.invoke('meta:read', files),
   writeMeta: (files, changes) => ipcRenderer.invoke('meta:write', files, changes),
   loadCodes: () => ipcRenderer.invoke('codes:load'),

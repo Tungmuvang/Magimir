@@ -4,10 +4,13 @@
       "version": "1.7.0",
       "date": "2026-12-18",
       "items": [
+        "**🗂 Tab thư mục giống Chrome**: mỗi thư mục ảnh một tab, bấm + (Ctrl/Cmd+N) để mở thêm, Ctrl/Cmd+W đóng, Ctrl+Tab chuyển tab, kéo tab để đổi thứ tự, bấm chuột giữa (hoặc Ctrl/Cmd+bấm) vào thư mục bên trái để mở tab mới. Đóng hết tab là về trang chủ app; mở lại app thì các tab lần trước được giữ nguyên.",
+        "**Thanh địa chỉ**: dán đường dẫn thư mục (cả dạng \"E:\\2026\\T11\" có dấu ngoặc khi Copy as path) rồi nhấn Enter là vào thư mục; Ctrl/Cmd+L để nhảy tới thanh địa chỉ, Ctrl/Cmd+Enter mở ở tab mới. Nút ← → ↑ (Alt+← → ↑) để quay lại, tới, lên thư mục cha.",
         "**🐞 Báo lỗi ngay trong app**: nút 🐞 trên thanh công cụ (hoặc menu Trợ giúp → Báo lỗi…). Mô tả lỗi, chụp màn hình app bằng 1 nút hoặc đính kèm tối đa 3 ảnh (dán Ctrl/Cmd+V, kéo thả), gửi thẳng tới Tùng Mũ Vàng. Không có app? Báo lỗi trên web tại photopick.tungmuvang.in/baoloi.",
-        "**Lọc sao đúng từng mức**: chọn 5 sao chỉ hiện ảnh 5 sao, chọn 3 sao chỉ hiện ảnh 3 sao… (không gộp các mức khác nữa). Thêm mục **Chưa có sao**.",
+        "**Lọc sao và nhãn màu chọn được nhiều mức cùng lúc** (như Photo Mechanic, Bridge): thanh lọc mới phía trên lưới ảnh có 0★ 1 2 3 4 5★ và các ô màu; bấm để chọn một hoặc nhiều mức (ví dụ chỉ 4★ và 5★, hoặc Đỏ + Xanh), bỏ tích ô vuông để tạm tắt lọc mà vẫn giữ lựa chọn.",
         "**Xem ảnh lớn toàn màn hình** trên Windows: ẩn thanh tiêu đề nên không còn bấm nhầm nút ✕ thoát app; nút đóng ảnh đổi thành **← Quay lại** (hoặc phím Esc).",
-        "**Kéo đổi độ rộng thanh bên**: kéo mép thanh thư mục (trái) hoặc thanh thông tin (phải) để rộng/hẹp tuỳ ý, app nhớ cho lần mở sau; bấm đúp vào mép để về mặc định."
+        "**Kéo đổi độ rộng thanh bên**: kéo mép thanh thư mục (trái) hoặc thanh thông tin (phải) để rộng/hẹp tuỳ ý, app nhớ cho lần mở sau; bấm đúp vào mép để về mặc định.",
+        "Bảng **phím tắt** xếp ngang 3 cột theo nhóm, không còn tràn màn hình."
       ]
     },
     {
