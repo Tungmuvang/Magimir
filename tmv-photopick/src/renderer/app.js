@@ -101,7 +101,9 @@
     selected: new Set(),
     focus: -1,
     anchor: -1,
-    filter: { tag: 'all', rating: 0, label: '', type: '', q: '', ai: '' },
+    filter: { tag: 'all', stars: new Set(), starsOn: false, labels: new Set(), labelsOn: false, type: '', q: '', ai: '' },
+    tabs: [],
+    tab: -1,
     sort: 'date',
     cellW: 180,
     cellH: 224,
@@ -278,7 +280,7 @@
   })();
 
   // ------------------------- Folder loading -------------------------
-  async function openFolder(dir, { keepSelection = false } = {}) {
+  async function loadFolder(dir, { keepSelection = false } = {}) {
     let listing;
     try {
       listing = await rc.listFolder(dir);
@@ -294,7 +296,7 @@
       }
       if (!listing) {
         toast('Không mở được thư mục: ' + dir, { error: true });
-        return;
+        return false;
       }
     }
     const sameDir = S.dir === listing.dir;
@@ -331,7 +333,235 @@
     if (!sameDir && S.view.length) setFocus(0, { select: true });
     loadMeta();
     loadAnalysisCache();
+    return true;
   }
+
+
+  // ------------------------- Tab thư mục (giống Chrome) -------------------------
+  // Mỗi tab là một thư mục, có lịch sử Quay lại / Tới riêng. Đóng hết tab -> về trang chủ app.
+  const sameDir = (a, b) => !!a && !!b && (isWinPath(a) ? a.toLowerCase() === b.toLowerCase() : a === b);
+  function isWinPath(d) { return /^[A-Za-z]:[\\/]/.test(d) || d.startsWith('\\\\'); }
+  function saveTabView() {
+    const t = S.tabs[S.tab];
+    if (!t || !S.dir) return;
+    t.scroll = gridwrap.scrollTop;
+    const it = S.view[S.focus];
+    t.focusPath = it ? it.path : '';
+  }
+  function restoreTabView(t) {
+    if (!t) return;
+    if (t.focusPath) {
+      const i = S.view.findIndex((x) => x.path === t.focusPath);
+      if (i >= 0) setFocus(i, { select: true });
+    }
+    if (t.scroll != null) requestAnimationFrame(() => { gridwrap.scrollTop = t.scroll; });
+  }
+  /**
+   * Mở thư mục. opts.newTab: mở tab mới; opts.tabIndex: chuyển sang tab đó; opts.history: đi bằng nút Quay lại / Tới.
+   * Thư mục đã mở ở tab khác thì chuyển sang tab đó.
+   */
+  async function openFolder(dir, opts = {}) {
+    if (!dir) return false;
+    const prev = S.dir;
+    if (opts.keepSelection && sameDir(dir, prev)) return loadFolder(dir, opts);
+    if (opts.tabIndex == null && !opts.newTab && !opts.history) {
+      const j = S.tabs.findIndex((t) => sameDir(t.dir, dir));
+      if (j >= 0 && j !== S.tab) return switchTab(j);
+    }
+    saveTabView();
+    const ok = await loadFolder(dir, opts);
+    if (!ok) return false;
+    const d = S.dir;
+    let t;
+    if (opts.tabIndex != null && S.tabs[opts.tabIndex]) {
+      S.tab = opts.tabIndex;
+      t = S.tabs[S.tab];
+      t.dir = d;
+      restoreTabView(t);
+    } else if (opts.newTab || S.tab < 0 || !S.tabs[S.tab]) {
+      t = { dir: d, back: [], fwd: [] };
+      S.tabs.splice(S.tab + 1, 0, t);
+      S.tab = S.tab + 1;
+    } else {
+      t = S.tabs[S.tab];
+      if (!sameDir(t.dir, d)) {
+        if (!opts.history) {
+          t.back.push(t.dir);
+          if (t.back.length > 50) t.back.shift();
+          t.fwd = [];
+        }
+        t.dir = d;
+      }
+    }
+    renderTabs();
+    saveTabs();
+    return true;
+  }
+  function switchTab(i) {
+    const t = S.tabs[i];
+    if (!t) return false;
+    if (i === S.tab && sameDir(t.dir, S.dir)) return true;
+    saveTabView();
+    return openFolder(t.dir, { tabIndex: i });
+  }
+  function closeTab(i = S.tab) {
+    if (!S.tabs[i]) return;
+    if (i === S.tab) saveTabView();
+    S.tabs.splice(i, 1);
+    if (!S.tabs.length) {
+      S.tab = -1;
+      goHome();
+    } else if (i === S.tab) {
+      S.tab = -1;
+      switchTab(Math.min(i, S.tabs.length - 1));
+    } else if (i < S.tab) S.tab--;
+    renderTabs();
+    saveTabs();
+  }
+  function goHome() {
+    if (S.loupeOpen) closeLoupe();
+    S.loadToken++;
+    Thumbs.clear();
+    for (const it of S.items) if (it.thumbUrl && it.thumbUrl.startsWith('blob:')) URL.revokeObjectURL(it.thumbUrl);
+    clearCells();
+    S.dir = null;
+    S.listing = null;
+    S.items = [];
+    S.byPath = new Map();
+    S.selected.clear();
+    S.focus = -1;
+    S.anchor = -1;
+    gridwrap.scrollTop = 0;
+    applyView();
+    $('#empty').hidden = false;
+    document.title = 'TMV PhotoPick';
+    renderSidebar();
+    renderVolumes();
+    renderInfo();
+    updateCount();
+    renderTabs();
+    rc.closeFolder().catch(() => {});
+  }
+  function saveTabs() {
+    rc.setSettings({ tabs: S.tabs.map((t) => t.dir), activeTab: S.tab }).then((x) => (S.settings = x)).catch(() => {});
+  }
+  function tabName(d) { return basename(d) || d; }
+  function renderTabs() {
+    $('#tabs').innerHTML = S.tabs.map((t, i) =>
+      `<div class="tab${i === S.tab ? ' on' : ''}" role="tab" aria-selected="${i === S.tab}" data-i="${i}" title="${esc(t.dir)}">${icon(i === S.tab ? 'i-folder-open' : 'i-folder')}<span class="nm">${esc(tabName(t.dir))}</span><button class="x" data-close="${i}" title="Đóng tab (Ctrl/Cmd+W)">×</button></div>`).join('');
+    const t = S.tabs[S.tab];
+    $('#nav-back').disabled = !(t && t.back.length);
+    $('#nav-fwd').disabled = !(t && t.fwd.length);
+    $('#nav-up').disabled = !(S.listing && S.listing.parent);
+    if (document.activeElement !== $('#addr')) $('#addr').value = S.dir || '';
+  }
+  function navHistory(dir) {
+    const t = S.tabs[S.tab];
+    if (!t) return;
+    const from = dir < 0 ? t.back : t.fwd, to = dir < 0 ? t.fwd : t.back;
+    if (!from.length) return;
+    const target = from.pop();
+    to.push(t.dir);
+    openFolder(target, { history: true }).then((ok) => {
+      if (!ok) { from.push(target); to.pop(); renderTabs(); }
+    });
+  }
+  $('#nav-back').onclick = () => navHistory(-1);
+  $('#nav-fwd').onclick = () => navHistory(1);
+  $('#nav-up').onclick = () => S.listing && S.listing.parent && openFolder(S.listing.parent);
+  async function pickNewTab() {
+    const p = await rc.pickFolder({ title: 'Mở thư mục trong tab mới', defaultPath: S.dir || S.settings.lastDir || undefined });
+    if (p) openFolder(p, { newTab: true });
+  }
+  $('#tab-new').onclick = pickNewTab;
+  // bấm chọn tab, nút giữa / × để đóng, kéo để đổi thứ tự
+  $('#tabs').addEventListener('mousedown', (e) => { if (e.button === 1) e.preventDefault(); });
+  $('#tabs').addEventListener('auxclick', (e) => {
+    const tab = e.target.closest('.tab');
+    if (tab && e.button === 1) closeTab(Number(tab.dataset.i));
+  });
+  $('#tabs').addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    const x = e.target.closest('[data-close]');
+    if (x) return;
+    const tab = e.target.closest('.tab');
+    if (!tab) return;
+    const i0 = Number(tab.dataset.i);
+    const x0 = e.clientX;
+    let moved = false;
+    const move = (ev) => {
+      if (!moved && Math.abs(ev.clientX - x0) < 6) return;
+      moved = true;
+      tab.classList.add('dragging');
+      tab.style.transform = `translateX(${ev.clientX - x0}px)`;
+    };
+    const up = (ev) => {
+      removeEventListener('pointermove', move);
+      removeEventListener('pointerup', up);
+      if (!moved) return switchTab(i0);
+      // vị trí mới: số tab có tâm nằm bên trái con trỏ
+      const others = [...$$('#tabs .tab')].filter((el) => el !== tab);
+      let j = others.filter((el) => { const r = el.getBoundingClientRect(); return r.left + r.width / 2 < ev.clientX; }).length;
+      const cur = S.tabs[S.tab];
+      const [t] = S.tabs.splice(i0, 1);
+      S.tabs.splice(j, 0, t);
+      S.tab = S.tabs.indexOf(cur);
+      renderTabs();
+      saveTabs();
+    };
+    addEventListener('pointermove', move);
+    addEventListener('pointerup', up);
+  });
+  $('#tabs').addEventListener('click', (e) => {
+    const x = e.target.closest('[data-close]');
+    if (x) { e.stopPropagation(); closeTab(Number(x.dataset.close)); }
+  });
+  $('#tabs').addEventListener('dblclick', (e) => { if (!e.target.closest('.tab')) pickNewTab(); });
+  $('#tabbar').addEventListener('dblclick', (e) => { if (e.target === $('#tabbar')) pickNewTab(); });
+
+  // thanh địa chỉ: dán đường dẫn rồi Enter
+  const addr = $('#addr');
+  addr.addEventListener('focus', () => addr.select());
+  addr.addEventListener('keydown', async (e) => {
+    if (e.key === 'Escape') { addr.value = S.dir || ''; gridwrap.focus(); return; }
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    let v = addr.value.trim().replace(/^["']+|["']+$/g, '').trim();
+    if (/^file:\/\//i.test(v)) { try { v = decodeURIComponent(new URL(v).pathname).replace(/^\/([A-Za-z]:)/, '$1'); } catch (x) {} }
+    if (!v) return;
+    if (/^[A-Za-z]:$/.test(v)) v += '\\';
+    const ok = await openFolder(v, { newTab: e.altKey || (isMac ? e.metaKey : e.ctrlKey) });
+    if (ok) gridwrap.focus();
+    else addr.select();
+  });
+  addr.addEventListener('blur', () => { addr.value = S.dir || ''; });
+
+  // lọc sao / nhãn màu: chọn nhiều mức cùng lúc (như Photo Mechanic, Bridge)
+  function renderFilterChips() {
+    const f = S.filter;
+    $$('#fs-chips button').forEach((b) => b.classList.toggle('on', f.stars.has(Number(b.dataset.v))));
+    $$('#fl-chips button').forEach((b) => b.classList.toggle('on', f.labels.has(b.dataset.v)));
+    $('#fs-on').checked = f.starsOn;
+    $('#fl-on').checked = f.labelsOn;
+    $('#fg-stars').classList.toggle('off', !f.starsOn);
+    $('#fg-labels').classList.toggle('off', !f.labelsOn);
+  }
+  function chipClick(set, key, onKey) {
+    return (e) => {
+      const b = e.target.closest('button[data-v]');
+      if (!b) return;
+      const v = key === 'stars' ? Number(b.dataset.v) : b.dataset.v;
+      const f = S.filter;
+      if (f[set].has(v)) f[set].delete(v); else f[set].add(v);
+      f[onKey] = f[set].size > 0;
+      renderFilterChips();
+      applyView();
+    };
+  }
+  $('#fs-chips').addEventListener('click', chipClick('stars', 'stars', 'starsOn'));
+  $('#fl-chips').addEventListener('click', chipClick('labels', 'labels', 'labelsOn'));
+  $('#fs-on').onchange = (e) => { S.filter.starsOn = e.target.checked && S.filter.stars.size > 0; if (e.target.checked && !S.filter.stars.size) e.target.checked = false; renderFilterChips(); applyView(); };
+  $('#fl-on').onchange = (e) => { S.filter.labelsOn = e.target.checked && S.filter.labels.size > 0; if (e.target.checked && !S.filter.labels.size) e.target.checked = false; renderFilterChips(); applyView(); };
 
   async function loadMeta() {
     const token = S.loadToken;
@@ -383,9 +613,8 @@
     const m = it.meta || {};
     if (f.tag === 'tagged' && !m.tagged) return false;
     if (f.tag === 'untagged' && m.tagged) return false;
-    if (f.rating && (m.rating || 0) < f.rating) return false;
-    if (f.label === 'none' && m.label) return false;
-    if (f.label && f.label !== 'none' && m.label !== f.label) return false;
+    if (f.starsOn && f.stars.size && !f.stars.has(m.rating || 0)) return false; // chọn được nhiều mức sao cùng lúc
+    if (f.labelsOn && f.labels.size && !f.labels.has(m.label || 'none')) return false;
     if (f.type && typeOf(it) !== f.type && !(it.pair && f.type === 'raw')) return false;
     if (f.ai) {
       const fl = it.flags;
@@ -782,7 +1011,7 @@
     if (errs.length) toast(`Lỗi ghi metadata ${errs.length} ảnh: ${errs[0].error}`, { error: true, ms: 6000 });
     // nếu đang lọc theo thuộc tính vừa đổi thì cập nhật lại danh sách
     const f = S.filter;
-    if ((f.tag !== 'all' && changes.tagged !== undefined) || (f.rating && changes.rating !== undefined) || (f.label && changes.label !== undefined)) {
+    if ((f.tag !== 'all' && changes.tagged !== undefined) || (f.starsOn && changes.rating !== undefined) || (f.labelsOn && changes.label !== undefined)) {
       // giữ ảnh hiện tại cho tới khi rời đi: chỉ cập nhật khi không ở chế độ loupe
       if (!S.loupeOpen) applyView({ keepFocus: true });
     }
@@ -1007,11 +1236,13 @@
     if (S.focus < 0) return;
     S.loupeOpen = true;
     $('#loupe').hidden = false;
+    rc.loupeFullscreen && rc.loupeFullscreen(true); // ẩn thanh tiêu đề (nút thoát) để khỏi bấm nhầm
     showLoupe();
   }
   function closeLoupe() {
     S.loupeOpen = false;
     $('#loupe').hidden = true;
+    rc.loupeFullscreen && rc.loupeFullscreen(false);
     setZoom(false);
     applyView({ keepFocus: true });
     gridwrap.focus();
@@ -1317,6 +1548,11 @@
       return;
     }
     if ($$('dialog[open]').length) return;
+    if (e.altKey && !mod && !inField && !S.loupeOpen && ['ArrowLeft', 'ArrowRight', 'ArrowUp'].includes(e.key)) {
+      e.preventDefault();
+      if (e.key === 'ArrowUp') $('#nav-up').click(); else navHistory(e.key === 'ArrowLeft' ? -1 : 1);
+      return;
+    }
     // Ctrl/Cmd+A, Ctrl/Cmd+D, Ctrl/Cmd+Shift+T xử lý ngay tại đây: trên Windows, Chromium tự dùng
     // Ctrl+A để bôi đen chữ trên trang nên phím tắt của menu không chạy tới.
     if (mod && !e.altKey && !isTextField(e.target)) {
@@ -2366,9 +2602,14 @@
   }
   $('#btn-up').onclick = () => S.listing && S.listing.parent && openFolder(S.listing.parent);
   $('#crumb').onclick = () => S.listing && rc.copyText(S.listing.dir).then(() => toast('Đã copy đường dẫn thư mục'));
+  // Ctrl/Cmd+bấm hoặc bấm chuột giữa: mở trong tab mới
   $('#sidebar').addEventListener('click', (e) => {
     const li = e.target.closest('li[data-dir]');
-    if (li) openFolder(li.dataset.dir);
+    if (li) openFolder(li.dataset.dir, { newTab: isMac ? e.metaKey : e.ctrlKey });
+  });
+  $('#sidebar').addEventListener('auxclick', (e) => {
+    const li = e.target.closest('li[data-dir]');
+    if (li && e.button === 1) openFolder(li.dataset.dir, { newTab: true });
   });
   $('#btn-refresh-vols').onclick = renderVolumes;
 
@@ -2386,6 +2627,50 @@
   $('#btn-settings').onclick = () => openSettings();
   $('#btn-account').onclick = () => openSettings('account');
 
+  // ------------------------- Kéo đổi độ rộng thanh bên -------------------------
+  const PANE = { sidebar: { def: 220, min: 160, max: 520 }, info: { def: 320, min: 260, max: 620 } };
+  function setPaneWidth(name, w, save) {
+    const p = PANE[name], el = $('#' + name);
+    if (!p || !el) return;
+    w = Math.round(Math.min(p.max, Math.max(p.min, w)));
+    el.style.width = w + 'px';
+    if (save) {
+      try {
+        const all = JSON.parse(localStorage.getItem('tmv.paneW') || '{}');
+        all[name] = w;
+        localStorage.setItem('tmv.paneW', JSON.stringify(all));
+      } catch (e) {}
+    }
+  }
+  try {
+    const saved = JSON.parse(localStorage.getItem('tmv.paneW') || '{}');
+    for (const k of Object.keys(PANE)) if (saved[k]) setPaneWidth(k, saved[k]);
+  } catch (e) {}
+  $$('.pane-resizer').forEach((h) => {
+    const name = h.dataset.pane;
+    h.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      const el = $('#' + name), x0 = e.clientX, w0 = el.getBoundingClientRect().width;
+      h.setPointerCapture(e.pointerId);
+      h.classList.add('drag');
+      document.body.classList.add('pane-dragging');
+      const move = (ev) => setPaneWidth(name, w0 + (name === 'info' ? x0 - ev.clientX : ev.clientX - x0));
+      const up = () => {
+        h.removeEventListener('pointermove', move);
+        h.removeEventListener('pointerup', up);
+        h.removeEventListener('pointercancel', up);
+        h.classList.remove('drag');
+        document.body.classList.remove('pane-dragging');
+        setPaneWidth(name, el.getBoundingClientRect().width, true);
+      };
+      h.addEventListener('pointermove', move);
+      h.addEventListener('pointerup', up);
+      h.addEventListener('pointercancel', up);
+    });
+    h.addEventListener('dblclick', () => setPaneWidth(name, PANE[name].def, true));
+  });
+
   function toggleInfo() {
     const hide = !document.body.classList.contains('no-info');
     document.body.classList.toggle('no-info', hide);
@@ -2400,14 +2685,6 @@
       applyView();
     };
   });
-  $('#f-rating').onchange = (e) => {
-    S.filter.rating = Number(e.target.value);
-    applyView();
-  };
-  $('#f-label').onchange = (e) => {
-    S.filter.label = e.target.value;
-    applyView();
-  };
   $('#f-ai').onchange = (e) => {
     S.filter.ai = e.target.value;
     if (S.filter.ai && !S.items.some((i) => i.flags)) {
@@ -2830,6 +3107,132 @@
     if (b) saveToolbar({ toolbarPos: b.dataset.pos });
   });
   $('#set-tbstyle').onchange = (e) => saveToolbar({ toolbarStyle: e.target.value });
+
+  // ------------------------- Báo lỗi -------------------------
+  const BUG = { images: [], sending: false };
+  const BUG_MAX = 3;
+  // nén ảnh: cạnh dài tối đa 1600 px, JPEG 82% (đủ nhìn rõ lỗi, gửi nhanh)
+  async function bugCompress(blob, name) {
+    const bmp = await createImageBitmap(blob);
+    const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+    const c = new OffscreenCanvas(Math.max(1, Math.round(bmp.width * k)), Math.max(1, Math.round(bmp.height * k)));
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    bmp.close();
+    const out = await c.convertToBlob({ type: 'image/jpeg', quality: 0.82 });
+    const data = await new Promise((res, rej) => {
+      const fr = new FileReader();
+      fr.onload = () => res(String(fr.result).replace(/^data:[^,]*,/, ''));
+      fr.onerror = rej;
+      fr.readAsDataURL(out);
+    });
+    return { name: String(name || 'anh.jpg').replace(/\.[^.]+$/, '') + '.jpg', type: 'image/jpeg', data };
+  }
+  function renderBugImages() {
+    $('#bug-imgs').innerHTML = BUG.images.map((im, i) =>
+      `<div class="bi" title="${esc(im.name)}"><img src="data:${im.type};base64,${im.data}" alt=""><button type="button" data-rm="${i}" title="Bỏ ảnh này">×</button></div>`).join('');
+    const full = BUG.images.length >= BUG_MAX;
+    $('#bug-shot').disabled = full;
+    $('#bug-pick').disabled = full;
+  }
+  async function bugAddBlobs(list) {
+    for (const f of list) {
+      if (BUG.images.length >= BUG_MAX) {
+        toast(`Tối đa ${BUG_MAX} ảnh`);
+        break;
+      }
+      if (!f || !/^image\//.test(f.type)) continue;
+      try {
+        BUG.images.push(await bugCompress(f, f.name));
+      } catch {
+        toast('Không đọc được ảnh ' + (f.name || ''), { error: true });
+      }
+    }
+    renderBugImages();
+  }
+  function openBugReport() {
+    const d = $('#dlg-bug');
+    if (d.open) return;
+    BUG.images = [];
+    renderBugImages();
+    $('#bug-err').textContent = '';
+    $('#bug-send').disabled = false;
+    $('#bug-send').textContent = 'Gửi báo lỗi';
+    if (!$('#bug-contact').value && AUTH.license) $('#bug-contact').value = AUTH.license.email;
+    d.showModal();
+    $('#bug-text').focus();
+  }
+  $('#btn-bug').onclick = openBugReport;
+  $('#bug-cancel').onclick = () => $('#dlg-bug').close();
+  $('#bug-pick').onclick = () => $('#bug-file').click();
+  $('#bug-file').onchange = async (e) => {
+    await bugAddBlobs([...e.target.files]);
+    e.target.value = '';
+  };
+  $('#bug-shot').onclick = async () => {
+    // ẩn hộp báo lỗi một chút để chụp đúng màn hình đang gặp lỗi
+    const d = $('#dlg-bug');
+    d.style.visibility = 'hidden';
+    await new Promise((r) => setTimeout(r, 180));
+    const shot = await rc.bugCapture().catch(() => null);
+    d.style.visibility = '';
+    if (!shot) return toast('Không chụp được màn hình', { error: true });
+    if (BUG.images.length < BUG_MAX) BUG.images.push(shot);
+    renderBugImages();
+  };
+  $('#bug-imgs').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-rm]');
+    if (!b) return;
+    BUG.images.splice(Number(b.dataset.rm), 1);
+    renderBugImages();
+  });
+  $('#dlg-bug').addEventListener('paste', (e) => {
+    const files = [...((e.clipboardData && e.clipboardData.files) || [])].filter((f) => /^image\//.test(f.type));
+    if (files.length) {
+      e.preventDefault();
+      bugAddBlobs(files);
+    }
+  });
+  $('#dlg-bug').addEventListener('dragover', (e) => {
+    if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) {
+      e.preventDefault();
+      e.stopPropagation();
+      $('#dlg-bug').classList.add('drop');
+    }
+  });
+  $('#dlg-bug').addEventListener('dragleave', () => $('#dlg-bug').classList.remove('drop'));
+  $('#dlg-bug').addEventListener('drop', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    $('#dlg-bug').classList.remove('drop');
+    bugAddBlobs([...e.dataTransfer.files]);
+  });
+  $('#bug-text').addEventListener('input', () => { $('#bug-err').textContent = ''; });
+  $('#bug-send').onclick = async () => {
+    if (BUG.sending) return;
+    const text = $('#bug-text').value;
+    if (text.replace(/\s/g, '').length < 10) {
+      $('#bug-err').textContent = 'Hãy mô tả lỗi rõ hơn (ít nhất 10 ký tự).';
+      $('#bug-text').focus();
+      return;
+    }
+    BUG.sending = true;
+    $('#bug-err').textContent = '';
+    $('#bug-send').disabled = true;
+    $('#bug-send').textContent = BUG.images.length ? 'Đang gửi ảnh…' : 'Đang gửi…';
+    const r = await rc.bugSubmit({ text, contact: $('#bug-contact').value, images: BUG.images, includeInfo: $('#bug-info').checked })
+      .catch((err) => ({ ok: false, error: String(err.message || err) }));
+    BUG.sending = false;
+    $('#bug-send').disabled = false;
+    $('#bug-send').textContent = 'Gửi báo lỗi';
+    if (!r.ok) {
+      $('#bug-err').textContent = r.error || 'Không gửi được báo lỗi.';
+      return;
+    }
+    $('#dlg-bug').close();
+    $('#bug-text').value = '';
+    BUG.images = [];
+    toast(`✅ Đã gửi báo lỗi${r.id ? ' ' + r.id : ''}. Cảm ơn bạn, mình sẽ xem và phản hồi sớm!`, { ms: 6000 });
+  };
 
   // ------------------------- Đánh giá & góp ý -------------------------
   // Xong một bộ ảnh (xuất JPEG / copy / di chuyển từ MIN ảnh trở lên) mà chưa đánh giá: mời đánh giá.
@@ -3452,6 +3855,11 @@
     const active = document.activeElement;
     switch (id) {
       case 'open': pickAndOpen(); break;
+      case 'openNewTab': pickNewTab(); break;
+      case 'closeTab': if (S.loupeOpen) closeLoupe(); else if (S.tab >= 0) closeTab(); break;
+      case 'nextTab': if (S.tabs.length > 1) switchTab((S.tab + 1) % S.tabs.length); break;
+      case 'prevTab': if (S.tabs.length > 1) switchTab((S.tab - 1 + S.tabs.length) % S.tabs.length); break;
+      case 'focusAddr': $('#addr').focus(); break;
       case 'ingest': openIngest(); break;
       case 'refresh': if (S.dir) openFolder(S.dir, { keepSelection: true }); break;
       case 'settings': openSettings(); break;
@@ -3463,6 +3871,7 @@
       case 'tb-top': case 'tb-bottom': case 'tb-left': case 'tb-right': saveToolbar({ toolbarPos: id.slice(3) }); break;
       case 'tb-compact': saveToolbar({ toolbarStyle: S.settings.toolbarStyle === 'compact' ? 'full' : 'compact' }); break;
       case 'review': openReview(); break;
+      case 'bugReport': openBugReport(); break;
       case 'selectAll':
         if (isTextField(active)) active.select();
         else if (!$$('dialog[open]').length) selectAllView();
@@ -3543,7 +3952,16 @@
     renderInfo();
     layout();
     const unlocked = await checkAuth();
-    if (S.settings.lastDir) openFolder(S.settings.lastDir);
+    renderFilterChips();
+    renderTabs();
+    // mở lại các tab lần trước (giống Chrome); bản cũ chỉ có lastDir
+    const savedTabs = Array.isArray(S.settings.tabs) ? S.settings.tabs.filter((d) => typeof d === 'string' && d) : null;
+    if (savedTabs && savedTabs.length) {
+      S.tabs = savedTabs.map((d) => ({ dir: d, back: [], fwd: [] }));
+      const i = Math.min(Math.max(0, Number(S.settings.activeTab) || 0), S.tabs.length - 1);
+      renderTabs();
+      openFolder(S.tabs[i].dir, { tabIndex: i }).then((ok) => { if (!ok) closeTab(i); });
+    } else if (S.settings.lastDir) openFolder(S.settings.lastDir);
     if (unlocked) gridwrap.focus();
   })();
 })();

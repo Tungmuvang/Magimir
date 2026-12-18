@@ -45,23 +45,6 @@
         <option value="exposure">Quá tối / cháy sáng</option>
         <option value="eyes">Nhắm mắt</option>
       </select>
-      <select id="f-rating" title="Lọc theo số sao tối thiểu">
-        <option value="0">★ Tất cả sao</option>
-        <option value="1">≥ ★</option>
-        <option value="2">≥ ★★</option>
-        <option value="3">≥ ★★★</option>
-        <option value="4">≥ ★★★★</option>
-        <option value="5">★★★★★</option>
-      </select>
-      <select id="f-label" title="Lọc theo nhãn màu">
-        <option value="">● Tất cả nhãn</option>
-        <option value="none">Không có nhãn</option>
-        <option value="Red">Đỏ</option>
-        <option value="Yellow">Vàng</option>
-        <option value="Green">Xanh lá</option>
-        <option value="Blue">Xanh dương</option>
-        <option value="Purple">Tím</option>
-      </select>
       <select id="f-type" title="Lọc theo loại file">
         <option value="">Tất cả file (JPG, RAW)</option>
         <option value="pair">RAW + JPG gộp chung</option>
@@ -86,6 +69,7 @@
       <button id="btn-account" class="btn acc-btn" title="Tài khoản &amp; bản quyền"><span class="acc-av" id="acc-av">?</span><span class="t" id="acc-label">Tài khoản</span></button>
       <button id="btn-update" class="btn icon" title="Kiểm tra bản cập nhật"><svg class="ic"><use href="#i-update"/></svg><i class="dot" hidden></i></button>
       <button id="btn-settings" class="btn icon" title="Cài đặt">⚙</button>
+      <button id="btn-bug" class="btn icon" title="Báo lỗi cho Tùng Mũ Vàng">🐞</button>
       <button id="btn-help" class="btn icon" title="Phím tắt (F1)">?</button>
     </div>
   </header>
@@ -107,7 +91,41 @@
       </div>
       <div class="side-promo" id="side-promo"></div>
     </aside>
+    <div class="pane-resizer" data-pane="sidebar" title="Kéo để đổi độ rộng (bấm đúp: về mặc định)"></div>
 
+    <div id="center">
+    <div id="tabbar" role="tablist" aria-label="Thư mục đang mở">
+      <div id="tabs"></div>
+      <button id="tab-new" class="tab-new" title="Mở thư mục trong tab mới (Ctrl/Cmd+N)">+</button>
+    </div>
+    <div id="pathbar">
+      <button id="nav-back" class="btn icon nav" title="Quay lại thư mục trước (Alt+←)" disabled>←</button>
+      <button id="nav-fwd" class="btn icon nav" title="Tới thư mục sau (Alt+→)" disabled>→</button>
+      <button id="nav-up" class="btn icon nav" title="Lên thư mục cha (Alt+↑)" disabled>↑</button>
+      <input id="addr" type="text" spellcheck="false" autocomplete="off" placeholder="Dán đường dẫn thư mục ảnh rồi nhấn Enter, ví dụ E:\2026\T11 (Ctrl/Cmd+L)">
+      <div class="fgroup" id="fg-stars" title="Lọc theo sao: bấm để chọn một hoặc nhiều mức, bấm lại để bỏ. Tích ô vuông để bật / tắt lọc.">
+        <input type="checkbox" id="fs-on" aria-label="Bật lọc sao">
+        <div class="fchips" id="fs-chips">
+          <button type="button" data-v="0" title="Chưa có sao">0★</button>
+          <button type="button" data-v="1">1</button>
+          <button type="button" data-v="2">2</button>
+          <button type="button" data-v="3">3</button>
+          <button type="button" data-v="4">4</button>
+          <button type="button" data-v="5">5★</button>
+        </div>
+      </div>
+      <div class="fgroup" id="fg-labels" title="Lọc theo nhãn màu: bấm để chọn một hoặc nhiều màu, bấm lại để bỏ. Tích ô vuông để bật / tắt lọc.">
+        <input type="checkbox" id="fl-on" aria-label="Bật lọc nhãn màu">
+        <div class="fchips colors" id="fl-chips">
+          <button type="button" data-v="Red" class="lab-Red" title="Đỏ"></button>
+          <button type="button" data-v="Yellow" class="lab-Yellow" title="Vàng"></button>
+          <button type="button" data-v="Green" class="lab-Green" title="Xanh lá"></button>
+          <button type="button" data-v="Blue" class="lab-Blue" title="Xanh dương"></button>
+          <button type="button" data-v="Purple" class="lab-Purple" title="Tím"></button>
+          <button type="button" data-v="none" class="lab-none" title="Không có nhãn"></button>
+        </div>
+      </div>
+    </div>
     <section id="gridwrap" tabindex="0">
       <div id="grid"></div>
       <div id="empty">
@@ -121,7 +139,9 @@
         </div>
       </div>
     </section>
+    </div>
 
+    <div class="pane-resizer" data-pane="info" title="Kéo để đổi độ rộng (bấm đúp: về mặc định)"></div>
     <aside id="info">
       <div class="panel-scroll">
         <div id="info-head">
@@ -193,7 +213,7 @@
       <span class="spacer"></span>
       <span id="lp-exif" class="muted"></span>
       <span id="lp-pos" class="muted"></span>
-      <button id="lp-close" class="btn icon" title="Đóng (Esc)">✕</button>
+      <button id="lp-close" class="btn lp-back" title="Quay lại lưới ảnh (Esc)">← Quay lại</button>
     </div>
     <div id="lp-stage"><img id="lp-img" alt=""><div id="lp-spin" class="spin" hidden></div></div>
     <div id="lp-zoom" aria-live="polite"></div>
@@ -398,6 +418,32 @@
     </form>
   </dialog>
 
+  <!-- Báo lỗi -->
+  <dialog id="dlg-bug" class="dlg">
+    <form method="dialog">
+      <h2>🐞 Báo lỗi</h2>
+      <p class="muted small">Gặp lỗi hay app chạy không đúng? Mô tả giúp mình, kèm ảnh chụp nếu có. Báo lỗi được gửi thẳng tới Tùng Mũ Vàng.</p>
+      <label>Mô tả lỗi <span class="muted small">(bạn đang làm gì, mong đợi gì, app làm gì)</span>
+        <textarea id="bug-text" rows="6" maxlength="5000" placeholder="Ví dụ: Mở thư mục D:\Ảnh cưới, lưới hiện ô trống không có ảnh. Phải mở thư mục khác rồi quay lại mới thấy."></textarea></label>
+      <label>Liên hệ của bạn <span class="muted small">(email, số điện thoại hoặc Facebook để mình hỏi thêm; tuỳ chọn)</span>
+        <input id="bug-contact" maxlength="200" placeholder="email / SĐT / Facebook"></label>
+      <div class="bug-imgs-h">Ảnh đính kèm <span class="muted small">(tối đa 3 ảnh; dán bằng Ctrl/Cmd+V hoặc kéo thả vào đây)</span></div>
+      <div class="bug-imgs" id="bug-imgs"></div>
+      <div class="bug-add">
+        <button type="button" class="btn" id="bug-shot">📷 Chụp màn hình app</button>
+        <button type="button" class="btn" id="bug-pick">🖼 Chọn ảnh…</button>
+        <input type="file" id="bug-file" accept="image/*" multiple hidden>
+      </div>
+      <label class="check"><input type="checkbox" id="bug-info" checked> Kèm thông tin máy (phiên bản app, hệ điều hành, RAM, màn hình) để dễ tìm lỗi</label>
+      <div id="bug-err" class="rv-err"></div>
+      <div class="dlg-actions">
+        <a href="#" class="rv-web" data-link="https://photopick.tungmuvang.in/baoloi">Báo lỗi trên web ↗</a>
+        <button type="button" class="btn" id="bug-cancel">Huỷ</button>
+        <button type="button" class="btn primary" id="bug-send">Gửi báo lỗi</button>
+      </div>
+    </form>
+  </dialog>
+
   <!-- Cảnh báo trước khi phân tích -->
   <dialog id="dlg-ai-warn" class="ai-warn">
     <form method="dialog">
@@ -581,31 +627,40 @@
     <form method="dialog">
       <h2>Phím tắt</h2>
       <a href="#" class="guide-link" data-link="https://photopick.tungmuvang.in/huongdan">📘 Hướng dẫn sử dụng đầy đủ mọi tính năng ↗</a>
-      <table class="keys">
-        <tr><td><kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd></td><td>Di chuyển (giữ Shift để chọn nhiều)</td></tr>
-        <tr><td><kbd>Space</kbd> / <kbd>Enter</kbd> / nhấp đúp</td><td>Xem ảnh lớn (Loupe) / đóng</td></tr>
-        <tr><td><kbd>Z</kbd> hoặc nhấp chuột</td><td>Trong Loupe: phóng to 100% / vừa màn hình</td></tr>
-        <tr><td>Lăn chuột / nút giữa</td><td>Trong Loupe: phóng to, thu nhỏ / 100% ↔ vừa màn hình</td></tr>
-        <tr><td><kbd>T</kbd></td><td>Tag / bỏ tag</td></tr>
-        <tr><td><kbd>1</kbd>…<kbd>5</kbd>, <kbd>0</kbd></td><td>Chấm sao, xoá sao</td></tr>
-        <tr><td><kbd>6</kbd> <kbd>7</kbd> <kbd>8</kbd> <kbd>9</kbd> <kbd>P</kbd></td><td>Nhãn Đỏ, Vàng, Xanh lá, Xanh dương, Tím (nhấn lại để bỏ)</td></tr>
-        <tr><td><kbd>C</kbd></td><td>So sánh 2–4 ảnh đang chọn</td></tr>
-        <tr><td><kbd>Delete</kbd></td><td>Chuyển ảnh vào Thùng rác</td></tr>
-        <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>A</kbd> / <kbd>D</kbd></td><td>Chọn tất cả / bỏ chọn</td></tr>
-        <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd></td><td>Chọn tất cả ảnh đã tag</td></tr>
-        <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>S</kbd></td><td>Lưu metadata IPTC</td></tr>
-        <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>T</kbd></td><td>Áp dụng mẫu IPTC cho ảnh đã chọn</td></tr>
-        <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>J</kbd></td><td>Phân tích tự động: ảnh trùng, mờ, sai sáng, nhắm mắt</td></tr>
-        <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>G</kbd></td><td>Nhập ảnh từ thẻ nhớ</td></tr>
-        <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>R</kbd> / <kbd>E</kbd></td><td>Mở bằng Camera Raw (Photoshop) / ứng dụng chỉnh sửa</td></tr>
-        <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>Shift</kbd>+<kbd>Y</kbd> / <kbd>M</kbd> / <kbd>R</kbd></td><td>Copy / Di chuyển / Đổi tên</td></tr>
-        <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd></td><td>Sắp xếp &amp; đổi tên bộ ảnh nhiều máy</td></tr>
-        <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd></td><td>Lọc ảnh theo số khách chọn</td></tr>
-        <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd></td><td>Xuất JPEG thu nhỏ (gửi tòa soạn, mạng xã hội)</td></tr>
-        <tr><td>Chuột phải vào ảnh</td><td>Menu nhanh: tag, sao, nhãn, xuất, copy…</td></tr>
-        <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>E</kbd></td><td>Mở bằng ứng dụng chỉnh sửa (Photoshop, Lightroom…)</td></tr>
-        <tr><td>Kéo ảnh ra ngoài</td><td>Thả vào Photoshop, email, trình duyệt…</td></tr>
-      </table>
+      <div class="keys-grid">
+        <div><h3>Xem &amp; chọn ảnh</h3><table class="keys">
+          <tr><td><kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd></td><td>Di chuyển (giữ Shift để chọn nhiều)</td></tr>
+          <tr><td><kbd>Space</kbd> / <kbd>Enter</kbd> / nhấp đúp</td><td>Xem ảnh lớn / đóng</td></tr>
+          <tr><td><kbd>Z</kbd> hoặc nhấp chuột</td><td>Ảnh lớn: phóng 100% / vừa màn hình</td></tr>
+          <tr><td>Lăn chuột / nút giữa</td><td>Ảnh lớn: phóng to, thu nhỏ</td></tr>
+          <tr><td><kbd>Esc</kbd></td><td>Quay lại lưới ảnh</td></tr>
+          <tr><td><kbd>C</kbd></td><td>So sánh 2–4 ảnh đang chọn</td></tr>
+          <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>A</kbd> / <kbd>D</kbd></td><td>Chọn tất cả / bỏ chọn</td></tr>
+          <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd></td><td>Chọn tất cả ảnh đã tag</td></tr>
+        </table></div>
+        <div><h3>Chấm điểm &amp; thư mục</h3><table class="keys">
+          <tr><td><kbd>T</kbd></td><td>Tag / bỏ tag</td></tr>
+          <tr><td><kbd>1</kbd>…<kbd>5</kbd>, <kbd>0</kbd></td><td>Chấm sao, xoá sao</td></tr>
+          <tr><td><kbd>6</kbd> <kbd>7</kbd> <kbd>8</kbd> <kbd>9</kbd> <kbd>P</kbd></td><td>Nhãn Đỏ, Vàng, Xanh lá, Xanh dương, Tím</td></tr>
+          <tr><td><kbd>Delete</kbd></td><td>Chuyển ảnh vào Thùng rác</td></tr>
+          <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>O</kbd> / <kbd>N</kbd></td><td>Mở thư mục / mở trong tab mới</td></tr>
+          <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>W</kbd></td><td>Đóng tab</td></tr>
+          <tr><td><kbd>Ctrl</kbd>+<kbd>Tab</kbd></td><td>Chuyển tab (thêm Shift: tab trước)</td></tr>
+          <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>L</kbd></td><td>Thanh địa chỉ: dán đường dẫn, Enter</td></tr>
+          <tr><td><kbd>Alt</kbd>+<kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd></td><td>Thư mục trước / sau / thư mục cha</td></tr>
+        </table></div>
+        <div><h3>Thao tác &amp; metadata</h3><table class="keys">
+          <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>G</kbd></td><td>Nhập ảnh từ thẻ nhớ</td></tr>
+          <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>Shift</kbd>+<kbd>Y</kbd> / <kbd>M</kbd> / <kbd>R</kbd></td><td>Copy / Di chuyển / Đổi tên</td></tr>
+          <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd></td><td>Sắp xếp bộ ảnh nhiều máy</td></tr>
+          <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd></td><td>Lọc ảnh theo số khách chọn</td></tr>
+          <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd></td><td>Xuất JPEG thu nhỏ</td></tr>
+          <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>R</kbd> / <kbd>E</kbd></td><td>Mở bằng Camera Raw / app chỉnh sửa</td></tr>
+          <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>S</kbd> / <kbd>T</kbd></td><td>Lưu IPTC / áp dụng mẫu IPTC</td></tr>
+          <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>J</kbd></td><td>Phân tích: trùng, mờ, sai sáng, nhắm mắt</td></tr>
+          <tr><td>Chuột phải / kéo ảnh ra ngoài</td><td>Menu nhanh / thả vào Photoshop, email…</td></tr>
+        </table></div>
+      </div>
       <div class="tmv-copy"><img src="icon.png" alt="" width="28" height="28"><div><b>TMV PhotoPick <span data-app-ver></span></b><span>© <span data-year>2026</span> Tùng Mũ Vàng. Bản quyền thuộc về Tùng Mũ Vàng · Miễn phí cho thợ ảnh.</span><span><a href="#" data-link="https://photopick.tungmuvang.in/">photopick.tungmuvang.in</a> · <a href="#" data-link="https://photopick.tungmuvang.in/huongdan">Hướng dẫn</a> · <a href="#" data-link="https://www.facebook.com/TungMuVang">Hỗ trợ</a> · <a href="#" data-link="https://www.tungmuvang.in/">tungmuvang.in</a></span></div></div>
       <div class="dlg-actions"><button value="ok" class="btn primary">Đóng</button></div>
     </form>

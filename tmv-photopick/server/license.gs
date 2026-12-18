@@ -10,6 +10,12 @@
  *           { action:'review', licenseId, email, stars, text, idea, version, platform }   (từ app)
  *           { action:'review', idToken, stars, text, idea }                              (từ trang web)
  *           { action:'admin', op:'list'|'save'|'delete', idToken, notice }            (trang quản trị /admin)
+ *           { action:'bug', text, contact, images:[{name,type,data(base64)}], version, platform, os, info,
+ *             licenseId+email (app đã đăng nhập) | idToken (web đã đăng nhập) | không có (khách) }   (báo lỗi)
+ *           { action:'admin', op:'bugs'|'bugSave'|'bugDelete'|'bugImage', idToken, ... }  (quản lý báo lỗi /admin)
+ *
+ * Báo lỗi lưu ở tab "Báo lỗi", ảnh lưu trong thư mục Google Drive "TMV PhotoPick - Báo lỗi", email báo về ADMIN_EMAILS.
+ * Lần đầu cập nhật: chọn hàm caiDatBaoLoi > Run > cho phép quyền Drive + Gmail, rồi Deploy bản mới.
  * GET ?action=reviews  -> danh sách đánh giá công khai + điểm trung bình
  * GET ?action=notices  -> thông báo đang bật (app đọc qua photopick.tungmuvang.in/thongbao.json)
  */
@@ -43,6 +49,7 @@ function doPost(e) {
     if (req.action === 'register') return json_(register_(req));
     if (req.action === 'review') return json_(review_(req));
     if (req.action === 'admin') return json_(admin_(req));
+    if (req.action === 'bug') return json_(bug_(req));
     return json_({ ok: false, error: 'Yêu cầu không hợp lệ.' });
   } catch (err) {
     return json_({ ok: false, error: 'Lỗi máy chủ: ' + (err && err.message ? err.message : err) });
@@ -268,6 +275,7 @@ function admin_(req) {
   var who = adminWho_(req);
   if (who.error) return { ok: false, error: who.error, denied: true };
   if (req.op === 'list') return { ok: true, email: who.email, notices: readNotices_() };
+  if (req.op === 'bugs' || req.op === 'bugSave' || req.op === 'bugDelete' || req.op === 'bugImage') return bugAdmin_(req, who);
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
@@ -298,6 +306,167 @@ function admin_(req) {
       return { ok: true, id: id };
     }
     return { ok: false, error: 'Yêu cầu không hợp lệ.' };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// ---------------- Báo lỗi ----------------
+
+var BUG_SHEET = 'Báo lỗi';
+var BUG_HEADERS = ['Mã', 'Thời gian', 'Email', 'Tên', 'Liên hệ', 'Nguồn', 'Phiên bản', 'Hệ điều hành', 'Mô tả lỗi', 'Ảnh', 'Thông tin máy', 'Trạng thái', 'Ghi chú của admin'];
+var BUG_STATUS = ['Mới', 'Đang xử lý', 'Đã sửa', 'Không sửa'];
+var BUG_FOLDER = 'TMV PhotoPick - Báo lỗi';
+var BUG_MAX_IMAGES = 3;
+var BUG_MAX_IMAGE_B64 = 3500000; // ~2,6 MB mỗi ảnh (app và web đã nén trước khi gửi)
+
+/** Chạy tay MỘT LẦN trong trình soạn Apps Script để cấp quyền Drive + Gmail và tạo tab, thư mục. */
+function caiDatBaoLoi() {
+  bugSheet_();
+  bugFolder_();
+  Logger.log('Xong: tab "' + BUG_SHEET + '" và thư mục Drive "' + BUG_FOLDER + '" đã sẵn sàng. Email báo lỗi gửi tới: ' + prop_('ADMIN_EMAILS'));
+  MailApp.getRemainingDailyQuota();
+}
+
+function bugSheet_() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sh = ss.getSheetByName(BUG_SHEET);
+  if (!sh) {
+    sh = ss.insertSheet(BUG_SHEET);
+    sh.appendRow(BUG_HEADERS);
+    sh.setFrozenRows(1);
+    sh.getRange(1, 1, 1, BUG_HEADERS.length).setFontWeight('bold');
+    sh.setColumnWidth(9, 420);
+    var rule = SpreadsheetApp.newDataValidation().requireValueInList(BUG_STATUS, true).build();
+    sh.getRange(2, 12, 2000, 1).setDataValidation(rule);
+  }
+  return sh;
+}
+
+function bugFolder_() {
+  var it = DriveApp.getFoldersByName(BUG_FOLDER);
+  return it.hasNext() ? it.next() : DriveApp.createFolder(BUG_FOLDER);
+}
+
+/** Người gửi báo lỗi: đã đăng nhập (app hoặc web) thì lấy email, không thì là khách. */
+function bugReporter_(req) {
+  if (req.idToken || (req.licenseId && req.email)) {
+    var who = reviewer_(req);
+    if (!who.error) return who;
+  }
+  return { email: '', name: 'Khách', source: req.source === 'Web' ? 'Web' : 'App' };
+}
+
+function bug_(req) {
+  var text = String(req.text || '').replace(/\s+$/, '').slice(0, 5000);
+  if (text.replace(/\s/g, '').length < 10) return { ok: false, error: 'Hãy mô tả lỗi rõ hơn (ít nhất 10 ký tự).' };
+  var who = bugReporter_(req);
+  var contact = String(req.contact || '').trim().slice(0, 200);
+  // chống gửi dồn: mỗi người (email hoặc mã máy / liên hệ) tối đa 10 báo lỗi mỗi giờ
+  var cache = CacheService.getScriptCache();
+  var rk = 'bug:' + (who.email || String(req.machine || contact || 'khach')).toLowerCase().slice(0, 120);
+  var n = Number(cache.get(rk) || 0);
+  if (n >= 10) return { ok: false, error: 'Bạn đã gửi nhiều báo lỗi trong 1 giờ qua, vui lòng thử lại sau.' };
+  cache.put(rk, String(n + 1), 3600);
+
+  var id = 'BL-' + Utilities.formatDate(new Date(), 'Asia/Ho_Chi_Minh', 'yyMMdd-HHmmss') + '-' + Math.floor(Math.random() * 90 + 10);
+  var links = [];
+  var imgs = Array.isArray(req.images) ? req.images.slice(0, BUG_MAX_IMAGES) : [];
+  if (imgs.length) {
+    var folder = bugFolder_();
+    for (var i = 0; i < imgs.length; i++) {
+      var im = imgs[i] || {};
+      var data = String(im.data || '').replace(/^data:[^,]*,/, '');
+      if (!data || data.length > BUG_MAX_IMAGE_B64) continue;
+      var type = /^image\/(jpeg|png|webp)$/.test(im.type) ? im.type : 'image/jpeg';
+      var ext = type === 'image/png' ? '.png' : type === 'image/webp' ? '.webp' : '.jpg';
+      try {
+        var blob = Utilities.newBlob(Utilities.base64Decode(data), type, id + '-' + (i + 1) + ext);
+        var file = folder.createFile(blob);
+        file.setDescription(String(im.name || '').slice(0, 200));
+        links.push(file.getUrl());
+      } catch (err) {
+        /* ảnh hỏng: bỏ qua, vẫn lưu báo lỗi */
+      }
+    }
+  }
+  var os = String(req.os || req.platform || '').slice(0, 120);
+  var info = req.info ? String(typeof req.info === 'string' ? req.info : JSON.stringify(req.info)).slice(0, 2000) : '';
+  var row = [id, new Date(), who.email, who.name, contact, who.source, String(req.version || '').slice(0, 80), os, text, links.join('\n'), info, 'Mới', ''];
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    bugSheet_().appendRow(row);
+  } finally {
+    lock.releaseLock();
+  }
+  try {
+    var admins = String(prop_('ADMIN_EMAILS')).split(',').map(function (s) { return s.trim(); }).filter(String);
+    if (admins.length) {
+      MailApp.sendEmail({
+        to: admins.join(','),
+        subject: '[PhotoPick] Báo lỗi ' + id + ' · ' + (who.email || contact || 'Khách') + ' · ' + who.source,
+        body: text + '\n\n— Người gửi: ' + (who.name || '') + ' ' + (who.email || '') + (contact ? '\n— Liên hệ: ' + contact : '') +
+          '\n— Phiên bản: ' + row[6] + ' · ' + os + (links.length ? '\n— Ảnh:\n' + links.join('\n') : '') +
+          '\n\nXem và cập nhật trạng thái: https://photopick.tungmuvang.in/admin',
+      });
+    }
+  } catch (err) {
+    /* chưa cấp quyền Gmail hoặc hết hạn mức: bỏ qua */
+  }
+  return { ok: true, id: id, images: links.length };
+}
+
+function readBugs_() {
+  var data = bugSheet_().getDataRange().getValues();
+  var out = [];
+  for (var i = 1; i < data.length; i++) {
+    var r = data[i];
+    if (!String(r[0]).trim()) continue;
+    var imgs = String(r[9] || '').split(/\s+/).filter(String).map(function (u) {
+      var m = u.match(/\/d\/([A-Za-z0-9_-]+)/) || u.match(/[?&]id=([A-Za-z0-9_-]+)/);
+      return { url: u, id: m ? m[1] : '' };
+    });
+    out.push({ id: String(r[0]), at: toIso_(r[1]), email: String(r[2]), name: String(r[3]), contact: String(r[4]), source: String(r[5]),
+      version: String(r[6]), os: String(r[7]), text: String(r[8]), images: imgs, info: String(r[10]), status: String(r[11] || 'Mới'),
+      note: String(r[12] || ''), row: i + 1 });
+  }
+  return out;
+}
+
+function bugAdmin_(req, who) {
+  if (req.op === 'bugs') {
+    var list = readBugs_().reverse().slice(0, 300);
+    return { ok: true, email: who.email, bugs: list, statuses: BUG_STATUS };
+  }
+  if (req.op === 'bugImage') {
+    // chỉ trả ảnh nằm trong thư mục báo lỗi
+    var fid = String(req.fileId || '');
+    if (!/^[A-Za-z0-9_-]{10,}$/.test(fid)) return { ok: false, error: 'Mã ảnh không hợp lệ.' };
+    var file = DriveApp.getFileById(fid);
+    var parents = file.getParents();
+    var okFolder = false;
+    while (parents.hasNext()) if (parents.next().getName() === BUG_FOLDER) okFolder = true;
+    if (!okFolder) return { ok: false, error: 'Ảnh không thuộc thư mục báo lỗi.' };
+    var b = file.getBlob();
+    return { ok: true, type: b.getContentType(), data: Utilities.base64Encode(b.getBytes()) };
+  }
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var sh = bugSheet_();
+    var bugs = readBugs_();
+    for (var i = 0; i < bugs.length; i++) {
+      if (bugs[i].id !== req.id) continue;
+      if (req.op === 'bugDelete') {
+        sh.deleteRow(bugs[i].row);
+        return { ok: true };
+      }
+      var st = BUG_STATUS.indexOf(req.status) >= 0 ? req.status : bugs[i].status;
+      sh.getRange(bugs[i].row, 12, 1, 2).setValues([[st, String(req.note || '').slice(0, 2000)]]);
+      return { ok: true };
+    }
+    return { ok: false, error: 'Không tìm thấy báo lỗi ' + req.id };
   } finally {
     lock.releaseLock();
   }

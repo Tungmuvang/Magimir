@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Báo lỗi · TMV PhotoPick</title>
+<meta name="description" content="Gặp lỗi khi dùng TMV PhotoPick? Mô tả lỗi, đính kèm ảnh chụp màn hình và gửi trực tiếp cho Tùng Mũ Vàng.">
+<link rel="canonical" href="https://photopick.tungmuvang.in/baoloi">
+<link rel="icon" type="image/webp" href="/img/icon.webp">
+<meta name="theme-color" content="#0d0d0f">
+<meta property="og:title" content="Báo lỗi TMV PhotoPick">
+<meta property="og:image" content="https://photopick.tungmuvang.in/img/og-share.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0d0d0f;--card:#18181c;--line:#26262c;--line2:#33333a;--text:#ececf1;--muted:#9a9aa6;--dim:#6b6b76;--gold:#f5b324;--gold2:#ffcf5a;--gold-ink:#1a1204;--red:#ef5350;--green:#4caf7d}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:'Be Vietnam Pro',system-ui,-apple-system,'Segoe UI',sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+a{color:var(--gold2)}
+.wrap{max-width:760px;margin:0 auto;padding:0 22px}
+.nav{position:sticky;top:0;z-index:40;background:rgba(13,13,15,.85);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.nav .wrap{max-width:1180px;display:flex;align-items:center;gap:14px;height:64px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;text-decoration:none;color:var(--text)}
+.brand img{width:34px;height:34px;border-radius:9px}
+.brand small{font-weight:600;color:var(--muted)}
+.sp{margin-left:auto}
+.btn{white-space:nowrap;display:inline-flex;align-items:center;gap:8px;border:0;cursor:pointer;font:700 14px/1 'Be Vietnam Pro',sans-serif;border-radius:10px;padding:12px 16px;text-decoration:none}
+.btn-gold{background:var(--gold);color:var(--gold-ink)}
+.btn-gold:hover{background:var(--gold2)}
+.btn-gold:disabled{opacity:.55;cursor:wait}
+.btn-ghost{background:#1d1d22;color:var(--text);border:1px solid var(--line2)}
+h1{font-size:clamp(28px,5vw,40px);line-height:1.2;margin:42px 0 8px}
+.lead{color:var(--muted);margin:0 0 26px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px}
+label{display:block;font-weight:700;margin:0 0 6px}
+label small{font-weight:500;color:var(--dim)}
+textarea,input[type=text]{width:100%;background:#111114;color:var(--text);border:1px solid var(--line2);border-radius:10px;padding:12px 14px;font:15px/1.55 'Be Vietnam Pro',sans-serif}
+textarea{min-height:170px;resize:vertical}
+textarea:focus,input:focus{outline:2px solid var(--gold);outline-offset:-1px}
+.field{margin-bottom:20px}
+.hint{color:var(--dim);font-size:13px;margin-top:6px}
+.imgs{display:flex;flex-wrap:wrap;gap:10px;margin-top:4px}
+.imgs .bi{position:relative;width:132px;height:92px;border-radius:10px;overflow:hidden;border:1px solid var(--line2);background:#000}
+.imgs .bi img{width:100%;height:100%;object-fit:cover;display:block}
+.imgs .bi button{position:absolute;top:4px;right:4px;width:24px;height:24px;border-radius:50%;border:0;background:rgba(0,0,0,.75);color:#fff;cursor:pointer;font-size:14px;line-height:24px;padding:0}
+.drop{border:2px dashed var(--line2);border-radius:12px;padding:18px;text-align:center;color:var(--muted);cursor:pointer}
+.drop.on{border-color:var(--gold);color:var(--text)}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.err{color:var(--red);min-height:22px;margin:4px 0 10px;font-weight:600}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.done{text-align:center;padding:36px 16px}
+.done .big{font-size:52px;line-height:1}
+.done code{font:700 18px/1.4 ui-monospace,Menlo,Consolas,monospace;color:var(--gold2);background:#1d1d22;border:1px solid var(--line2);border-radius:8px;padding:4px 10px}
+.tips{color:var(--muted);font-size:14px;margin:22px 0 0;padding-left:20px}
+footer{border-top:1px solid var(--line);padding:26px 0;color:var(--dim);font-size:14px;margin-top:60px}
+footer .wrap{max-width:1180px;display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between}
+footer a{color:var(--muted);text-decoration:none;margin-left:16px}
+footer a:hover{color:var(--text)}
+@media (max-width:620px){.hide-sm{display:none}.card{padding:18px}}
+</style>
+</head>
+<body>
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="/"><img src="/img/icon.webp" alt="">TMV PhotoPick <small class="hide-sm">· Báo lỗi</small></a>
+    <span class="sp"></span>
+    <a class="btn btn-ghost hide-sm" href="/huongdan">Hướng dẫn</a>
+    <a class="btn btn-gold" href="/#tai-ve">Tải về</a>
+  </div>
+</header>
+
+<main class="wrap">
+  <h1>🐞 Báo lỗi</h1>
+  <p class="lead">Gặp lỗi khi dùng TMV PhotoPick? Mô tả giúp mình chuyện gì đã xảy ra, kèm ảnh chụp màn hình nếu có. Báo lỗi được gửi thẳng tới Tùng Mũ Vàng.</p>
+
+  <form class="card" id="form" novalidate>
+    <div class="field">
+      <label for="text">Mô tả lỗi</label>
+      <textarea id="text" maxlength="5000" required placeholder="Bạn đang làm gì thì gặp lỗi? App báo gì? Lỗi xảy ra mỗi lần hay thỉnh thoảng?&#10;Ví dụ: Mở thư mục ảnh ở ổ D thì lưới ảnh trống, không hiện thumbnail."></textarea>
+    </div>
+    <div class="field">
+      <label for="contact">Liên hệ <small>(email, số điện thoại hoặc Facebook để mình hỏi thêm, không bắt buộc)</small></label>
+      <input type="text" id="contact" maxlength="200" autocomplete="email">
+    </div>
+    <div class="field">
+      <label for="version">Phiên bản app và máy <small>(không bắt buộc)</small></label>
+      <input type="text" id="version" maxlength="120" placeholder="Ví dụ: 1.6.9 · Windows 11 · Mac M1">
+    </div>
+    <div class="field">
+      <label>Ảnh chụp màn hình <small>(không bắt buộc, tối đa 3 ảnh)</small></label>
+      <div class="drop" id="drop" tabindex="0" role="button">🖼 Bấm để chọn ảnh, kéo thả ảnh vào đây hoặc dán (Ctrl+V)</div>
+      <input type="file" id="file" accept="image/*" multiple hidden>
+      <div class="imgs" id="imgs"></div>
+    </div>
+    <div class="hp" aria-hidden="true"><label for="website">Website</label><input type="text" id="website" tabindex="-1" autocomplete="off"></div>
+    <div class="err" id="err" role="alert"></div>
+    <div class="row">
+      <button class="btn btn-gold" id="send" type="submit">Gửi báo lỗi</button>
+      <span class="hint">Trong app, bạn cũng báo lỗi được bằng nút 🐞 trên thanh công cụ.</span>
+    </div>
+  </form>
+
+  <div class="card done" id="done" hidden>
+    <div class="big">✅</div>
+    <h2>Đã gửi báo lỗi</h2>
+    <p>Mã báo lỗi của bạn: <code id="bug-id"></code></p>
+    <p class="hint">Cảm ơn bạn! Mình sẽ xem và sửa trong bản cập nhật sớm nhất.</p>
+    <button class="btn btn-ghost" id="again" type="button">Gửi báo lỗi khác</button>
+  </div>
+
+  <ul class="tips">
+    <li>Cần hỗ trợ gấp? Nhắn <a href="https://www.facebook.com/Tungmuvang2" target="_blank" rel="noopener">Tùng Mũ Vàng trên Facebook</a>.</li>
+    <li>Xem các bản sửa lỗi gần đây ở trang <a href="/capnhat">Có gì mới</a>.</li>
+  </ul>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>© 2026 TMV PhotoPick · Tùng Mũ Vàng</div>
+    <div>
+      <a href="/">Trang chủ</a>
+      <a href="/huongdan">Hướng dẫn</a>
+      <a href="/capnhat">Có gì mới</a>
+      <a href="https://www.tungmuvang.in/" target="_blank" rel="noopener">tungmuvang.in</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function () {
+  var MAX = 3, images = [], sending = false;
+  var $ = function (s) { return document.querySelector(s); };
+  var err = function (m) { $('#err').textContent = m || ''; };
+
+  // Nén ảnh: cạnh dài tối đa 1600px, JPEG 0.82
+  function compress(file) {
+    return new Promise(function (resolve, reject) {
+      var url = URL.createObjectURL(file), img = new Image();
+      img.onload = function () {
+        var k = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+        var c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(img.naturalWidth * k));
+        c.height = Math.max(1, Math.round(img.naturalHeight * k));
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        resolve(c.toDataURL('image/jpeg', 0.82));
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('bad')); };
+      img.src = url;
+    });
+  }
+  function render() {
+    var box = $('#imgs');
+    box.textContent = '';
+    images.forEach(function (im, i) {
+      var d = document.createElement('div'); d.className = 'bi';
+      var g = document.createElement('img'); g.src = im.data; g.alt = im.name;
+      var b = document.createElement('button'); b.type = 'button'; b.title = 'Bỏ ảnh'; b.textContent = '×';
+      b.onclick = function () { images.splice(i, 1); render(); };
+      d.appendChild(g); d.appendChild(b); box.appendChild(d);
+    });
+    $('#drop').hidden = images.length >= MAX;
+  }
+  async function add(files) {
+    err();
+    for (var i = 0; i < files.length; i++) {
+      var f = files[i];
+      if (!/^image\//.test(f.type)) continue;
+      if (images.length >= MAX) { err('Tối đa ' + MAX + ' ảnh.'); break; }
+      try { images.push({ name: (f.name || 'anh').replace(/\.[^.]+$/, '') + '.jpg', type: 'image/jpeg', data: await compress(f) }); }
+      catch (e) { err('Không đọc được ảnh ' + (f.name || '')); }
+    }
+    render();
+  }
+
+  var drop = $('#drop'), file = $('#file');
+  drop.onclick = function () { file.click(); };
+  drop.onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); file.click(); } };
+  file.onchange = function () { add(file.files); file.value = ''; };
+  ['dragenter', 'dragover'].forEach(function (t) { document.addEventListener(t, function (e) { e.preventDefault(); drop.classList.add('on'); }); });
+  ['dragleave', 'drop'].forEach(function (t) { document.addEventListener(t, function (e) { e.preventDefault(); drop.classList.remove('on'); }); });
+  document.addEventListener('drop', function (e) { if (e.dataTransfer && e.dataTransfer.files.length) add(e.dataTransfer.files); });
+  document.addEventListener('paste', function (e) {
+    var fs = [].slice.call((e.clipboardData && e.clipboardData.files) || []);
+    if (fs.length) { e.preventDefault(); add(fs); }
+  });
+
+  $('#form').onsubmit = async function (e) {
+    e.preventDefault();
+    if (sending) return;
+    var text = $('#text').value.trim();
+    if (text.replace(/\s/g, '').length < 10) { err('Bạn mô tả lỗi rõ hơn một chút nhé (ít nhất 10 ký tự).'); $('#text').focus(); return; }
+    err(); sending = true;
+    var btn = $('#send'); btn.disabled = true; btn.textContent = 'Đang gửi…';
+    try {
+      var r = await fetch('/api/bug', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          action: 'bug', source: 'Web', text: text,
+          contact: $('#contact').value.trim(),
+          version: $('#version').value.trim() || 'web',
+          os: navigator.userAgent,
+          website: $('#website').value,
+          images: images.map(function (im) { return { name: im.name, type: im.type, data: im.data.split(',')[1] }; })
+        })
+      });
+      var j = {};
+      try { j = await r.json(); } catch (x) {}
+      if (!j.ok) throw new Error(j.error || ('Gửi không được (HTTP ' + r.status + ').'));
+      $('#bug-id').textContent = j.id || '';
+      $('#form').hidden = true; $('#done').hidden = false;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } catch (x) {
+      err(x.message && x.message !== 'Failed to fetch' ? x.message : 'Không kết nối được máy chủ, bạn thử lại sau nhé.');
+    } finally {
+      sending = false; btn.disabled = false; btn.textContent = 'Gửi báo lỗi';
+    }
+  };
+  $('#again').onclick = function () {
+    images = []; render();
+    $('#text').value = ''; $('#done').hidden = true; $('#form').hidden = false; $('#text').focus();
+  };
+})();
+</script>
+</body>
+</html>
