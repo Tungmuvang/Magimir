@@ -113,6 +113,8 @@
     iptcDirty: new Set(),
     loupeOpen: false,
     compareOpen: false,
+    bursts: new Map(), // path -> { id, size }
+    burstOpen: new Set(), // các loạt đang mở
   };
 
   // ----------------------------- Helpers -----------------------------
@@ -673,6 +675,16 @@
       view = SeqOrder.sortShots(view, { by: S.sort === 'seq' ? 'number' : 'shot', getTime: shotTime });
       if (S.sort === 'date-desc') view.reverse();
     } else view.sort(comparator(S.sort));
+    // gom ảnh chụp liên tiếp: mỗi loạt chưa mở chỉ hiện 1 ảnh
+    if (S.settings && S.settings.burstOn) {
+      S.bursts = Burst.groupBursts(view, {
+        gapMs: Number(S.settings.burstGap) || 1000,
+        getTime: (it) => (it.meta && it.meta.dateMs) || NaN, // chỉ dùng giờ chụp thật trong EXIF
+        camOf: (it) => (it.meta && (it.meta.serial || it.meta.camera)) || '',
+        shotKey: (it) => it.path.slice(0, it.path.length - (it.ext || '').length).toLowerCase(),
+      });
+      view = Burst.collapse(view, S.bursts, S.burstOpen, (it) => (it.meta && it.meta.rating) || 0);
+    } else S.bursts = new Map();
     S.view = view;
     S.viewIndex = new Map(view.map((it, i) => [it.path, i]));
     // bỏ chọn những ảnh bị ẩn bởi bộ lọc
@@ -794,7 +806,7 @@
     el.className = 'cell';
     el.draggable = true;
     el.dataset.path = it.path;
-    el.innerHTML = `<div class="imgbox"><img class="loading" alt=""><div class="tagbox" title="Tag (T)">✓</div></div>
+    el.innerHTML = `<div class="imgbox"><img class="loading" alt=""><div class="tagbox" title="Tag (T)">✓</div><div class="burst" hidden></div></div>
       <div class="meta"><div class="row1"><span class="fname"></span><span class="badge"></span></div>
       <div class="row2"><span class="stars"></span><span class="chips"></span></div></div><div class="labelbar"></div>`;
     const img = $('img', el);
@@ -828,6 +840,16 @@
     $('.stars', el).innerHTML = starsHtml(m.rating || 0);
     $('.tagbox', el).classList.toggle('on', !!m.tagged);
     $('.labelbar', el).className = 'labelbar' + (m.label ? ' lab-' + m.label : '');
+    const bg = S.bursts.get(it.path);
+    const bEl = $('.burst', el);
+    const bOpen = !!bg && S.burstOpen.has(bg.id);
+    bEl.hidden = !bg || (bOpen && bg.id !== it.path && !isBurstHead(it, bg));
+    if (bg) {
+      bEl.textContent = bOpen ? `▾ ${bg.size}` : `▣ ${bg.size}`;
+      bEl.title = bOpen ? `Loạt ${bg.size} ảnh chụp liên tiếp. Bấm để thu gọn` : `${bg.size} ảnh chụp liên tiếp. Bấm để xem cả loạt`;
+      bEl.classList.toggle('open', bOpen);
+    }
+    el.classList.toggle('in-burst', bOpen);
     $('.chips', el).innerHTML = chipsHtml(it.flags);
     el.classList.toggle('flag-bad', !!(it.flags && it.flags.bad));
     const img = $('img', el);
@@ -907,10 +929,60 @@
     return S.focus >= 0 ? [S.view[S.focus]] : [];
   }
 
+  // ảnh đầu tiên (trong thứ tự đang hiển thị) của một loạt đang mở: nơi đặt nút thu gọn
+  function isBurstHead(it, g) {
+    const i = S.viewIndex.get(it.path);
+    if (i == null) return false;
+    const prev = S.view[i - 1];
+    return !prev || (S.bursts.get(prev.path) || {}).id !== g.id;
+  }
+  function toggleBurst(it) {
+    const g = it && S.bursts.get(it.path);
+    if (!g) return;
+    if (S.burstOpen.has(g.id)) S.burstOpen.delete(g.id);
+    else S.burstOpen.add(g.id);
+    // giữ con trỏ ở ảnh vừa bấm (thu gọn thì về ảnh đại diện)
+    applyView({ keepFocus: true });
+    if (!S.viewIndex.has(it.path)) {
+      const cover = S.view.find((x) => (S.bursts.get(x.path) || {}).id === g.id);
+      if (cover) setFocus(S.viewIndex.get(cover.path));
+    }
+  }
+  function setBurstMode(on) {
+    S.burstOpen.clear();
+    rc.setSettings({ burstOn: on }).then((st) => {
+      S.settings = st;
+      renderBurstUi();
+      applyView({ keepFocus: true });
+      if (on) {
+        const groups = new Set([...S.bursts.values()].map((g) => g.id)).size;
+        toast(groups ? `Đã gom ${groups} loạt ảnh chụp liên tiếp. Bấm số ▣ trên ảnh để xem cả loạt, nhấn B để bỏ gom.` : 'Không có ảnh nào chụp liên tiếp (theo giờ chụp trong EXIF).', { ms: 4500 });
+      }
+    });
+  }
+  function renderBurstUi() {
+    const on = !!(S.settings && S.settings.burstOn);
+    $('#btn-burst').classList.toggle('on', on);
+    $('#burst-gap').hidden = !on;
+    $('#burst-gap').value = String((S.settings && S.settings.burstGap) || 1000);
+  }
+  $('#btn-burst').onclick = () => setBurstMode(!S.settings.burstOn);
+  $('#burst-gap').onchange = async (e) => {
+    S.settings = await rc.setSettings({ burstGap: Number(e.target.value) });
+    S.burstOpen.clear();
+    applyView({ keepFocus: true });
+  };
+
   grid.addEventListener('mousedown', (e) => {
     const el = e.target.closest('.cell');
     if (!el) return;
     const i = Number(el.dataset.index);
+    if (e.target.closest('.burst') && e.button === 0) {
+      e.preventDefault();
+      e.stopPropagation();
+      toggleBurst(S.view[i]);
+      return;
+    }
     if (e.target.closest('.tagbox')) {
       const it = S.view[i];
       const willTag = !(it.meta && it.meta.tagged);
@@ -1931,6 +2003,7 @@
       case 'End': setFocus(n - 1, { extend: ext }); break;
       case ' ': case 'Enter': openLoupe(); break;
       case 'c': case 'C': openCompare(); break;
+      case 'b': case 'B': setBurstMode(!S.settings.burstOn); break;
       case 'Delete': case 'Backspace': trashSelected(); break;
       case 'Escape':
         S.selected.clear();
@@ -4282,6 +4355,7 @@
   // ------------------------- Init -------------------------
   (async () => {
     S.settings = await rc.getSettings();
+    renderBurstUi();
     applyTheme(S.settings.theme, S.settings.accent);
     applyToolbarLayout();
     S.sort = S.settings.sort || 'date';
