@@ -51,6 +51,7 @@
         <option value="raw">Chỉ RAW</option>
         <option value="jpeg">Chỉ JPG</option>
         <option value="other">Định dạng khác</option>
+        <option value="video">Chỉ video</option>
       </select>
       <input id="f-search" type="search" placeholder="Tìm tên, caption, keyword…" spellcheck="false">
     </div>
@@ -124,6 +125,15 @@
           <button type="button" data-v="Purple" class="lab-Purple" title="Tím"></button>
           <button type="button" data-v="none" class="lab-none" title="Không có nhãn"></button>
         </div>
+      </div>
+      <div class="fgroup" id="fg-burst">
+        <button type="button" id="btn-burst" class="fbtn" title="Gom ảnh chụp liên tiếp (B): mỗi loạt chỉ hiện 1 ảnh, bấm số trên ảnh để mở cả loạt">▣ Liên tiếp</button>
+        <select id="burst-gap" title="Hai ảnh cách nhau không quá khoảng này thì tính là cùng một loạt" hidden>
+          <option value="500">≤ 0,5 giây</option>
+          <option value="1000">≤ 1 giây</option>
+          <option value="2000">≤ 2 giây</option>
+          <option value="5000">≤ 5 giây</option>
+        </select>
       </div>
     </div>
     <section id="gridwrap" tabindex="0">
@@ -215,15 +225,26 @@
       <span id="lp-pos" class="muted"></span>
       <button id="lp-close" class="btn lp-back" title="Quay lại lưới ảnh (Esc)">← Quay lại</button>
     </div>
-    <div id="lp-stage"><img id="lp-img" alt=""><div id="lp-spin" class="spin" hidden></div></div>
+    <div id="lp-stage"><img id="lp-img" alt=""><video id="lp-video" controls playsinline preload="metadata" hidden></video><canvas id="lp-clip" hidden></canvas><div id="lp-spin" class="spin" hidden></div></div>
+    <div id="lp-hist" hidden>
+      <canvas id="lp-hist-c" width="256" height="96"></canvas>
+      <div class="lh-row"><span id="lh-lo" title="Phần ảnh quá tối, mất chi tiết (đen kịt)">◼ Tối 0%</span><span id="lh-hi" title="Phần ảnh cháy sáng, mất chi tiết (trắng xoá)">◼ Cháy 0%</span></div>
+      <div class="lh-keys"><b>H</b> histogram · <b>J</b> tô vùng cháy (đỏ) / tối (xanh)</div>
+    </div>
+    <div class="lp-tools">
+      <button type="button" id="lp-btn-hist" class="btn" title="Histogram (H)">📊 Histogram</button>
+      <button type="button" id="lp-btn-clip" class="btn" title="Tô vùng cháy sáng màu đỏ, vùng quá tối màu xanh (J)">⚠ Cháy sáng</button>
+    </div>
     <div id="lp-zoom" aria-live="polite"></div>
+    <div id="lp-slide-hud" hidden></div>
+    <div id="lp-slide-bar" hidden><div></div></div>
     <button id="lp-prev" class="lp-nav left" title="Ảnh trước (←)">‹</button>
     <button id="lp-next" class="lp-nav right" title="Ảnh sau (→)">›</button>
   </div>
 
   <!-- So sánh -->
   <div id="compare" class="overlay" hidden>
-    <div class="loupe-bar"><span>So sánh — ←/→ chọn ảnh, phím số để chấm sao, Esc để đóng</span><span class="spacer"></span><button id="cmp-close" class="btn icon">✕</button></div>
+    <div class="loupe-bar"><span>So sánh — ←/→ chọn ảnh, phím số chấm sao · lăn chuột / Z để zoom, kéo để xem chỗ khác · Esc đóng</span><span class="spacer"></span><span id="cmp-zoom" class="muted small">Vừa khung</span><label class="cmp-sync" title="Zoom và kéo cùng lúc trên mọi ảnh, để so độ nét đúng một chỗ"><input type="checkbox" id="cmp-sync" checked> Zoom đồng bộ</label><button type="button" id="cmp-fit" class="btn">Vừa khung</button><button id="cmp-close" class="btn icon">✕</button></div>
     <div id="cmp-grid"></div>
   </div>
 
@@ -513,6 +534,27 @@
       <label>Mẫu tên file <span class="muted small">(để trống = giữ tên gốc)</span><input id="ex-template" placeholder="{name}_web"></label>
       <label>Số thứ tự bắt đầu <input id="ex-seq" type="number" value="1" min="0"></label>
       <label class="check"><input type="checkbox" id="ex-meta"> Giữ metadata (caption, keyword, EXIF, bản quyền…)</label>
+      <div class="wm-box">
+        <label class="check"><input type="checkbox" id="wm-on"> <b>Đóng dấu logo / chữ</b> <span class="muted small">(bảo vệ ảnh gửi khách, đăng mạng)</span></label>
+        <div id="wm-opts" hidden>
+          <div class="wm-cols">
+            <div class="wm-form">
+              <div class="seg" id="wm-type"><button type="button" data-v="text">Chữ</button><button type="button" data-v="logo">Logo</button></div>
+              <label id="wm-text-row">Chữ đóng dấu <input id="wm-text" maxlength="200" placeholder="© Tùng Mũ Vàng Studio"></label>
+              <label id="wm-logo-row" hidden>Logo (PNG nền trong suốt)
+                <div class="pick"><input id="wm-logo" readonly placeholder="Chọn file logo…"><button type="button" class="btn" id="wm-logo-pick">Chọn…</button></div>
+              </label>
+              <label>Kích thước <span class="muted small" id="wm-size-val"></span><input type="range" id="wm-size" min="5" max="60" step="1"></label>
+              <label>Độ đậm <span class="muted small" id="wm-op-val"></span><input type="range" id="wm-op" min="10" max="100" step="5"></label>
+              <div class="wm-row">
+                <label>Màu chữ <select id="wm-color"><option value="white">Trắng</option><option value="black">Đen</option></select></label>
+                <div><div class="small muted">Vị trí</div><div class="wm-pos" id="wm-pos"></div></div>
+              </div>
+            </div>
+            <div class="wm-prev"><canvas id="wm-preview" width="320" height="240"></canvas><div class="small muted">Xem trước trên ảnh đầu tiên</div></div>
+          </div>
+        </div>
+      </div>
       <p class="muted small">Ảnh RAW được xuất từ ảnh preview nhúng trong file (thường 1600–6000 px tuỳ máy ảnh).</p>
       <div id="ex-progress" hidden><progress id="ex-bar" max="1" value="0"></progress><div id="ex-text" class="muted small"></div></div>
       <div class="dlg-actions">
@@ -622,6 +664,21 @@
     </form>
   </dialog>
 
+  <!-- Thống kê bộ ảnh -->
+  <dialog id="dlg-stats" class="dlg">
+    <form method="dialog">
+      <div class="st-head"><h2 id="st-title">Thống kê bộ ảnh</h2>
+        <select id="st-scope" title="Phạm vi thống kê">
+          <option value="all">Cả thư mục</option>
+          <option value="view">Ảnh đang hiển thị (theo bộ lọc)</option>
+          <option value="sel">Ảnh đang chọn</option>
+        </select>
+      </div>
+      <div id="st-body"></div>
+      <div class="dlg-actions"><button value="ok" class="btn primary">Đóng</button></div>
+    </form>
+  </dialog>
+
   <!-- Phím tắt -->
   <dialog id="dlg-help" class="dlg">
     <form method="dialog">
@@ -634,7 +691,10 @@
           <tr><td><kbd>Z</kbd> hoặc nhấp chuột</td><td>Ảnh lớn: phóng 100% / vừa màn hình</td></tr>
           <tr><td>Lăn chuột / nút giữa</td><td>Ảnh lớn: phóng to, thu nhỏ</td></tr>
           <tr><td><kbd>Esc</kbd></td><td>Quay lại lưới ảnh</td></tr>
-          <tr><td><kbd>C</kbd></td><td>So sánh 2–4 ảnh đang chọn</td></tr>
+          <tr><td><kbd>H</kbd> / <kbd>J</kbd></td><td>Ảnh lớn: histogram / tô vùng cháy sáng, quá tối</td></tr>
+          <tr><td><kbd>C</kbd></td><td>So sánh 2–4 ảnh (lăn chuột zoom đồng bộ)</td></tr>
+          <tr><td><kbd>B</kbd></td><td>Gom ảnh chụp liên tiếp / bỏ gom</td></tr>
+          <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd></td><td>Trình chiếu (Space dừng, +/− tốc độ)</td></tr>
           <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>A</kbd> / <kbd>D</kbd></td><td>Chọn tất cả / bỏ chọn</td></tr>
           <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd></td><td>Chọn tất cả ảnh đã tag</td></tr>
         </table></div>
@@ -643,6 +703,7 @@
           <tr><td><kbd>1</kbd>…<kbd>5</kbd>, <kbd>0</kbd></td><td>Chấm sao, xoá sao</td></tr>
           <tr><td><kbd>6</kbd> <kbd>7</kbd> <kbd>8</kbd> <kbd>9</kbd> <kbd>P</kbd></td><td>Nhãn Đỏ, Vàng, Xanh lá, Xanh dương, Tím</td></tr>
           <tr><td><kbd>Delete</kbd></td><td>Chuyển ảnh vào Thùng rác</td></tr>
+          <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>Z</kbd></td><td>Hoàn tác sao, nhãn, tag, xoá ảnh</td></tr>
           <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>O</kbd> / <kbd>N</kbd></td><td>Mở thư mục / mở trong tab mới</td></tr>
           <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>W</kbd></td><td>Đóng tab</td></tr>
           <tr><td><kbd>Ctrl</kbd>+<kbd>Tab</kbd></td><td>Chuyển tab (thêm Shift: tab trước)</td></tr>
@@ -650,11 +711,13 @@
           <tr><td><kbd>Alt</kbd>+<kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd></td><td>Thư mục trước / sau / thư mục cha</td></tr>
         </table></div>
         <div><h3>Thao tác &amp; metadata</h3><table class="keys">
+          <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>C</kbd></td><td>Copy ảnh, sang Explorer / Finder dán bằng Ctrl/Cmd+V</td></tr>
           <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>G</kbd></td><td>Nhập ảnh từ thẻ nhớ</td></tr>
           <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>Shift</kbd>+<kbd>Y</kbd> / <kbd>M</kbd> / <kbd>R</kbd></td><td>Copy / Di chuyển / Đổi tên</td></tr>
           <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd></td><td>Sắp xếp bộ ảnh nhiều máy</td></tr>
           <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd></td><td>Lọc ảnh theo số khách chọn</td></tr>
-          <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd></td><td>Xuất JPEG thu nhỏ</td></tr>
+          <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd></td><td>Xuất JPEG thu nhỏ (đóng dấu logo / chữ)</td></tr>
+          <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>Shift</kbd>+<kbd>K</kbd></td><td>Thống kê bộ ảnh</td></tr>
           <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>R</kbd> / <kbd>E</kbd></td><td>Mở bằng Camera Raw / app chỉnh sửa</td></tr>
           <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>S</kbd> / <kbd>T</kbd></td><td>Lưu IPTC / áp dụng mẫu IPTC</td></tr>
           <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>J</kbd></td><td>Phân tích: trùng, mờ, sai sáng, nhắm mắt</td></tr>
@@ -685,6 +748,7 @@
   <div id="update-card" hidden>
     <img src="icon.png" alt="" class="uc-icon">
     <div class="uc-body">
+      <div class="uc-badge" id="uc-badge">🎉 CÓ BẢN MỚI</div>
       <div class="uc-title"><span id="uc-head">Có bản mới:</span> <b id="uc-version"></b></div>
       <div class="uc-sub muted small" id="uc-sub"></div>
       <div class="uc-notes" id="uc-notes"></div>
@@ -697,6 +761,21 @@
       </div>
     </div>
   </div>
+  <!-- Kết quả kiểm tra cập nhật (bấm nút kiểm tra) -->
+  <dialog id="dlg-uptodate" class="dlg">
+    <form method="dialog" class="utd">
+      <div class="utd-ic" id="utd-ic">✓</div>
+      <h2 id="utd-title">Bạn đang dùng bản mới nhất</h2>
+      <p class="utd-ver" id="utd-ver"></p>
+      <p class="muted" id="utd-sub">App tự kiểm tra bản mới mỗi lần mở. Khi có bản mới, thông báo sẽ hiện giữa màn hình.</p>
+      <div class="dlg-actions">
+        <a href="#" class="guide-link inline" data-link="https://photopick.tungmuvang.in/capnhat">Xem có gì mới ↗</a>
+        <button type="button" class="btn" id="utd-retry" hidden>Thử lại</button>
+        <button value="ok" class="btn primary">Đóng</button>
+      </div>
+    </form>
+  </dialog>
+
   <div id="login-screen" hidden>
     <div class="login-box">
       <img src="icon.png" alt="" class="login-logo">
@@ -757,6 +836,9 @@
   <div id="toast" hidden></div>
   <div id="mark-flash" hidden></div>
   <script src="seqorder.js"></script>
+  <script src="burst.js"></script>
+  <script src="watermark.js"></script>
+  <script src="stats.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

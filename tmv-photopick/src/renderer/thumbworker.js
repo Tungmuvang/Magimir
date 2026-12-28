@@ -1,8 +1,15 @@
 'use strict';
 // Worker tạo thumbnail: giải mã ảnh ngoài luồng giao diện, thu nhỏ và mã hoá lại JPEG.
 // createImageBitmap tự áp dụng EXIF Orientation nên thumbnail luôn đúng chiều.
+importScripts('watermark.js');
+let logoCache = { key: '', bmp: null };
+async function logoFor(key, buf) {
+  if (!key || !buf) return null;
+  if (logoCache.key !== key) logoCache = { key, bmp: await createImageBitmap(new Blob([buf])) };
+  return logoCache.bmp;
+}
 self.onmessage = async (e) => {
-  const { id, url } = e.data;
+  const { id, url, wm } = e.data;
   const MAX = e.data.max || 400; // cạnh dài tối đa (px)
   const QUALITY = e.data.quality || 0.82;
   try {
@@ -26,6 +33,8 @@ self.onmessage = async (e) => {
     ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(src, 0, 0, w, h);
     src.close();
+    // đóng dấu logo / chữ (chỉ khi xuất JPEG)
+    if (wm && wm.on) Watermark.draw(ctx, w, h, wm, await logoFor(e.data.logoKey, e.data.logoBuf));
     out = await canvas.convertToBlob({ type: 'image/jpeg', quality: QUALITY });
     const buf = await out.arrayBuffer();
     self.postMessage({ id, ok: true, buf, w, h }, [buf]);

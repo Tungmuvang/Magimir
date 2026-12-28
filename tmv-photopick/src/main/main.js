@@ -1,5 +1,5 @@
 'use strict';
-const { app, BrowserWindow, ipcMain, dialog, protocol, shell, nativeImage, Menu, net, clipboard, safeStorage } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, protocol, shell, nativeImage, Menu, net, clipboard, safeStorage, screen } = require('electron');
 const fs = require('fs');
 const path = require('path');
 const { spawn } = require('child_process');
@@ -11,13 +11,16 @@ const { Settings } = require('./settings');
 const { listFolder, transfer, companionsOf, uniqueTarget, pairRawJpeg } = require('./fileops');
 const { IngestJob, listVolumes, scanSources } = require('./ingest');
 const { parseCodeFile, applyCodes, expand, sanitize } = require('./template');
-const { isImage, isRaw, extOf } = require('./formats');
+const { isImage, isRaw, isVideo, isMedia, extOf } = require('./formats');
 const { checkForUpdate } = require('./updater');
 const NOTICES = require('./notices');
 const AU = require('./autoupdate');
 const ACR = require('./cameraraw');
 const AUTH = require('./auth');
+const { serveRange } = require('./media');
 const BUG = require('./bugreport');
+const FILECLIP = require('./fileclip');
+const UNTRASH = require('./untrash');
 const GEMINI = require('./gemini');
 const ORG = require('./organize');
 const CODES = require('./codes-filter');
@@ -50,6 +53,7 @@ const guestQuota = () => _guestQuota || (_guestQuota = new AUTH.GuestQuota(app.g
 const authConfig = AUTH.loadConfig({ pkg: require('../../package.json'), packaged: app.isPackaged });
 let codes = new Map();
 let watcher = null;
+let fsWasMaximized = false; // cửa sổ có đang phóng to trước khi vào toàn màn hình (xem ảnh lớn)
 let ingestJob = null;
 
 function loadCodes() {
@@ -114,6 +118,12 @@ function registerProtocol() {
         const body = await fs.promises.readFile(p);
         return new Response(body, { headers: { 'content-type': 'image/jpeg', 'cache-control': 'max-age=31536000' } });
       }
+      // video: trả từng đoạn (Range) để tua được, cho phép vẽ khung hình làm thumbnail
+      if (u.host === 'media') {
+        const file = u.searchParams.get('p');
+        if (!file || !isVideo(file)) return new Response('bad', { status: 400 });
+        return await serveRange(file, req.headers.get('range'));
+      }
       if (u.host === 'preview') {
         const file = u.searchParams.get('p');
         if (!file || !isImage(file)) return new Response('bad', { status: 400 });
@@ -173,8 +183,13 @@ function buildMenu() {
       ...(isMac ? [] : [{ label: 'Cài đặt…', accelerator: 'Ctrl+,', click: cmd('settings') }, { type: 'separator' }, { role: 'quit', label: 'Thoát' }]),
     ] },
     { label: 'Sửa', submenu: [
-      { role: 'undo', label: 'Hoàn tác' }, { role: 'redo', label: 'Làm lại' }, { type: 'separator' },
-      { role: 'cut', label: 'Cắt' }, { role: 'copy', label: 'Sao chép' }, { role: 'paste', label: 'Dán' },
+      // Ctrl/Cmd+Z: đang gõ chữ thì hoàn tác chữ; còn lại hoàn tác thao tác trên ảnh (sao, nhãn, tag, xoá)
+      { label: 'Hoàn tác', accelerator: 'CmdOrCtrl+Z', click: () => { if (win) { win.webContents.undo(); send('menu-command', 'editUndo'); } } },
+      { role: 'redo', label: 'Làm lại' }, { type: 'separator' },
+      { role: 'cut', label: 'Cắt' },
+      // Ctrl/Cmd+C: đang gõ chữ thì copy chữ; đang ở lưới ảnh thì copy file ảnh để dán vào Explorer / Finder
+      { label: 'Sao chép', accelerator: 'CmdOrCtrl+C', click: () => { if (win) { win.webContents.copy(); send('menu-command', 'editCopy'); } } },
+      { role: 'paste', label: 'Dán' },
       { type: 'separator' },
       { label: 'Chọn tất cả', accelerator: 'CmdOrCtrl+A', click: cmd('selectAll') },
       { label: 'Bỏ chọn', accelerator: 'CmdOrCtrl+D', click: cmd('deselect') },
@@ -189,6 +204,8 @@ function buildMenu() {
     { label: 'Xem', submenu: [
       { label: 'Xem ảnh lớn (Loupe)', click: cmd('loupe') },
       { label: 'So sánh ảnh đã chọn', click: cmd('compare') },
+      { label: 'Trình chiếu toàn màn hình', accelerator: 'CmdOrCtrl+Shift+P', click: cmd('slideshow') },
+      { label: 'Thống kê bộ ảnh…', accelerator: 'CmdOrCtrl+Shift+K', click: cmd('stats') },
       { label: 'Ẩn/hiện bảng thông tin', accelerator: 'CmdOrCtrl+I', click: cmd('toggleInfo') },
       { label: 'Vị trí thanh công cụ', submenu: [
         { label: 'Phía trên', click: cmd('tb-top') },
@@ -218,10 +235,26 @@ function buildMenu() {
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
 }
 
+// Nhớ kích thước, vị trí cửa sổ và trạng thái phóng to cho lần mở sau.
+// Chỉ dùng lại vị trí cũ nếu cửa sổ còn nằm trong một màn hình đang cắm (tháo màn hình phụ thì về giữa màn hình chính).
+function savedBounds() {
+  const ws = settings.get().windowState;
+  if (!ws || !(ws.width >= 900 && ws.height >= 600)) return { width: 1440, height: 900, maximized: false };
+  const b = { width: Math.round(ws.width), height: Math.round(ws.height), maximized: !!ws.maximized };
+  if (Number.isFinite(ws.x) && Number.isFinite(ws.y)) {
+    const visible = screen.getAllDisplays().some(({ workArea: a }) =>
+      ws.x + 120 > a.x && ws.x + 120 < a.x + a.width && ws.y + 20 >= a.y && ws.y + 20 < a.y + a.height);
+    if (visible) Object.assign(b, { x: Math.round(ws.x), y: Math.round(ws.y) });
+  }
+  return b;
+}
+
 function createWindow() {
+  const wb = savedBounds();
   win = new BrowserWindow({
-    width: 1440,
-    height: 900,
+    width: wb.width,
+    height: wb.height,
+    ...(wb.x != null ? { x: wb.x, y: wb.y } : {}),
     minWidth: 900,
     minHeight: 600,
     backgroundColor: '#1b1c1f',
@@ -236,6 +269,18 @@ function createWindow() {
       sandbox: true,
       spellcheck: false,
     },
+  });
+  if (wb.maximized) win.maximize();
+  win.on('close', () => {
+    try {
+      const n = win.getNormalBounds();
+      // đang toàn màn hình (xem ảnh lớn): nhớ trạng thái phóng to trước đó
+      const maximized = win.isFullScreen() ? !!fsWasMaximized : win.isMaximized();
+      settings.set({ windowState: { x: n.x, y: n.y, width: n.width, height: n.height, maximized } });
+      settings.flush();
+    } catch {
+      /* bỏ qua */
+    }
   });
   win.loadURL('rc://app/index.html');
   win.webContents.setWindowOpenHandler(({ url }) => {
@@ -260,7 +305,7 @@ function watchFolder(dir) {
     const names = await fs.promises.readdir(dir).catch(() => []);
     const parts = [];
     for (const n of names.sort()) {
-      if (!isImage(n) && !n.toLowerCase().endsWith('.xmp')) continue;
+      if (!isMedia(n) && !n.toLowerCase().endsWith('.xmp')) continue;
       const st = await fs.promises.stat(path.join(dir, n)).catch(() => null);
       if (st && st.isFile()) parts.push(`${n}|${st.size}|${Math.floor(st.mtimeMs)}`);
     }
@@ -270,7 +315,7 @@ function watchFolder(dir) {
   signature().then((s) => { if (lastSig === null) lastSig = s; });
   try {
     watcher = fs.watch(dir, { persistent: false }, (evt, name) => {
-      if (name && !isImage(String(name)) && !String(name).toLowerCase().endsWith('.xmp')) return;
+      if (name && !isMedia(String(name)) && !String(name).toLowerCase().endsWith('.xmp')) return;
       clearTimeout(timer);
       timer = setTimeout(async () => {
         const s = await signature();
@@ -358,7 +403,7 @@ function registerIpc() {
     watchFolder(dir);
     res.files = res.files.map((f) => {
       const key = previews.thumbKey(f.path, f.mtimeMs, f.size);
-      return { ...f, ext: extOf(f.path), raw: isRaw(f.path), thumbKey: key, hasThumb: previews.hasThumb(key) };
+      return { ...f, ext: extOf(f.path), raw: isRaw(f.path), video: isVideo(f.path), thumbKey: key, hasThumb: previews.hasThumb(key) };
     });
     if (settings.get().fileView === 'pair') res.files = pairRawJpeg(res.files, isRaw);
     return res;
@@ -418,10 +463,11 @@ function registerIpc() {
     const res = [];
     for (const f of files) {
       try {
-        for (const c of await companionsOf(f)) await shell.trashItem(c).catch(() => {});
+        const companions = [];
+        for (const c of await companionsOf(f)) await shell.trashItem(c).then(() => companions.push(c), () => {});
         await shell.trashItem(f);
         meta.invalidate(f);
-        res.push({ path: f, ok: true });
+        res.push({ path: f, ok: true, companions });
       } catch (err) {
         res.push({ path: f, error: String(err.message || err) });
       }
@@ -501,11 +547,15 @@ function registerIpc() {
     const tpl = [
       { label: 'Xem ảnh lớn', click: cmd('loupe') },
       { label: 'So sánh ảnh đã chọn', enabled: n >= 2, click: cmd('compare') },
+      { label: n > 1 ? `Trình chiếu ${n} ảnh đã chọn` : 'Trình chiếu từ ảnh này', click: cmd('slideshow') },
       { type: 'separator' },
       { label: ctx.tagged ? 'Bỏ tag' : 'Tag', click: cmd('tag') },
       { label: 'Chấm sao', submenu: stars },
       { label: 'Nhãn màu', submenu: labels },
       { label: 'Áp dụng mẫu IPTC…', click: cmd('applyTemplate') },
+      { type: 'separator' },
+      { label: n > 1 ? `Copy ${n} ảnh (dán vào thư mục bằng ${isMac ? 'Cmd' : 'Ctrl'}+V)` : `Copy ảnh (dán vào thư mục bằng ${isMac ? 'Cmd' : 'Ctrl'}+V)`, accelerator: 'CmdOrCtrl+C', click: cmd('copyFiles') },
+      { label: 'Copy tên ảnh', click: cmd('copyNames') },
       { type: 'separator' },
       { label: 'Xuất JPEG…', click: cmd('export') },
       { label: 'Copy tới…', click: cmd('copyTo') },
@@ -522,6 +572,48 @@ function registerIpc() {
     Menu.buildFromTemplate(tpl).popup({ window: BrowserWindow.fromWebContents(e.sender) });
   });
   ipcMain.handle('clipboard:write', (e, text) => clipboard.writeText(String(text)));
+  // Copy file (kèm RAW cùng tên và .xmp, giống "Copy tới…") để dán thẳng vào Explorer / Finder
+  // Logo đóng dấu khi xuất JPEG
+  const LOGO_EXT = /\.(png|jpe?g|webp)$/i;
+  async function readLogo(p) {
+    if (typeof p !== 'string' || !LOGO_EXT.test(p)) return null;
+    const st = await fs.promises.stat(p).catch(() => null);
+    if (!st || !st.isFile() || st.size > 20 * 1024 * 1024) return null;
+    return fs.promises.readFile(p);
+  }
+  ipcMain.handle('watermark:pickLogo', async (e) => {
+    const r = await dialog.showOpenDialog(BrowserWindow.fromWebContents(e.sender), {
+      title: 'Chọn logo đóng dấu (PNG nền trong suốt là đẹp nhất)',
+      properties: ['openFile'],
+      filters: [{ name: 'Ảnh logo', extensions: ['png', 'jpg', 'jpeg', 'webp'] }],
+    });
+    if (r.canceled || !r.filePaths[0]) return null;
+    const data = await readLogo(r.filePaths[0]);
+    return data ? { path: r.filePaths[0], data } : { path: r.filePaths[0], error: 'File logo không đọc được hoặc lớn hơn 20 MB.' };
+  });
+  ipcMain.handle('watermark:readLogo', (e, p) => readLogo(p).catch(() => null));
+  // Hoàn tác xoá: lấy file từ Thùng rác về chỗ cũ
+  ipcMain.handle('files:untrash', async (e, files) => {
+    try {
+      const r = await UNTRASH.restoreFromTrash(Array.isArray(files) ? files : []);
+      for (const f of r.restored) meta.invalidate(f);
+      return { ok: true, ...r };
+    } catch (err) {
+      return { ok: false, error: err.message, restored: [], missing: files };
+    }
+  });
+  ipcMain.handle('clipboard:files', async (e, files) => {
+    try {
+      const all = [];
+      for (const f of Array.isArray(files) ? files : []) {
+        if (typeof f !== 'string' || !path.isAbsolute(f)) continue;
+        all.push(f, ...(await companionsOf(f)));
+      }
+      return await FILECLIP.copyFiles(all, { clipboard });
+    } catch (err) {
+      return { ok: false, error: err.message };
+    }
+  });
 
   ipcMain.handle('analysis:get', (e, keys) => {
     const out = {};
@@ -632,7 +724,7 @@ function registerIpc() {
   ipcMain.on('loupe:fullscreen', (e, on) => {
     const w = BrowserWindow.fromWebContents(e.sender);
     if (!w || w.isDestroyed() || process.platform === 'darwin') return;
-    if (on && !w.isFullScreen()) { loupeFs = true; w.setFullScreen(true); }
+    if (on && !w.isFullScreen()) { loupeFs = true; fsWasMaximized = w.isMaximized(); w.setFullScreen(true); }
     else if (!on && loupeFs) { loupeFs = false; if (w.isFullScreen()) w.setFullScreen(false); }
   });
 

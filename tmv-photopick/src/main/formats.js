@@ -14,6 +14,9 @@ const RAW_EXT = new Set([
 // Định dạng khác vẫn hỗ trợ (cần trích preview / dùng bộ giải mã của hệ điều hành)
 const OTHER_EXT = new Set(['.dng', '.tif', '.tiff', '.heic', '.heif', '.hif', '.psd', '.jxl']);
 
+// Video Chromium phát được (H.264 / HEVC tuỳ máy): hiện trong lưới và phát trong ảnh lớn
+const VIDEO_EXT = new Set(['.mp4', '.mov', '.m4v']);
+
 // Các định dạng mà metadata được ghi thẳng vào file (không dùng sidecar)
 const EMBED_EXT = new Set(['.jpg', '.jpeg', '.jpe', '.tif', '.tiff', '.png', '.dng', '.webp', '.psd', '.heic', '.heif', '.hif', '.jxl', '.avif']);
 
@@ -27,6 +30,15 @@ function extOf(p) {
 function isImage(p) {
   const e = extOf(p);
   return BROWSER_EXT.has(e) || RAW_EXT.has(e) || OTHER_EXT.has(e);
+}
+
+function isVideo(p) {
+  return VIDEO_EXT.has(extOf(p));
+}
+
+/** Ảnh hoặc video hiển thị được trong lưới. */
+function isMedia(p) {
+  return isImage(p) || isVideo(p);
 }
 
 function isRaw(p) {
@@ -49,6 +61,6 @@ function sidecarPath(p) {
 }
 
 module.exports = {
-  BROWSER_EXT, RAW_EXT, OTHER_EXT, COMPANION_EXT,
-  extOf, isImage, isRaw, isBrowserDecodable, usesSidecar, sidecarPath,
+  BROWSER_EXT, RAW_EXT, OTHER_EXT, COMPANION_EXT, VIDEO_EXT,
+  extOf, isImage, isVideo, isMedia, isRaw, isBrowserDecodable, usesSidecar, sidecarPath,
 };

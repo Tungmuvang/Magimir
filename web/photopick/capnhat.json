@@ -1,6 +1,23 @@
 {
   "versions": [
     {
+      "version": "1.8.0",
+      "date": "2026-12-28",
+      "items": [
+        "**📋 Copy ảnh rồi dán thẳng vào thư mục**: chọn ảnh, chuột phải → **Copy ảnh** (hoặc Ctrl/Cmd+C), sang Explorer / Finder tạo thư mục rồi nhấn Ctrl/Cmd+V là xong, như copy file bình thường. File RAW và .xmp cùng tên được copy kèm. Thêm **Copy tên ảnh** (ví dụ \"TMV_0012, TMV_0015\") để gửi khách hoặc dán vào bộ lọc Lightroom.",
+        "**↩ Hoàn tác Ctrl/Cmd+Z**: lỡ tay chấm sao, đổi nhãn, tag hay xoá ảnh thì nhấn Ctrl/Cmd+Z. Ảnh đã chuyển vào Thùng rác được lấy lại đúng chỗ cũ, kèm RAW và .xmp.",
+        "**🔍 So sánh ảnh zoom đồng bộ**: lăn chuột, nhấp đúp hoặc phím Z để zoom, kéo để xem chỗ khác; mọi ảnh zoom và di chuyển cùng lúc để so độ nét đúng một chỗ (tắt được bằng ô \"Zoom đồng bộ\").",
+        "**📊 Histogram và cảnh báo cháy sáng** trong ảnh lớn: phím H hiện histogram kèm % vùng cháy / quá tối, phím J tô đỏ vùng cháy sáng và xanh vùng mất chi tiết vùng tối.",
+        "**▣ Gom ảnh chụp liên tiếp** (phím B): mỗi loạt ảnh chụp liên tiếp chỉ hiện 1 ảnh (ảnh nhiều sao nhất), bấm số trên ảnh để mở cả loạt. Chọn khoảng cách 0,5 / 1 / 2 / 5 giây.",
+        "**🖋 Đóng dấu logo hoặc chữ khi Xuất JPEG**: chọn chữ hoặc logo PNG, 9 vị trí, kích thước, độ đậm, xem trước ngay; app nhớ mẫu cho lần sau.",
+        "**▶ Trình chiếu toàn màn hình** (Ctrl/Cmd+Shift+P, hoặc chuột phải → Trình chiếu): tự chuyển ảnh, Space tạm dừng, +/− đổi tốc độ, vẫn chấm sao trong lúc chiếu. Chọn nhiều ảnh thì chỉ chiếu các ảnh đó.",
+        "**🎬 Xem và phát video MP4 / MOV** ngay trong lưới và ảnh lớn, có thời lượng, lọc \"Chỉ video\", chấm sao / nhãn cho video.",
+        "**📈 Thống kê bộ ảnh** (Ctrl/Cmd+Shift+K): số ảnh, dung lượng, thời gian chụp, số ảnh theo giờ, máy ảnh, ống kính, tiêu cự, ISO, khẩu độ, sao và nhãn.",
+        "**Thông báo bản mới hiện giữa màn hình**, nổi bật hơn; bấm kiểm tra cập nhật cũng hiện kết quả giữa màn hình.",
+        "Sửa lỗi và cải tiến: đóng tab không còn mở nhầm thư mục đã bị xoá, app nhớ kích thước và vị trí cửa sổ, nhập ảnh từ thẻ nhớ mở kết quả trong tab mới, thanh công cụ gọn hơn trên màn hình nhỏ, cập nhật Electron (bản vá bảo mật)."
+      ]
+    },
+    {
       "version": "1.7.0",
       "date": "2026-12-18",
       "items": [

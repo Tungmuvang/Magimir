@@ -13,7 +13,7 @@
 | Nhóm | Chi tiết |
 |---|---|
 | **Xem ảnh RAW tức thì** | Không giải mã RAW mà lấy ảnh JPEG preview nhúng sẵn trong file → lướt hàng nghìn ảnh rất nhanh. Tự xoay đúng chiều ảnh dọc. Thumbnail được tạo song song ở nền và lưu cache. |
-| **Định dạng** | JPEG, PNG, WebP, HEIC, TIFF, DNG, và RAW: Canon (CR2, CR3, CRW), Nikon (NEF, NRW), Sony (ARW, SR2), Fujifilm (RAF), Olympus/OM (ORF), Panasonic (RW2), Pentax (PEF), Leica, Hasselblad (3FR), Phase One (IIQ), Samsung (SRW)… |
+| **Định dạng** | Video MP4 / MOV (xem, phát, chấm sao), JPEG, PNG, WebP, HEIC, TIFF, DNG, và RAW: Canon (CR2, CR3, CRW), Nikon (NEF, NRW), Sony (ARW, SR2), Fujifilm (RAF), Olympus/OM (ORF), Panasonic (RW2), Pentax (PEF), Leica, Hasselblad (3FR), Phase One (IIQ), Samsung (SRW)… |
 | **✨ Phân tích tự động (AI)** | Bấm **Phân tích** (`Ctrl/Cmd+J`): trước tiên hiện **cảnh báo toàn màn hình** "Tính năng phù hợp với ảnh chân dung, độ chính xác chưa cao, còn nhiều thiếu sót", bấm **Đồng ý** mới vào phân tích. Tìm **ảnh trùng / chụp liên tiếp gần giống** và gợi ý tấm **đẹp nhất**, **ảnh mờ / rung**, **quá tối / cháy sáng**, **nhắm mắt** (chạy offline). Tuỳ chọn kiểm tra lại nhắm mắt bằng **Gemini** (khoá API của bạn, chỉ gửi ảnh cắt khuôn mặt). Kết quả chỉ là gợi ý. |
 | **Đổi tên đúng thứ tự chụp** | Đổi tên hàng loạt, đánh số `{seq}` theo **thời gian chụp** (hoặc số file nối tiếp, thứ tự đang xem, tên file): số file máy ảnh quay vòng 9999 → 0001 vẫn đúng thứ tự. Đổi qua tên tạm trước nên đổi lại nhiều lần không bị thêm đuôi `-1`. Nhập ảnh từ thẻ cũng đánh số theo cách này. Sắp xếp lưới theo **Số file (nối tiếp 9999→0001)**. |
 | **🗂 Sắp xếp bộ ảnh nhiều máy** | Thư mục tổng, mỗi thư mục con là 1 máy: chỉnh lệch giờ từng máy (ghi vào cả JPG và RAW), tách riêng Nhà Gái, gom mọi máy vào thư mục theo ngày chụp, đánh số liên tục `TMV_0001…` theo giờ chụp, dọn video (`File_Video`), file rác (`File_Rác`), ảnh thiếu cặp (`File_Lẻ`), đặt lại tên thư mục ngày; có xem trước, file log và **hoàn tác**. |
@@ -26,13 +26,17 @@
 | **⭐ Đánh giá & góp ý** | Menu **Trợ giúp → Đánh giá & góp ý** (cần đăng nhập Google): chấm sao, cảm nhận công khai trên trang web, góp ý riêng gửi về Sheet **Đánh giá** của Apps Script. Xong một bộ ảnh (xuất / copy / di chuyển ≥ 10 ảnh) app mời đánh giá một lần; đã đánh giá thì không hỏi lại. |
 | **Giao diện màu** | 6 giao diện: Tối, Đen tuyền, Mũ Vàng, Xanh đêm, Xám trung tính (chuẩn để đánh giá màu ảnh), Sáng; cùng 8 màu nhấn có sẵn hoặc tự chọn màu bất kỳ (**Cài đặt**). |
 | **Lọc ảnh (cull)** | Tag (`T`), chấm 0–5 sao (`0`–`5`), nhãn màu (`6`–`9`, `P`), chấm xong hiện to số sao ở giữa phía dưới màn hình và đứng yên ở ảnh đó (bật *Tự chuyển sang ảnh kế tiếp* trong Cài đặt nếu muốn). Lọc theo tag / số sao / nhãn / loại file / từ khoá; sắp xếp theo ngày chụp, tên, số sao… |
-| **Loupe & So sánh** | `Space` xem ảnh lớn, lăn chuột để phóng to / thu nhỏ quanh con trỏ, `Z`, nút giữa hoặc nhấp chuột để zoom 100% và kéo để di chuyển; `C` so sánh 2–4 ảnh cạnh nhau. |
+| **Loupe & So sánh** | `Space` xem ảnh lớn, lăn chuột để phóng to / thu nhỏ quanh con trỏ, `Z`, nút giữa hoặc nhấp chuột để zoom 100% và kéo để di chuyển; `H` histogram, `J` tô vùng cháy sáng (đỏ) / quá tối (xanh). `C` so sánh 2–4 ảnh cạnh nhau, **zoom và kéo đồng bộ** trên mọi ảnh. |
+| **▣ Gom ảnh chụp liên tiếp** | Phím `B`: mỗi loạt ảnh cùng máy chụp cách nhau ≤ 0,5 / 1 / 2 / 5 giây chỉ hiện 1 ảnh (ảnh nhiều sao nhất), bấm số ▣ để mở cả loạt. |
+| **▶ Trình chiếu** | `Ctrl/Cmd+Shift+P`: toàn màn hình, tự chuyển ảnh 1–30 giây, `Space` dừng, `+`/`−` tốc độ, vẫn chấm sao trong lúc chiếu; chọn nhiều ảnh thì chỉ chiếu các ảnh đó. |
+| **↩ Hoàn tác** | `Ctrl/Cmd+Z` hoàn tác 50 thao tác gần nhất: sao, nhãn, tag, và **lấy lại ảnh vừa xoá** từ Thùng rác (Windows đọc `$Recycle.Bin`, macOS tìm trong `~/.Trash`). |
+| **📈 Thống kê bộ ảnh** | `Ctrl/Cmd+Shift+K`: số ảnh / video, dung lượng, thời gian chụp, số ảnh theo giờ, máy, ống kính, tiêu cự, ISO, khẩu độ, sao, nhãn; cho cả thư mục, ảnh đang lọc hoặc ảnh đang chọn. |
 | **Metadata IPTC/XMP** | Headline, Caption, Keywords, Title, Creator, Credit, Copyright, Source, Location, City, State, Country, Instructions. Sửa **nhiều ảnh cùng lúc**, lưu/áp dụng **mẫu (template)**, hỗ trợ tiếng Việt (IPTC UTF-8). |
 | **Code Replacement** | Gõ `\23\` → tự thay bằng "Nguyễn Văn A". Dùng `\23#2\` cho cột thứ 2. File text phân tách bằng Tab (xem `examples/code-replacement-mau.txt`). |
 | **Biến trong caption** | `{date}`, `{camera}`, `{lens}`, `{iso}`, `{name}`, `{seq:3}`… |
 | **Nhập ảnh (Ingest)** | Tự nhận thẻ nhớ (thư mục DCIM), copy sang **thư mục chính + backup cùng lúc**, tạo thư mục con theo ngày chụp (`{YYYY}/{date}`), đổi tên theo mẫu (`{date}_{seq:4}`), bỏ qua ảnh đã nhập, gắn mẫu IPTC ngay khi nhập, kiểm tra dung lượng sau khi copy. |
-| **Xuất JPEG** | Thu nhỏ ảnh (1024–4096 px hoặc giữ nguyên), chọn chất lượng, đổi tên theo mẫu, giữ nguyên caption/keyword/EXIF, để gửi tòa soạn hoặc đăng mạng xã hội (`Ctrl/Cmd+Shift+S`). |
-| **Menu chuột phải** | Tag, chấm sao, nhãn màu, áp mẫu, xuất, copy, đổi tên, mở bằng app khác, copy đường dẫn, xoá. |
+| **Xuất JPEG** | Thu nhỏ ảnh (1024–4096 px hoặc giữ nguyên), chọn chất lượng, đổi tên theo mẫu, **đóng dấu logo PNG hoặc chữ** (9 vị trí, kích thước, độ đậm, có xem trước, nhớ mẫu), giữ nguyên caption/keyword/EXIF, để gửi tòa soạn hoặc đăng mạng xã hội (`Ctrl/Cmd+Shift+S`). |
+| **Menu chuột phải** | Tag, chấm sao, nhãn màu, áp mẫu, **Copy ảnh** (dán thẳng vào Explorer / Finder bằng Ctrl/Cmd+V, kèm RAW và .xmp), **Copy tên ảnh**, trình chiếu, xuất, copy tới…, đổi tên, mở bằng app khác, copy đường dẫn, xoá. |
 | **Thao tác file** | Copy / Di chuyển / Đổi tên hàng loạt theo mẫu (kèm file `.xmp`, `.wav` đi kèm), chuyển vào Thùng rác, kéo ảnh thả sang ứng dụng khác, mở bằng Photoshop/Lightroom (`Ctrl/Cmd+E`). |
 | **Tethering** | Thư mục đang mở được theo dõi: ảnh mới chụp đổ về sẽ tự hiện ra. |
 
@@ -77,8 +81,12 @@ Khi mở, app kiểm tra trang **Releases** của repo (mỗi 6 giờ một lầ
 | `T` | Tag / bỏ tag |
 | `1`–`5`, `0` | Chấm sao / xoá sao |
 | `6` `7` `8` `9` `P` | Nhãn Đỏ / Vàng / Xanh lá / Xanh dương / Tím |
-| `C` | So sánh ảnh |
+| `C` | So sánh ảnh (zoom đồng bộ) |
+| `H` / `J` | Ảnh lớn: histogram / tô vùng cháy sáng, quá tối |
+| `B` | Gom ảnh chụp liên tiếp |
 | `Delete` | Chuyển vào Thùng rác |
+| `Ctrl/Cmd+Z` | Hoàn tác (sao, nhãn, tag, xoá ảnh) |
+| `Ctrl/Cmd+C` | Copy ảnh, dán vào Explorer / Finder bằng Ctrl/Cmd+V |
 | `Ctrl/Cmd+S` | Lưu metadata |
 | `Ctrl/Cmd+T` | Áp dụng mẫu IPTC |
 | `Ctrl/Cmd+J` | Phân tích tự động (trùng / mờ / nhắm mắt / phơi sáng) |
@@ -87,7 +95,9 @@ Khi mở, app kiểm tra trang **Releases** của repo (mỗi 6 giờ một lầ
 | `Ctrl/Cmd+Shift+Y` / `M` / `R` | Copy / Di chuyển / Đổi tên |
 | `Ctrl/Cmd+Shift+O` | Sắp xếp & đổi tên bộ ảnh nhiều máy |
 | `Ctrl/Cmd+Shift+L` | Lọc ảnh theo số khách chọn |
-| `Ctrl/Cmd+Shift+S` | Xuất JPEG thu nhỏ |
+| `Ctrl/Cmd+Shift+S` | Xuất JPEG thu nhỏ (đóng dấu logo / chữ) |
+| `Ctrl/Cmd+Shift+P` | Trình chiếu toàn màn hình |
+| `Ctrl/Cmd+Shift+K` | Thống kê bộ ảnh |
 | `Ctrl/Cmd+E` | Mở bằng ứng dụng chỉnh sửa |
 | `F1` | Bảng phím tắt |
 
