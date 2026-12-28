@@ -1412,6 +1412,74 @@
     fillIptcForm();
   }
 
+  // ------------------------- Thống kê bộ ảnh -------------------------
+  const fmtBytes = (b) => (b >= 1073741824 ? (b / 1073741824).toFixed(1) + ' GB' : (b / 1048576).toFixed(b >= 104857600 ? 0 : 1) + ' MB');
+  function statsScope() {
+    const v = $('#st-scope').value;
+    if (v === 'view') return S.view;
+    if (v === 'sel') return S.view.filter((it) => S.selected.has(it.path));
+    return S.items;
+  }
+  /** Danh sách thanh ngang: tên | thanh | số lượng (phần trăm ở tooltip). */
+  function barList(title, rows, { total, color, empty = 'Không có dữ liệu' } = {}) {
+    const max = Math.max(1, ...rows.map((r) => r[1]));
+    const sum = total || rows.reduce((s, r) => s + r[1], 0) || 1;
+    const body = rows.length
+      ? rows.map(([name, n, c]) => {
+        const pct = Math.round((100 * n) / sum);
+        return `<div class="st-row" title="${esc(name)}: ${n} ảnh (${pct}%)"><span class="st-name">${c ? `<i class="st-sw" style="background:${c}"></i>` : ''}${esc(name)}</span><span class="st-track"><span class="st-bar" style="width:${(100 * n) / max}%;${color || c ? `background:${c || color}` : ''}"></span></span><span class="st-n">${n}</span></div>`;
+      }).join('')
+      : `<div class="muted small">${empty}</div>`;
+    return `<section class="st-card"><h3>${title}</h3>${body}</section>`;
+  }
+  function renderStats() {
+    const list = statsScope();
+    const s = PhotoStats.compute(list);
+    const box = $('#st-body');
+    if (!s.total) {
+      box.innerHTML = '<p class="muted">Không có ảnh nào trong phạm vi này.</p>';
+      return;
+    }
+    const dt = (t) => new Date(t).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+    const span = s.first && s.last ? Math.max(0, s.last - s.first) : 0;
+    const spanTxt = span >= 86400000 ? `${Math.round(span / 86400000 * 10) / 10} ngày` : `${Math.floor(span / 3600000)} giờ ${Math.round((span % 3600000) / 60000)} phút`;
+    const tile = (label, value, sub = '') => `<div class="st-tile"><div class="st-tl">${label}</div><div class="st-tv">${value}</div>${sub ? `<div class="st-ts">${sub}</div>` : ''}</div>`;
+    const loading = S.metaLoading ? '<p class="muted small">Đang đọc thông tin ảnh, số liệu sẽ đầy đủ sau ít giây…</p>' : '';
+    const LAB_C = { Red: '#e5484d', Yellow: '#e2b93b', Green: '#46a758', Blue: '#3e8ef7', Purple: '#8e4ec6' };
+    const tl = s.timeline || [];
+    const tlMax = Math.max(1, ...tl.map((x) => x[1]));
+    const timeline = tl.length > 1
+      ? `<section class="st-card st-wide"><h3>Số ảnh theo ${tl.unit}</h3><div class="st-tl-bars">${tl.map(([k, n]) => `<div class="st-col" title="${esc(k)}: ${n} ảnh"><span style="height:${(100 * n) / tlMax}%"></span></div>`).join('')}</div><div class="st-tl-axis"><span>${esc(tl[0][0])}</span><span>${esc(tl[tl.length - 1][0])}</span></div></section>`
+      : '';
+    box.innerHTML = `${loading}
+      <div class="st-tiles">
+        ${tile('Tổng số', s.total.toLocaleString('vi-VN'), [s.photos && `${s.photos} ảnh`, s.videos && `${s.videos} video`].filter(Boolean).join(' · '))}
+        ${tile('Dung lượng', fmtBytes(s.bytes), [s.raw && `${s.raw} RAW`, s.jpeg && `${s.jpeg} JPG`].filter(Boolean).join(' · '))}
+        ${tile('Thời gian chụp', s.first ? spanTxt : '—', s.first ? `${dt(s.first)} → ${dt(s.last)}` : 'Ảnh chưa có giờ chụp')}
+        ${tile('Đã chọn', `${s.tagged} tag`, `${s.total - s.stars[0]} ảnh có sao`)}
+      </div>
+      ${timeline}
+      <div class="st-grid">
+        ${barList('Sao', [5, 4, 3, 2, 1, 0].map((r) => [r ? '★'.repeat(r) : 'Chưa có sao', s.stars[r]]).filter((r) => r[1]), { total: s.total })}
+        ${barList('Nhãn màu', [...Object.entries(s.labels).map(([k, n]) => [LABEL_VI[k] || k, n, LAB_C[k]]), ['Không nhãn', s.noLabel, '#5c5f66']].filter((r) => r[1]), { total: s.total })}
+        ${barList('Máy ảnh', s.cameras, { total: s.total })}
+        ${barList('Ống kính', s.lenses, { total: s.photos })}
+        ${barList('Tiêu cự', s.focal, { total: s.photos })}
+        ${barList('ISO', s.iso, { total: s.photos })}
+        ${barList('Khẩu độ', s.aperture, { total: s.photos })}
+      </div>`;
+  }
+  function openStats() {
+    const d = $('#dlg-stats');
+    if (!S.items.length) return toast('Mở một thư mục ảnh trước đã');
+    $('#st-scope').value = S.selected.size > 1 ? 'sel' : S.view.length < S.items.length ? 'view' : 'all';
+    $('#st-scope option[value="sel"]').disabled = S.selected.size < 2;
+    $('#st-title').textContent = 'Thống kê bộ ảnh · ' + basename(S.dir || '');
+    renderStats();
+    if (!d.open) d.showModal();
+  }
+  $('#st-scope').onchange = renderStats;
+
   // ------------------------- Copy file / tên ảnh -------------------------
   async function copyFilesToClipboard(list) {
     if (!list.length) return toast('Chưa chọn ảnh nào');
@@ -4605,6 +4673,7 @@
       case 'loupe': openLoupe(); break;
       case 'compare': openCompare(); break;
       case 'slideshow': startSlideshow(); break;
+      case 'stats': openStats(); break;
       case 'toggleInfo': toggleInfo(); break;
       case 'analyze': warnThenOpenAi(); break;
       case 'export': exportDialog(); break;

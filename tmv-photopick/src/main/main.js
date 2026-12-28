@@ -205,6 +205,7 @@ function buildMenu() {
       { label: 'Xem ảnh lớn (Loupe)', click: cmd('loupe') },
       { label: 'So sánh ảnh đã chọn', click: cmd('compare') },
       { label: 'Trình chiếu toàn màn hình', accelerator: 'CmdOrCtrl+Shift+P', click: cmd('slideshow') },
+      { label: 'Thống kê bộ ảnh…', accelerator: 'CmdOrCtrl+Shift+K', click: cmd('stats') },
       { label: 'Ẩn/hiện bảng thông tin', accelerator: 'CmdOrCtrl+I', click: cmd('toggleInfo') },
       { label: 'Vị trí thanh công cụ', submenu: [
         { label: 'Phía trên', click: cmd('tb-top') },

@@ -664,6 +664,21 @@
     </form>
   </dialog>
 
+  <!-- Thống kê bộ ảnh -->
+  <dialog id="dlg-stats" class="dlg">
+    <form method="dialog">
+      <div class="st-head"><h2 id="st-title">Thống kê bộ ảnh</h2>
+        <select id="st-scope" title="Phạm vi thống kê">
+          <option value="all">Cả thư mục</option>
+          <option value="view">Ảnh đang hiển thị (theo bộ lọc)</option>
+          <option value="sel">Ảnh đang chọn</option>
+        </select>
+      </div>
+      <div id="st-body"></div>
+      <div class="dlg-actions"><button value="ok" class="btn primary">Đóng</button></div>
+    </form>
+  </dialog>
+
   <!-- Phím tắt -->
   <dialog id="dlg-help" class="dlg">
     <form method="dialog">
@@ -817,6 +832,7 @@
   <script src="seqorder.js"></script>
   <script src="burst.js"></script>
   <script src="watermark.js"></script>
+  <script src="stats.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
