@@ -100,7 +100,7 @@ async function restoreWindows(files, { binRoot = (drive) => drive + '\\$Recycle.
 /** Thùng rác macOS chứa file f: ổ ngoài /Volumes/X/.Trashes/<uid>, còn lại ~/.Trash. */
 function macTrashDir(f, { home = os.homedir(), uid = process.getuid ? process.getuid() : 501 } = {}) {
   const m = /^\/Volumes\/[^/]+/.exec(f);
-  return m ? path.join(m[0], '.Trashes', String(uid)) : path.join(home, '.Trash');
+  return m ? path.posix.join(m[0], '.Trashes', String(uid)) : path.join(home, '.Trash'); // /Volumes/... luôn là đường dẫn macOS
 }
 
 const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
