@@ -290,6 +290,7 @@
       if (parent && parent !== dir) {
         try {
           listing = await rc.listFolder(parent);
+          if (!/\.[A-Za-z0-9]{2,5}$/.test(dir)) toast('Không còn thư mục ' + basename(dir) + ', đã mở thư mục chứa nó', { ms: 5000 });
         } catch {
           /* bỏ qua */
         }
@@ -369,6 +370,7 @@
       if (j >= 0 && j !== S.tab) return switchTab(j);
     }
     saveTabView();
+    if (S.loupeOpen && !sameDir(dir, prev)) closeLoupe();
     const ok = await loadFolder(dir, opts);
     if (!ok) return false;
     const d = S.dir;
@@ -407,16 +409,27 @@
   function closeTab(i = S.tab) {
     if (!S.tabs[i]) return;
     if (i === S.tab) saveTabView();
+    const wasActive = i === S.tab || S.tab < 0;
     S.tabs.splice(i, 1);
-    if (!S.tabs.length) {
+    if (wasActive) {
       S.tab = -1;
-      goHome();
-    } else if (i === S.tab) {
-      S.tab = -1;
-      switchTab(Math.min(i, S.tabs.length - 1));
+      activateFrom(Math.min(i, S.tabs.length - 1));
     } else if (i < S.tab) S.tab--;
     renderTabs();
     saveTabs();
+  }
+  /** Mở tab thứ i; thư mục không mở được (ổ cứng ngoài đã rút, thư mục bị xoá) thì bỏ tab đó, thử tab khác. */
+  async function activateFrom(i) {
+    while (S.tabs.length) {
+      i = Math.min(Math.max(0, i), S.tabs.length - 1);
+      if (await openFolder(S.tabs[i].dir, { tabIndex: i })) return true;
+      S.tabs.splice(i, 1);
+      renderTabs();
+      saveTabs();
+    }
+    S.tab = -1;
+    goHome();
+    return false;
   }
   function goHome() {
     if (S.loupeOpen) closeLoupe();
@@ -2521,7 +2534,7 @@
           $('#ing-seq').value = res.nextSeq;
         }
         if (ing.openAfter && res.destFiles.length) {
-          await openFolder(commonDir(res.destFiles));
+          await openFolder(commonDir(res.destFiles), { newTab: !!S.dir });
           $('#dlg-ingest').close();
           toast(msg, { ms: 5000 });
         }
@@ -3856,9 +3869,9 @@
     switch (id) {
       case 'open': pickAndOpen(); break;
       case 'openNewTab': pickNewTab(); break;
-      case 'closeTab': if (S.loupeOpen) closeLoupe(); else if (S.tab >= 0) closeTab(); break;
-      case 'nextTab': if (S.tabs.length > 1) switchTab((S.tab + 1) % S.tabs.length); break;
-      case 'prevTab': if (S.tabs.length > 1) switchTab((S.tab - 1 + S.tabs.length) % S.tabs.length); break;
+      case 'closeTab': if ($$('dialog[open]').length) break; if (S.loupeOpen) closeLoupe(); else if (S.tab >= 0) closeTab(); break;
+      case 'nextTab': if (!$$('dialog[open]').length && S.tabs.length > 1) switchTab((S.tab + 1) % S.tabs.length); break;
+      case 'prevTab': if (!$$('dialog[open]').length && S.tabs.length > 1) switchTab((S.tab - 1 + S.tabs.length) % S.tabs.length); break;
       case 'focusAddr': $('#addr').focus(); break;
       case 'ingest': openIngest(); break;
       case 'refresh': if (S.dir) openFolder(S.dir, { keepSelection: true }); break;
@@ -3960,7 +3973,7 @@
       S.tabs = savedTabs.map((d) => ({ dir: d, back: [], fwd: [] }));
       const i = Math.min(Math.max(0, Number(S.settings.activeTab) || 0), S.tabs.length - 1);
       renderTabs();
-      openFolder(S.tabs[i].dir, { tabIndex: i }).then((ok) => { if (!ok) closeTab(i); });
+      activateFrom(i);
     } else if (S.settings.lastDir) openFolder(S.settings.lastDir);
     if (unlocked) gridwrap.focus();
   })();

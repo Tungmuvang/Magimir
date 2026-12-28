@@ -1,5 +1,5 @@
 'use strict';
-const { app, BrowserWindow, ipcMain, dialog, protocol, shell, nativeImage, Menu, net, clipboard, safeStorage } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, protocol, shell, nativeImage, Menu, net, clipboard, safeStorage, screen } = require('electron');
 const fs = require('fs');
 const path = require('path');
 const { spawn } = require('child_process');
@@ -50,6 +50,7 @@ const guestQuota = () => _guestQuota || (_guestQuota = new AUTH.GuestQuota(app.g
 const authConfig = AUTH.loadConfig({ pkg: require('../../package.json'), packaged: app.isPackaged });
 let codes = new Map();
 let watcher = null;
+let fsWasMaximized = false; // cửa sổ có đang phóng to trước khi vào toàn màn hình (xem ảnh lớn)
 let ingestJob = null;
 
 function loadCodes() {
@@ -218,10 +219,26 @@ function buildMenu() {
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
 }
 
+// Nhớ kích thước, vị trí cửa sổ và trạng thái phóng to cho lần mở sau.
+// Chỉ dùng lại vị trí cũ nếu cửa sổ còn nằm trong một màn hình đang cắm (tháo màn hình phụ thì về giữa màn hình chính).
+function savedBounds() {
+  const ws = settings.get().windowState;
+  if (!ws || !(ws.width >= 900 && ws.height >= 600)) return { width: 1440, height: 900, maximized: false };
+  const b = { width: Math.round(ws.width), height: Math.round(ws.height), maximized: !!ws.maximized };
+  if (Number.isFinite(ws.x) && Number.isFinite(ws.y)) {
+    const visible = screen.getAllDisplays().some(({ workArea: a }) =>
+      ws.x + 120 > a.x && ws.x + 120 < a.x + a.width && ws.y + 20 >= a.y && ws.y + 20 < a.y + a.height);
+    if (visible) Object.assign(b, { x: Math.round(ws.x), y: Math.round(ws.y) });
+  }
+  return b;
+}
+
 function createWindow() {
+  const wb = savedBounds();
   win = new BrowserWindow({
-    width: 1440,
-    height: 900,
+    width: wb.width,
+    height: wb.height,
+    ...(wb.x != null ? { x: wb.x, y: wb.y } : {}),
     minWidth: 900,
     minHeight: 600,
     backgroundColor: '#1b1c1f',
@@ -236,6 +253,18 @@ function createWindow() {
       sandbox: true,
       spellcheck: false,
     },
+  });
+  if (wb.maximized) win.maximize();
+  win.on('close', () => {
+    try {
+      const n = win.getNormalBounds();
+      // đang toàn màn hình (xem ảnh lớn): nhớ trạng thái phóng to trước đó
+      const maximized = win.isFullScreen() ? !!fsWasMaximized : win.isMaximized();
+      settings.set({ windowState: { x: n.x, y: n.y, width: n.width, height: n.height, maximized } });
+      settings.flush();
+    } catch {
+      /* bỏ qua */
+    }
   });
   win.loadURL('rc://app/index.html');
   win.webContents.setWindowOpenHandler(({ url }) => {
@@ -632,7 +661,7 @@ function registerIpc() {
   ipcMain.on('loupe:fullscreen', (e, on) => {
     const w = BrowserWindow.fromWebContents(e.sender);
     if (!w || w.isDestroyed() || process.platform === 'darwin') return;
-    if (on && !w.isFullScreen()) { loupeFs = true; w.setFullScreen(true); }
+    if (on && !w.isFullScreen()) { loupeFs = true; fsWasMaximized = w.isMaximized(); w.setFullScreen(true); }
     else if (!on && loupeFs) { loupeFs = false; if (w.isFullScreen()) w.setFullScreen(false); }
   });
 
