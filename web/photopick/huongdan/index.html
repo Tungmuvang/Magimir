@@ -157,9 +157,11 @@ footer a:hover{color:var(--text)}
     <a href="#mo-thu-muc">4. Mở thư mục ảnh</a>
     <a href="#nhap-anh">5. Nhập ảnh từ thẻ nhớ</a>
     <a href="#xem-anh">6. Xem ảnh lớn, zoom, so sánh</a>
+    <a href="#trinh-chieu">6.1 Histogram, trình chiếu, video</a>
     <a href="#chon-anh">7. Chấm sao, tag, nhãn màu</a>
     <a href="#raw-jpeg">8. RAW + JPEG: gộp hay tách</a>
     <a href="#loc-sap-xep">9. Lọc &amp; sắp xếp</a>
+    <a href="#lien-tiep">9.1 Gom ảnh liên tiếp, thống kê</a>
     <a href="#doi-ten-thu-tu">10. Đổi tên đúng thứ tự chụp</a>
     <a href="#sap-xep-nhieu-may">10.1 Sắp xếp bộ ảnh nhiều máy</a>
     <a href="#loc-so">10.2 Lọc ảnh theo số khách chọn</a>
@@ -285,8 +287,24 @@ footer a:hover{color:var(--text)}
       <li><b>Zoom 100% kiểm tra nét:</b> bấm <b>nút giữa</b> (nhấn con lăn), nhấp chuột trái hoặc nhấn <kbd>Z</kbd>; bấm lại để vừa màn hình. Phím <kbd>+</kbd> <kbd>−</kbd> cũng zoom được. Kéo chuột để di chuyển ảnh khi đang zoom.</li>
       <li>Thích dùng con lăn để chuyển ảnh trước/sau? Vào <b>Cài đặt → Chọn ảnh &amp; metadata → Con lăn chuột khi xem ảnh lớn</b>, chọn <b>Chuyển ảnh</b> (khi đó giữ <kbd>Ctrl</kbd> + lăn để zoom).</li>
       <li><b>So sánh 2–4 ảnh cạnh nhau:</b> chọn các ảnh (giữ <kbd>Ctrl/Cmd</kbd> hoặc <kbd>Shift</kbd> khi bấm), nhấn <kbd>C</kbd>. Rất tiện để chọn tấm đẹp nhất trong loạt chụp liên tiếp.</li>
+      <li><b>Zoom đồng bộ khi so sánh</b> (từ bản 1.8.0): lăn chuột trên một ảnh, nhấp đúp hoặc nhấn <kbd>Z</kbd> để zoom; kéo chuột để xem chỗ khác. Mọi ảnh zoom và di chuyển cùng lúc, nên so được độ nét mắt, tóc… đúng một chỗ trên các tấm. Bỏ tích <b>Zoom đồng bộ</b> nếu muốn zoom từng ảnh riêng; bấm <b>Vừa khung</b> để về như cũ.</li>
       <li><b>Toàn màn hình:</b> menu <b>Xem → Toàn màn hình</b>. Ẩn/hiện bảng thông tin: <b>Xem → Ẩn/hiện bảng thông tin</b>.</li>
       <li><b>Cỡ thumbnail:</b> kéo thanh trượt trên thanh công cụ.</li>
+    </ul>
+  </section>
+
+  <!-- 6.1 -->
+  <section id="trinh-chieu">
+    <h2><span class="n">6.1</span>Histogram, cảnh báo cháy sáng, trình chiếu, video</h2>
+    <ul>
+      <li><b>Histogram:</b> trong ảnh lớn nhấn <kbd>H</kbd> (hoặc nút <b>📊 Histogram</b> góc dưới phải). Bảng nhỏ hiện histogram màu kèm <b>% diện tích cháy sáng</b> và <b>quá tối</b>. App nhớ bật / tắt cho lần sau.</li>
+      <li><b>Tô vùng cháy sáng / quá tối:</b> nhấn <kbd>J</kbd>. Vùng <b style="color:#ff3b30">đỏ</b> là cháy sáng (trắng xoá, mất chi tiết), vùng <b style="color:#2f7dff">xanh</b> là quá tối (đen kịt). Lớp tô bám theo ảnh cả khi zoom. Nhấn <kbd>J</kbd> lần nữa để tắt.</li>
+      <li><b>Trình chiếu toàn màn hình:</b> <kbd>Ctrl/Cmd</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd>, menu <b>Xem → Trình chiếu</b> hoặc chuột phải → <b>Trình chiếu</b>. Đang chọn nhiều ảnh thì chỉ chiếu các ảnh đó, không thì chiếu từ ảnh đang chọn tới hết thư mục.
+        <ul>
+          <li><kbd>Space</kbd> tạm dừng / chạy tiếp, <kbd>←</kbd> <kbd>→</kbd> chuyển tay, <kbd>+</kbd> nhanh hơn, <kbd>−</kbd> chậm hơn (1–30 giây mỗi ảnh), <kbd>Esc</kbd> thoát.</li>
+          <li>Vẫn chấm sao, nhãn, tag bằng phím như bình thường, tiện khi ngồi chọn ảnh cùng khách.</li>
+        </ul></li>
+      <li><b>Video MP4 / MOV:</b> video hiện ngay trong lưới (có thời lượng và biểu tượng ▶). Mở ảnh lớn để phát, kéo thanh thời gian để tua. Chấm sao, nhãn, tag cho video được ghi ra file <code>.xmp</code> đi kèm. Ô loại file có mục <b>Chỉ video</b>. Video quay bằng codec máy chưa hỗ trợ (ví dụ một số file HEVC trên Windows thiếu bộ giải mã) sẽ báo trên ô video.</li>
     </ul>
   </section>
 
@@ -308,6 +326,7 @@ footer a:hover{color:var(--text)}
       <li>Chọn nhiều: giữ <kbd>Shift</kbd> + mũi tên / bấm; <kbd>Ctrl/Cmd</kbd> + bấm để chọn rời; <kbd>Ctrl/Cmd</kbd>+<kbd>A</kbd> chọn tất cả, <kbd>Ctrl/Cmd</kbd>+<kbd>D</kbd> bỏ chọn; <kbd>Ctrl/Cmd</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd> chọn tất cả ảnh đã tag.</li>
       <li>Hoặc dùng <b>chuột phải vào ảnh</b> → Chấm sao / Nhãn màu / Tag.</li>
       <li>Mặc định chấm xong app <b>đứng yên ở ảnh đó</b>. Muốn tự nhảy sang ảnh kế tiếp: bật trong <b>Cài đặt → Chọn ảnh &amp; metadata</b>.</li>
+      <li><b>Lỡ tay?</b> Nhấn <kbd>Ctrl/Cmd</kbd>+<kbd>Z</kbd> để hoàn tác sao, nhãn, tag (nhớ 50 thao tác gần nhất). Đang gõ chữ trong ô caption thì <kbd>Ctrl/Cmd</kbd>+<kbd>Z</kbd> vẫn hoàn tác chữ như bình thường.</li>
     </ul>
     <div class="note"><b>Lưu ở đâu?</b> Số sao, nhãn, tag được ghi ngay vào file (JPEG/TIFF/DNG) hoặc file <code>.xmp</code> đi kèm (RAW). Lightroom, Bridge, Capture One, Photo Mechanic đọc được. Xem <a href="#tuong-thich">mục 22</a>.</div>
   </section>
@@ -341,10 +360,20 @@ footer a:hover{color:var(--text)}
       <li><b>Loại file:</b> Tất cả file (JPG, RAW), RAW + JPG gộp chung, Chỉ RAW, Chỉ JPG, Định dạng khác (xem <a href="#raw-jpeg">mục 8</a>).</li>
       <li><b>Ô tìm kiếm:</b> tìm theo tên file, caption, keyword.</li>
     </ul>
+    <p>Ô loại file còn có <b>Chỉ video</b> (từ bản 1.8.0).</p>
     <p><b>Sắp xếp</b> theo ngày chụp (cũ → mới hoặc mới → cũ), <b>số file nối tiếp (9999→0001)</b>, tên file, số sao, ngày sửa file, dung lượng. Khi chụp nhiều máy cùng lúc, sắp theo <b>ngày chụp</b> để ảnh xếp đúng thứ tự sự kiện. Ảnh chụp cùng một giây được xếp theo số file, và đúng thứ tự cả khi số file quay vòng 9999 → 0001 (xem <a href="#doi-ten-thu-tu">mục 10</a>).</p>
   </section>
 
   <!-- 10 -->
+  <section id="lien-tiep">
+    <h2><span class="n">9.1</span>Gom ảnh chụp liên tiếp &amp; thống kê bộ ảnh</h2>
+    <ul>
+      <li><b>Gom ảnh chụp liên tiếp:</b> bấm nút <b>▣ Liên tiếp</b> trên thanh lọc (hoặc phím <kbd>B</kbd>). Các ảnh cùng máy chụp cách nhau không quá khoảng đã chọn (<b>0,5 / 1 / 2 / 5 giây</b>, theo giờ chụp trong EXIF) gom thành một loạt, lưới chỉ hiện <b>1 ảnh đại diện</b> (ảnh nhiều sao nhất). Số <b>▣ 7</b> trên ảnh là số ảnh trong loạt: bấm vào để mở cả loạt, bấm <b>▾</b> để thu gọn. Nhấn <kbd>B</kbd> lần nữa để bỏ gom.</li>
+      <li>Mẹo: gom liên tiếp → chọn tấm đẹp nhất mỗi loạt bằng <kbd>C</kbd> (so sánh zoom đồng bộ) → chấm sao, ảnh đại diện sẽ tự là tấm nhiều sao nhất.</li>
+      <li><b>Thống kê bộ ảnh:</b> <kbd>Ctrl/Cmd</kbd>+<kbd>Shift</kbd>+<kbd>K</kbd> hoặc menu <b>Xem → Thống kê bộ ảnh</b>. Xem tổng số ảnh / video, dung lượng, thời gian chụp, số ảnh theo từng giờ, máy ảnh, ống kính, tiêu cự, ISO, khẩu độ, sao và nhãn. Chọn phạm vi: cả thư mục, ảnh đang hiển thị theo bộ lọc, hoặc ảnh đang chọn.</li>
+    </ul>
+  </section>
+
   <section id="doi-ten-thu-tu">
     <h2><span class="n">10</span>Đổi tên đúng thứ tự chụp (số file quay vòng 9999 → 0001)</h2>
     <div class="note"><b>📘 Hướng dẫn chi tiết từng bước, có hình:</b> <a href="/huongdan/sap-xep-doi-ten">Sắp xếp, đổi tên &amp; lọc ảnh khách chọn</a>.</div>
@@ -482,7 +511,9 @@ footer a:hover{color:var(--text)}
       <tr><td>Copy ảnh đã chọn sang thư mục khác</td><td><kbd>Ctrl/Cmd</kbd>+<kbd>Shift</kbd>+<kbd>Y</kbd> hoặc <b>Tệp → Copy ảnh đã chọn tới…</b></td></tr>
       <tr><td>Di chuyển</td><td><kbd>Ctrl/Cmd</kbd>+<kbd>Shift</kbd>+<kbd>M</kbd></td></tr>
       <tr><td>Đổi tên hàng loạt</td><td><kbd>Ctrl/Cmd</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd></td></tr>
-      <tr><td>Chuyển vào Thùng rác</td><td><kbd>Delete</kbd> (lấy lại được từ Thùng rác)</td></tr>
+      <tr><td><b>Copy ảnh để dán vào thư mục</b> (từ bản 1.8.0)</td><td>Chuột phải → <b>Copy ảnh</b> hoặc <kbd>Ctrl/Cmd</kbd>+<kbd>C</kbd>, sang Explorer / Finder mở hoặc tạo thư mục rồi nhấn <kbd>Ctrl/Cmd</kbd>+<kbd>V</kbd>. File RAW và <code>.xmp</code> cùng tên được copy kèm.</td></tr>
+      <tr><td>Copy tên ảnh (gửi khách, dán vào Lightroom)</td><td>Chuột phải → <b>Copy tên ảnh</b>, ví dụ <code>TMV_0012, TMV_0015</code></td></tr>
+      <tr><td>Chuyển vào Thùng rác</td><td><kbd>Delete</kbd>. Xoá nhầm: nhấn <kbd>Ctrl/Cmd</kbd>+<kbd>Z</kbd> để lấy lại về chỗ cũ (kèm RAW, <code>.xmp</code>)</td></tr>
       <tr><td>Kéo ảnh sang app khác</td><td>Kéo ô ảnh thả vào Photoshop, email, Zalo, trình duyệt…</td></tr>
       <tr><td>Copy đường dẫn file</td><td>Chuột phải → <b>Copy đường dẫn file</b></td></tr>
     </table></div>
@@ -499,6 +530,7 @@ footer a:hover{color:var(--text)}
       <li><b>Cạnh dài tối đa:</b> 1024 px (gửi nhanh), 1600, 2048, 3000, 4096 px hoặc <b>Giữ nguyên kích thước</b>.</li>
       <li><b>Chất lượng JPEG</b>, <b>Mẫu tên file</b>, <b>Số thứ tự bắt đầu</b>.</li>
       <li>Tick <b>Giữ metadata</b> để giữ caption, keyword, EXIF, bản quyền.</li>
+      <li><b>Đóng dấu logo / chữ</b> (từ bản 1.8.0): tick ô này, chọn <b>Chữ</b> (gõ nội dung, màu trắng hoặc đen) hoặc <b>Logo</b> (file PNG nền trong suốt là đẹp nhất). Chỉnh <b>Kích thước</b> (% bề ngang ảnh), <b>Độ đậm</b> và chọn 1 trong 9 <b>Vị trí</b>; ô bên phải xem trước trên ảnh đầu tiên. App nhớ các tuỳ chọn cho lần xuất sau.</li>
       <li>Bấm <b>Xuất ảnh</b>.</li>
     </ol>
     <div class="note"><b>Ảnh RAW</b> được xuất từ ảnh xem trước có sẵn trong file RAW (thường 1600–6000 px tuỳ máy ảnh), đủ cho gửi nhanh và mạng xã hội. Cần chỉnh màu kỹ, hãy mở bằng Camera Raw.</div>
@@ -540,7 +572,7 @@ footer a:hover{color:var(--text)}
   <section id="cap-nhat">
     <h2><span class="n">20</span>Cập nhật bản mới</h2>
     <ul>
-      <li>Mỗi lần mở app mà bạn còn dùng bản cũ, <b>bảng cập nhật hiện giữa màn hình</b>, ghi rõ các tính năng mới. Xem xong, bấm <b>Cập nhật ngay</b> / <b>Tải về</b> để cập nhật, hoặc <b>Bỏ qua</b> để dùng tiếp bản đang có. App chỉ tải khi bạn bấm và tự chọn đúng file cho Windows / Mac chip Apple / Mac Intel.</li>
+      <li>Mỗi lần mở app mà bạn còn dùng bản cũ, <b>bảng cập nhật hiện giữa màn hình</b>, ghi rõ các tính năng mới. Xem xong, bấm <b>Cập nhật ngay</b> / <b>Tải về</b> để cập nhật, <b>Để sau</b> để dùng tiếp bản đang có (lần mở app sau sẽ nhắc lại), hoặc <b>Bỏ qua bản này</b> để không nhắc bản đó nữa. Bấm nút <b>⟳</b> để tự kiểm tra: kết quả "Bạn đang dùng bản mới nhất" cũng hiện giữa màn hình. App chỉ tải khi bạn bấm và tự chọn đúng file cho Windows / Mac chip Apple / Mac Intel.</li>
       <li>Xem lịch sử mọi phiên bản: <a href="/capnhat">Có gì mới</a>.</li>
       <li>Kiểm tra thủ công: bấm nút <b>⟳</b> cạnh nút ⚙ trên thanh công cụ (có chấm đỏ là đang có bản mới), menu <b>Trợ giúp → Kiểm tra cập nhật…</b> hoặc <b>Cài đặt → Cập nhật &amp; bộ nhớ → Kiểm tra cập nhật ngay</b>.</li>
       <li>Không muốn nhắc lại một bản nào đó: bấm <b>Không nhắc bản này nữa</b>.</li>
@@ -560,8 +592,12 @@ footer a:hover{color:var(--text)}
       <tr><td><kbd>T</kbd></td><td>Tag / bỏ tag</td></tr>
       <tr><td><kbd>1</kbd>…<kbd>5</kbd>, <kbd>0</kbd></td><td>Chấm sao, xoá sao</td></tr>
       <tr><td><kbd>6</kbd> <kbd>7</kbd> <kbd>8</kbd> <kbd>9</kbd> <kbd>P</kbd></td><td>Nhãn Đỏ, Vàng, Xanh lá, Xanh dương, Tím</td></tr>
-      <tr><td><kbd>C</kbd></td><td>So sánh 2–4 ảnh đang chọn</td></tr>
+      <tr><td><kbd>H</kbd> / <kbd>J</kbd></td><td>Trong ảnh lớn: histogram / tô vùng cháy sáng, quá tối</td></tr>
+      <tr><td><kbd>C</kbd></td><td>So sánh 2–4 ảnh đang chọn (zoom đồng bộ)</td></tr>
+      <tr><td><kbd>B</kbd></td><td>Gom ảnh chụp liên tiếp / bỏ gom</td></tr>
       <tr><td><kbd>Delete</kbd></td><td>Chuyển vào Thùng rác</td></tr>
+      <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>Z</kbd></td><td>Hoàn tác sao, nhãn, tag, xoá ảnh</td></tr>
+      <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>C</kbd></td><td>Copy ảnh, dán vào Explorer / Finder bằng <kbd>Ctrl/Cmd</kbd>+<kbd>V</kbd></td></tr>
       <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>A</kbd> / <kbd>D</kbd></td><td>Chọn tất cả / bỏ chọn</td></tr>
       <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd></td><td>Chọn tất cả ảnh đã tag</td></tr>
       <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>S</kbd></td><td>Lưu metadata IPTC</td></tr>
@@ -572,7 +608,9 @@ footer a:hover{color:var(--text)}
       <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>Shift</kbd>+<kbd>Y</kbd> / <kbd>M</kbd> / <kbd>R</kbd></td><td>Copy / Di chuyển / Đổi tên</td></tr>
       <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd></td><td>Sắp xếp &amp; đổi tên bộ ảnh nhiều máy</td></tr>
       <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd></td><td>Lọc ảnh theo số khách chọn</td></tr>
-      <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd></td><td>Xuất JPEG thu nhỏ</td></tr>
+      <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd></td><td>Xuất JPEG thu nhỏ (đóng dấu logo / chữ)</td></tr>
+      <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd></td><td>Trình chiếu toàn màn hình</td></tr>
+      <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>Shift</kbd>+<kbd>K</kbd></td><td>Thống kê bộ ảnh</td></tr>
       <tr><td><kbd>F1</kbd></td><td>Bảng phím tắt</td></tr>
       <tr><td>Chuột phải vào ảnh</td><td>Menu nhanh: tag, sao, nhãn, mẫu, xuất, copy, đổi tên, mở bằng…</td></tr>
     </table></div>
