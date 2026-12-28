@@ -134,7 +134,9 @@
   };
   const basename = (p) => p.split(/[\\/]/).pop();
   const previewUrl = (p) => `rc://preview/?p=${encodeURIComponent(p)}`;
-  const typeOf = (it) => (it.raw ? 'raw' : /^\.(jpe?g)$/.test(it.ext) ? 'jpeg' : 'other');
+  const typeOf = (it) => (it.video ? 'video' : it.raw ? 'raw' : /^\.(jpe?g)$/.test(it.ext) ? 'jpeg' : 'other');
+  const mediaUrl = (p) => `rc://media/?p=${encodeURIComponent(p)}`;
+  const fmtDur = (sec) => { sec = Math.round(sec || 0); const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), x = sec % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); };
   // RAW + JPEG gộp: mọi thao tác áp dụng cho cả 2 file
   const withPairs = (list) => list.flatMap((it) => (it.pair ? [it.path, it.pair] : [it.path]));
   // mở chỉnh sửa / Camera Raw: ưu tiên file RAW
@@ -181,6 +183,45 @@
   }
 
   // ------------------------- Thumbnail workers -------------------------
+  // Thumbnail video: mở bằng thẻ <video>, tua tới ~10% (tối đa giây thứ 1), vẽ khung hình ra JPEG.
+  function videoThumb(it) {
+    return new Promise((resolve) => {
+      const v = document.createElement('video');
+      v.muted = true;
+      v.preload = 'auto';
+      v.crossOrigin = 'anonymous';
+      let done = false;
+      const end = (r) => {
+        if (done) return;
+        done = true;
+        clearTimeout(t);
+        v.removeAttribute('src');
+        v.load();
+        resolve(r);
+      };
+      const t = setTimeout(() => end({ ok: false, error: 'Video mở quá lâu' }), 20000);
+      v.onerror = () => end({ ok: false, error: 'Máy chưa phát được định dạng video này' });
+      v.onloadedmetadata = () => {
+        const cur = S.byPath.get(it.path) || it;
+        it.duration = cur.duration = v.duration;
+        v.currentTime = Math.min(1, (v.duration || 0) * 0.1);
+      };
+      v.onseeked = () => {
+        try {
+          const k = Math.min(1, 400 / Math.max(v.videoWidth, v.videoHeight));
+          const c = document.createElement('canvas');
+          c.width = Math.max(1, Math.round(v.videoWidth * k));
+          c.height = Math.max(1, Math.round(v.videoHeight * k));
+          c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+          c.toBlob((b) => (b ? b.arrayBuffer().then((buf) => end({ ok: true, buf })) : end({ ok: false, error: 'Không vẽ được khung hình' })), 'image/jpeg', 0.82);
+        } catch (err) {
+          end({ ok: false, error: String(err.message || err) });
+        }
+      };
+      v.src = mediaUrl(it.path);
+    });
+  }
+
   const Thumbs = (() => {
     const N = Math.max(2, Math.min(6, (navigator.hardwareConcurrency || 4) - 1));
     const TIMEOUT = 25000; // một ảnh quá 25 giây (ổ chậm, file bị khoá, exiftool treo…) thì bỏ worker đó, thử lại
@@ -257,7 +298,8 @@
         };
         const timer = setTimeout(() => finish(id, { ok: false, error: 'Quá thời gian tạo thumbnail', retry: true }, true), TIMEOUT);
         pending.set(id, { done, w, timer, path: it.path });
-        w.postMessage({ id, url: previewUrl(it.path) });
+        if (it.video) videoThumb(it).then((r) => finish(id, r), (err) => finish(id, { ok: false, error: String(err.message || err) }));
+        else w.postMessage({ id, url: previewUrl(it.path) });
       }
       updateProgress();
     }
@@ -806,7 +848,7 @@
     el.className = 'cell';
     el.draggable = true;
     el.dataset.path = it.path;
-    el.innerHTML = `<div class="imgbox"><img class="loading" alt=""><div class="tagbox" title="Tag (T)">✓</div><div class="burst" hidden></div></div>
+    el.innerHTML = `<div class="imgbox"><img class="loading" alt=""><div class="tagbox" title="Tag (T)">✓</div><div class="burst" hidden></div><div class="vdur" hidden></div></div>
       <div class="meta"><div class="row1"><span class="fname"></span><span class="badge"></span></div>
       <div class="row2"><span class="stars"></span><span class="chips"></span></div></div><div class="labelbar"></div>`;
     const img = $('img', el);
@@ -850,6 +892,10 @@
       bEl.classList.toggle('open', bOpen);
     }
     el.classList.toggle('in-burst', bOpen);
+    el.classList.toggle('is-video', !!it.video);
+    const vd = $('.vdur', el);
+    vd.hidden = !it.video;
+    if (it.video) vd.textContent = it.duration || m.duration ? fmtDur(it.duration || m.duration) : 'VIDEO';
     $('.chips', el).innerHTML = chipsHtml(it.flags);
     el.classList.toggle('flag-bad', !!(it.flags && it.flags.bad));
     const img = $('img', el);
@@ -1393,8 +1439,17 @@
     rc.loupeFullscreen && rc.loupeFullscreen(true); // ẩn thanh tiêu đề (nút thoát) để khỏi bấm nhầm
     showLoupe();
   }
+  function stopLoupeVideo() {
+    const vid = $('#lp-video');
+    vid.pause();
+    vid.removeAttribute('src');
+    vid.dataset.path = '';
+    vid.load();
+    vid.hidden = true;
+  }
   function closeLoupe() {
     if (SL.on) stopSlideshow({ close: false });
+    stopLoupeVideo();
     S.loupeOpen = false;
     $('#loupe').hidden = true;
     rc.loupeFullscreen && rc.loupeFullscreen(false);
@@ -1457,6 +1512,24 @@
     updateLoupeBar();
     setZoom(false);
     const img = $('#lp-img');
+    const vid = $('#lp-video');
+    $('#loupe').classList.toggle('is-video', !!it.video);
+    if (it.video) {
+      ++lp.token;
+      img.hidden = true;
+      $('#lp-spin').hidden = true;
+      $('#lp-clip').hidden = true;
+      vid.hidden = false;
+      if (vid.dataset.path !== it.path) {
+        vid.dataset.path = it.path;
+        vid.src = mediaUrl(it.path);
+      }
+      // trình chiếu: không tự phát (để chiếu tiếp), còn lại phát luôn
+      if (!SL.on) vid.play().catch(() => {});
+      return;
+    }
+    if (!vid.hidden) stopLoupeVideo();
+    img.hidden = false;
     const token = ++lp.token;
     const e = loupePreload(it.path);
     const put = () => {
@@ -1486,7 +1559,7 @@
       if (token !== lp.token) return;
       for (const k of [S.focus + 1, S.focus - 1, S.focus + 2]) {
         const n = S.view[k];
-        if (n) loupePreload(n.path);
+        if (n && !n.video) loupePreload(n.path);
       }
     });
   }
@@ -1695,6 +1768,11 @@
     if (!AN.hist && !AN.clip) { cv.hidden = true; return; }
     const it = S.view[S.focus];
     if (!it || !S.loupeOpen) return;
+    if (it.video) {
+      cv.hidden = true;
+      if (AN.hist) drawHistogram(null);
+      return;
+    }
     const p = it.path;
     const e = LP_CACHE.get(p);
     let a;
@@ -1950,12 +2028,12 @@
   $('#cmp-fit').onclick = () => { cmp.views = []; applyCmpViews(); };
   window.addEventListener('resize', () => S.compareOpen && applyCmpViews());
   function openCompare() {
-    let list = targets();
+    let list = targets().filter((it) => !it.video);
     if (list.length < 2) {
       // không chọn đủ -> so sánh ảnh hiện tại với ảnh kế tiếp
       const a = S.view[S.focus];
       const b = S.view[S.focus + 1];
-      list = [a, b].filter(Boolean);
+      list = [a, b].filter((it) => it && !it.video);
     }
     if (list.length < 2) return toast('Chọn 2–4 ảnh để so sánh');
     cmp.list = list.slice(0, 4);
@@ -2502,6 +2580,7 @@
     const wantFaces = $('#ai-eyes').checked;
     // ảnh đang hiển thị được phân tích trước
     const todo = S.view.concat(S.items.filter((i) => !S.viewIndex.has(i.path)))
+      .filter((i) => !i.video)
       .filter((i) => !i.ai || (wantFaces && ((!i.ai.faces && !i.ai.faceError) || (i.ai.faces && !(i.ai.fv >= FACE_V)))));
     if (!todo.length) {
       refreshAi();
@@ -2872,8 +2951,10 @@
   }
 
   async function exportDialog() {
-    const list = targets();
-    if (!list.length) return toast('Chưa chọn ảnh nào');
+    const all = targets();
+    const list = all.filter((it) => !it.video);
+    if (!list.length) return toast(all.length ? 'Video không xuất thành JPEG được. Hãy chọn ảnh.' : 'Chưa chọn ảnh nào');
+    if (list.length < all.length) toast(`Bỏ qua ${all.length - list.length} video (chỉ xuất ảnh)`);
     const d = $('#dlg-export');
     const saved = S.settings.export || {};
     $('#ex-desc').textContent = `${list.length} ảnh sẽ được xuất thành JPEG.`;

@@ -73,15 +73,30 @@ function pick(tags, keys) {
 
 function dateMs(tags) {
   const d = pick(tags, ['SubSecDateTimeOriginal', 'DateTimeOriginal', 'CreateDate', 'SubSecCreateDate', 'DateCreated']);
+  // ngày rỗng "0000:00:00 00:00:00" (hay gặp ở video, máy chưa chỉnh giờ) thì bỏ qua
+  const sane = (ms) => (Number.isFinite(ms) && ms > Date.UTC(1971, 0, 1) ? ms : null);
   if (d && typeof d.toMillis === 'function') {
-    const ms = d.toMillis();
-    if (Number.isFinite(ms)) return ms;
+    if (d.year != null && d.year < 1971) return null;
+    const ms = sane(d.toMillis());
+    if (ms != null) return ms;
   }
   if (typeof d === 'string') {
     const m = d.match(/^(\d{4}):(\d{2}):(\d{2})[ T](\d{2}):(\d{2}):(\d{2})/);
-    if (m) return new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]).getTime();
+    if (m) return sane(new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]).getTime());
   }
   return null;
+}
+
+/** Thời lượng video (giây): exiftool trả số giây, hoặc chuỗi "0:01:23" / "12.5 s". */
+function durationOf(tags) {
+  const d = tags.Duration != null ? tags.Duration : tags.MediaDuration;
+  if (d == null) return null;
+  if (typeof d === 'number') return d > 0 ? d : null;
+  const str = String(d).trim();
+  const hms = /^(\d+):(\d{2}):(\d{2}(?:\.\d+)?)$/.exec(str);
+  if (hms) return Number(hms[1]) * 3600 + Number(hms[2]) * 60 + Number(hms[3]);
+  const sec = /^([\d.]+)\s*s/.exec(str);
+  return sec ? Number(sec[1]) : null;
 }
 
 function orientationOf(tags) {
@@ -155,6 +170,7 @@ function summarize(file, tags, side, stat) {
     expComp: toStr(tags.ExposureCompensation),
     width: w,
     height: h,
+    duration: durationOf(tags), // video: số giây
     fileSize: stat ? stat.size : null,
     rating: has('Rating') ? Number(s.Rating) || 0 : Number(tags.Rating) || 0,
     label: has('Label') ? labelOf(s) : labelOf(tags),
@@ -282,4 +298,4 @@ class MetadataService {
   }
 }
 
-module.exports = { MetadataService, IPTC_FIELDS, summarize };
+module.exports = { MetadataService, IPTC_FIELDS, summarize, durationOf, dateMs };

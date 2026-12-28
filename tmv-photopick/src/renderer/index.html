@@ -51,6 +51,7 @@
         <option value="raw">Chỉ RAW</option>
         <option value="jpeg">Chỉ JPG</option>
         <option value="other">Định dạng khác</option>
+        <option value="video">Chỉ video</option>
       </select>
       <input id="f-search" type="search" placeholder="Tìm tên, caption, keyword…" spellcheck="false">
     </div>
@@ -224,7 +225,7 @@
       <span id="lp-pos" class="muted"></span>
       <button id="lp-close" class="btn lp-back" title="Quay lại lưới ảnh (Esc)">← Quay lại</button>
     </div>
-    <div id="lp-stage"><img id="lp-img" alt=""><canvas id="lp-clip" hidden></canvas><div id="lp-spin" class="spin" hidden></div></div>
+    <div id="lp-stage"><img id="lp-img" alt=""><video id="lp-video" controls playsinline preload="metadata" hidden></video><canvas id="lp-clip" hidden></canvas><div id="lp-spin" class="spin" hidden></div></div>
     <div id="lp-hist" hidden>
       <canvas id="lp-hist-c" width="256" height="96"></canvas>
       <div class="lh-row"><span id="lh-lo" title="Phần ảnh quá tối, mất chi tiết (đen kịt)">◼ Tối 0%</span><span id="lh-hi" title="Phần ảnh cháy sáng, mất chi tiết (trắng xoá)">◼ Cháy 0%</span></div>

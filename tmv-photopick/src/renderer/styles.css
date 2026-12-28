@@ -798,3 +798,12 @@ html[data-theme="light"] .cd-result .chip-m { background: #ffe1e1; color: #a1161
 #lp-slide-bar div { height: 100%; width: 0; background: var(--accent); }
 #lp-slide-bar.run div { animation: slideBar linear forwards; }
 @keyframes slideBar { from { width: 0; } to { width: 100%; } }
+
+/* Video */
+#lp-video { max-width: 100%; max-height: 100%; background: #000; outline: none; }
+#lp-video[hidden] { display: none; }
+.cell .vdur { position: absolute; right: 6px; bottom: 6px; z-index: 2; font-size: 11px; font-weight: 700; color: #fff; background: rgba(0,0,0,.72); border-radius: 6px; padding: 1px 6px; pointer-events: none; }
+.cell .vdur[hidden] { display: none; }
+.cell.is-video .imgbox::after { content: '▶'; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 40px; height: 40px; border-radius: 50%;
+  background: rgba(0,0,0,.55); color: #fff; font-size: 16px; display: flex; align-items: center; justify-content: center; padding-left: 3px; box-sizing: border-box; pointer-events: none; }
+#loupe.is-video .lp-tools, #loupe.is-video #lp-hist { display: none; }

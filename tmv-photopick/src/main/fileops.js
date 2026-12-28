@@ -1,7 +1,7 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const { COMPANION_EXT, sidecarPath, isImage } = require('./formats');
+const { COMPANION_EXT, sidecarPath, isImage, isMedia } = require('./formats');
 const { expand, sanitize } = require('./template');
 
 async function exists(p) {
@@ -241,7 +241,7 @@ function pairRawJpeg(files, isRawFn) {
   return out;
 }
 
-/** Liệt kê thư mục: các thư mục con + file ảnh. */
+/** Liệt kê thư mục: các thư mục con + file ảnh và video. */
 async function listFolder(dir) {
   const entries = await fs.promises.readdir(dir, { withFileTypes: true });
   const subdirs = [];
@@ -250,7 +250,7 @@ async function listFolder(dir) {
     if (e.name.startsWith('.') || e.name.startsWith('$')) continue;
     const full = path.join(dir, e.name);
     if (e.isDirectory()) subdirs.push(e.name);
-    else if ((e.isFile() || e.isSymbolicLink()) && isImage(e.name)) imgs.push(full);
+    else if ((e.isFile() || e.isSymbolicLink()) && isMedia(e.name)) imgs.push(full);
   }
   subdirs.sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }));
   const files = [];

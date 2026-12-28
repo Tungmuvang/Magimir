@@ -11,12 +11,13 @@ const { Settings } = require('./settings');
 const { listFolder, transfer, companionsOf, uniqueTarget, pairRawJpeg } = require('./fileops');
 const { IngestJob, listVolumes, scanSources } = require('./ingest');
 const { parseCodeFile, applyCodes, expand, sanitize } = require('./template');
-const { isImage, isRaw, extOf } = require('./formats');
+const { isImage, isRaw, isVideo, isMedia, extOf } = require('./formats');
 const { checkForUpdate } = require('./updater');
 const NOTICES = require('./notices');
 const AU = require('./autoupdate');
 const ACR = require('./cameraraw');
 const AUTH = require('./auth');
+const { serveRange } = require('./media');
 const BUG = require('./bugreport');
 const FILECLIP = require('./fileclip');
 const UNTRASH = require('./untrash');
@@ -116,6 +117,12 @@ function registerProtocol() {
         const p = previews.thumbPath(key);
         const body = await fs.promises.readFile(p);
         return new Response(body, { headers: { 'content-type': 'image/jpeg', 'cache-control': 'max-age=31536000' } });
+      }
+      // video: trả từng đoạn (Range) để tua được, cho phép vẽ khung hình làm thumbnail
+      if (u.host === 'media') {
+        const file = u.searchParams.get('p');
+        if (!file || !isVideo(file)) return new Response('bad', { status: 400 });
+        return await serveRange(file, req.headers.get('range'));
       }
       if (u.host === 'preview') {
         const file = u.searchParams.get('p');
@@ -297,7 +304,7 @@ function watchFolder(dir) {
     const names = await fs.promises.readdir(dir).catch(() => []);
     const parts = [];
     for (const n of names.sort()) {
-      if (!isImage(n) && !n.toLowerCase().endsWith('.xmp')) continue;
+      if (!isMedia(n) && !n.toLowerCase().endsWith('.xmp')) continue;
       const st = await fs.promises.stat(path.join(dir, n)).catch(() => null);
       if (st && st.isFile()) parts.push(`${n}|${st.size}|${Math.floor(st.mtimeMs)}`);
     }
@@ -307,7 +314,7 @@ function watchFolder(dir) {
   signature().then((s) => { if (lastSig === null) lastSig = s; });
   try {
     watcher = fs.watch(dir, { persistent: false }, (evt, name) => {
-      if (name && !isImage(String(name)) && !String(name).toLowerCase().endsWith('.xmp')) return;
+      if (name && !isMedia(String(name)) && !String(name).toLowerCase().endsWith('.xmp')) return;
       clearTimeout(timer);
       timer = setTimeout(async () => {
         const s = await signature();
@@ -395,7 +402,7 @@ function registerIpc() {
     watchFolder(dir);
     res.files = res.files.map((f) => {
       const key = previews.thumbKey(f.path, f.mtimeMs, f.size);
-      return { ...f, ext: extOf(f.path), raw: isRaw(f.path), thumbKey: key, hasThumb: previews.hasThumb(key) };
+      return { ...f, ext: extOf(f.path), raw: isRaw(f.path), video: isVideo(f.path), thumbKey: key, hasThumb: previews.hasThumb(key) };
     });
     if (settings.get().fileView === 'pair') res.files = pairRawJpeg(res.files, isRaw);
     return res;
