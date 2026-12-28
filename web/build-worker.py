@@ -71,7 +71,10 @@ async function api(request, u) {
     try {
       const r = await fetch(LICENSE_URL, { method: 'POST', headers: { 'content-type': 'text/plain;charset=utf-8' }, body: text, redirect: 'follow' });
       const out = await r.text();
-      try { JSON.parse(out); } catch (e) { return new Response(JSON.stringify({ ok: false, error: 'Máy chủ báo lỗi chưa sẵn sàng (cần cập nhật Apps Script).' }), { status: 502, headers: J }); }
+      let j;
+      try { j = JSON.parse(out); } catch (e) { return new Response(JSON.stringify({ ok: false, error: 'Máy chủ báo lỗi chưa sẵn sàng (cần cập nhật Apps Script).' }), { status: 502, headers: J }); }
+      // Apps Script bản cũ chưa có phần báo lỗi: trả câu dễ hiểu thay cho "Yêu cầu không hợp lệ."
+      if (j && j.ok === false && j.error === 'Yêu cầu không hợp lệ.') return new Response(JSON.stringify({ ok: false, error: 'Máy chủ báo lỗi chưa được cập nhật. Bạn nhắn Tùng Mũ Vàng qua Facebook giúp mình nhé.' }), { status: 503, headers: J });
       return new Response(out, { headers: { ...J, 'cache-control': 'no-store' } });
     } catch (e) {
       return new Response(JSON.stringify({ ok: false, error: 'Không kết nối được máy chủ.' }), { status: 502, headers: J });

@@ -55,6 +55,7 @@ contextBridge.exposeInMainWorld('rc', {
   logout: () => ipcRenderer.invoke('auth:logout'),
   submitReview: (r) => ipcRenderer.invoke('review:submit', r),
   loupeFullscreen: (on) => ipcRenderer.send('loupe:fullscreen', !!on),
+  copyFilesToClipboard: (files) => ipcRenderer.invoke('clipboard:files', files),
   bugCapture: () => ipcRenderer.invoke('bug:capture'),
   bugSubmit: (r) => ipcRenderer.invoke('bug:submit', r),
   geminiStatus: () => ipcRenderer.invoke('gemini:status'),

@@ -18,6 +18,7 @@ const AU = require('./autoupdate');
 const ACR = require('./cameraraw');
 const AUTH = require('./auth');
 const BUG = require('./bugreport');
+const FILECLIP = require('./fileclip');
 const GEMINI = require('./gemini');
 const ORG = require('./organize');
 const CODES = require('./codes-filter');
@@ -175,7 +176,10 @@ function buildMenu() {
     ] },
     { label: 'Sửa', submenu: [
       { role: 'undo', label: 'Hoàn tác' }, { role: 'redo', label: 'Làm lại' }, { type: 'separator' },
-      { role: 'cut', label: 'Cắt' }, { role: 'copy', label: 'Sao chép' }, { role: 'paste', label: 'Dán' },
+      { role: 'cut', label: 'Cắt' },
+      // Ctrl/Cmd+C: đang gõ chữ thì copy chữ; đang ở lưới ảnh thì copy file ảnh để dán vào Explorer / Finder
+      { label: 'Sao chép', accelerator: 'CmdOrCtrl+C', click: () => { if (win) { win.webContents.copy(); send('menu-command', 'editCopy'); } } },
+      { role: 'paste', label: 'Dán' },
       { type: 'separator' },
       { label: 'Chọn tất cả', accelerator: 'CmdOrCtrl+A', click: cmd('selectAll') },
       { label: 'Bỏ chọn', accelerator: 'CmdOrCtrl+D', click: cmd('deselect') },
@@ -536,6 +540,9 @@ function registerIpc() {
       { label: 'Nhãn màu', submenu: labels },
       { label: 'Áp dụng mẫu IPTC…', click: cmd('applyTemplate') },
       { type: 'separator' },
+      { label: n > 1 ? `Copy ${n} ảnh (dán vào thư mục bằng ${isMac ? 'Cmd' : 'Ctrl'}+V)` : `Copy ảnh (dán vào thư mục bằng ${isMac ? 'Cmd' : 'Ctrl'}+V)`, accelerator: 'CmdOrCtrl+C', click: cmd('copyFiles') },
+      { label: 'Copy tên ảnh', click: cmd('copyNames') },
+      { type: 'separator' },
       { label: 'Xuất JPEG…', click: cmd('export') },
       { label: 'Copy tới…', click: cmd('copyTo') },
       { label: 'Di chuyển tới…', click: cmd('moveTo') },
@@ -551,6 +558,19 @@ function registerIpc() {
     Menu.buildFromTemplate(tpl).popup({ window: BrowserWindow.fromWebContents(e.sender) });
   });
   ipcMain.handle('clipboard:write', (e, text) => clipboard.writeText(String(text)));
+  // Copy file (kèm RAW cùng tên và .xmp, giống "Copy tới…") để dán thẳng vào Explorer / Finder
+  ipcMain.handle('clipboard:files', async (e, files) => {
+    try {
+      const all = [];
+      for (const f of Array.isArray(files) ? files : []) {
+        if (typeof f !== 'string' || !path.isAbsolute(f)) continue;
+        all.push(f, ...(await companionsOf(f)));
+      }
+      return await FILECLIP.copyFiles(all, { clipboard });
+    } catch (err) {
+      return { ok: false, error: err.message };
+    }
+  });
 
   ipcMain.handle('analysis:get', (e, keys) => {
     const out = {};

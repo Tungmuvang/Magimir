@@ -1243,6 +1243,23 @@
     fillIptcForm();
   }
 
+  // ------------------------- Copy file / tên ảnh -------------------------
+  async function copyFilesToClipboard(list) {
+    if (!list.length) return toast('Chưa chọn ảnh nào');
+    const files = withPairs(list);
+    if (files.length > 300) toast(`Đang copy ${files.length} file…`);
+    const r = await rc.copyFilesToClipboard(files);
+    if (!r || !r.ok) return toast('Không copy được: ' + ((r && r.error) || 'lỗi không rõ'), { error: true, ms: 6000 });
+    const extra = r.count - list.length;
+    toast(`Đã copy ${list.length} ảnh${extra > 0 ? ` (+${extra} file RAW / .xmp đi kèm)` : ''}. Sang ${isMac ? 'Finder' : 'Explorer'}, mở thư mục rồi nhấn ${isMac ? 'Cmd' : 'Ctrl'}+V để dán.`, { ms: 5000 });
+  }
+  /** Copy tên ảnh (không đuôi), ví dụ "TMV00012, TMV00015" để gửi khách hoặc dán vào bộ lọc Lightroom. */
+  function copyNames(list) {
+    if (!list.length) return toast('Chưa chọn ảnh nào');
+    const names = [...new Set(list.map((it) => it.name.replace(/\.[^.]+$/, '')))];
+    rc.copyText(names.join(', ')).then(() => toast(`Đã copy tên ${names.length} ảnh: ${names.slice(0, 4).join(', ')}${names.length > 4 ? '…' : ''}`, { ms: 4000 }));
+  }
+
   // ------------------------- Loupe -------------------------
   const lp = { zoom: false, scale: 0, token: 0 };
   function openLoupe() {
@@ -3910,6 +3927,16 @@
       case 'export': exportDialog(); break;
       case 'tag': toggleTag(); break;
       case 'trash': trashSelected(); break;
+      case 'editCopy': {
+        // menu Sửa → Sao chép: chỉ copy file khi không gõ chữ, không bôi đen chữ, không mở hộp thoại
+        const a = document.activeElement;
+        const sel = String(window.getSelection ? window.getSelection() : '');
+        if ((a && isTextField(a)) || sel || $$('dialog[open]').length) break;
+        copyFilesToClipboard(S.loupeOpen && S.view[S.focus] ? [S.view[S.focus]] : targets());
+        break;
+      }
+      case 'copyFiles': copyFilesToClipboard(targets()); break;
+      case 'copyNames': copyNames(targets()); break;
       case 'copyPath': {
         const list = targets();
         if (list.length) rc.copyText(withPairs(list).join('\n')).then(() => toast('Đã copy đường dẫn'));

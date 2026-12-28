@@ -24,7 +24,7 @@
     "exiftool-vendored": "^39.4.0"
   },
   "devDependencies": {
-    "electron": "~43.9.2",
+    "electron": "~43.10.1",
     "electron-builder": "^26.18.0",
     "@mediapipe/tasks-vision": "0.10.21"
   },
