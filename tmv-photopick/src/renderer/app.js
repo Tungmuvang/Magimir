@@ -3381,8 +3381,10 @@
     const skip = $('#uc-skip');
     get.hidden = false;
     skip.hidden = false;
-    later.textContent = 'Bỏ qua';
-    skip.textContent = 'Không nhắc bản này nữa';
+    later.textContent = 'Để sau';
+    skip.textContent = 'Bỏ qua bản này';
+    card.classList.toggle('dl', status === 'downloading');
+    $('#uc-badge').textContent = status === 'ready' ? '✅ ĐÃ TẢI XONG' : status === 'downloading' ? '⬇ ĐANG TẢI' : '🎉 CÓ BẢN MỚI';
     let head = 'Có bản mới:';
     let sub = st.current ? `Bạn đang dùng bản ${st.current}` : '';
     if (status === 'ready') {
@@ -3440,7 +3442,9 @@
     }
     pendingUpdate = u;
     markUpdateButton();
-    setUpdateMode(manual || !updateDismissed ? 'center' : 'bottom');
+    // luôn hiện giữa màn hình; đã bấm "Để sau" thì trong lần mở app này chỉ báo bằng chấm trên nút cập nhật
+    if (!manual && updateDismissed) return;
+    setUpdateMode('center');
     await refreshUpdateState();
     revealUpdate();
   }
@@ -3518,16 +3522,32 @@
     if (msg) msg.textContent = 'Đang kiểm tra…';
     const btn = $('#btn-update');
     btn.classList.add('busy');
-    const r = await rc.checkUpdate({ download: false }).finally(() => btn.classList.remove('busy'));
+    const r = await rc.checkUpdate({ download: false }).catch((e) => ({ ok: false, error: e.message })).finally(() => btn.classList.remove('busy'));
     let text;
     if (!r.ok) text = 'Không kiểm tra được bản cập nhật: ' + r.error;
     else if (r.update) {
+      if ($('#dlg-settings').open) $('#dlg-settings').close();
       await showUpdate(r.update, { manual: true });
       text = `Có bản mới ${r.update.version}! Xem nội dung cập nhật rồi bấm Cập nhật ngay.`;
     } else text = `Bạn đang dùng bản mới nhất (${r.current}).`;
     if (msg) msg.textContent = text;
-    if (!$('#dlg-settings').open) toast(text, { error: !r.ok, ms: 5000 });
+    if (!r.ok || !r.update) showUpToDate(r);
   }
+  // kết quả kiểm tra hiện giữa màn hình (trước đây là dòng chữ nhỏ ở góc dưới)
+  function showUpToDate(r) {
+    const d = $('#dlg-uptodate');
+    const err = !r.ok;
+    $('#utd-ic').textContent = err ? '!' : '✓';
+    $('#utd-ic').classList.toggle('err', err);
+    $('#utd-title').textContent = err ? 'Chưa kiểm tra được bản cập nhật' : 'Bạn đang dùng bản mới nhất';
+    $('#utd-ver').innerHTML = err ? '' : `TMV PhotoPick <b>${esc(r.current || '')}</b>`;
+    $('#utd-sub').textContent = err
+      ? `${r.error || 'Lỗi không rõ'}. Kiểm tra kết nối mạng rồi bấm Thử lại.`
+      : 'App tự kiểm tra bản mới mỗi lần mở. Khi có bản mới, thông báo sẽ hiện giữa màn hình.';
+    $('#utd-retry').hidden = !err;
+    if (!d.open) d.showModal();
+  }
+  $('#utd-retry').onclick = () => { $('#dlg-uptodate').close(); manualUpdateCheck(); };
   $('#set-update-check').onclick = manualUpdateCheck;
   $('#set-update-auto').onchange = async (e) => (S.settings = await rc.setSettings({ autoUpdateCheck: e.target.checked }));
 

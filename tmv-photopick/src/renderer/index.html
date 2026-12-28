@@ -685,6 +685,7 @@
   <div id="update-card" hidden>
     <img src="icon.png" alt="" class="uc-icon">
     <div class="uc-body">
+      <div class="uc-badge" id="uc-badge">🎉 CÓ BẢN MỚI</div>
       <div class="uc-title"><span id="uc-head">Có bản mới:</span> <b id="uc-version"></b></div>
       <div class="uc-sub muted small" id="uc-sub"></div>
       <div class="uc-notes" id="uc-notes"></div>
@@ -697,6 +698,21 @@
       </div>
     </div>
   </div>
+  <!-- Kết quả kiểm tra cập nhật (bấm nút kiểm tra) -->
+  <dialog id="dlg-uptodate" class="dlg">
+    <form method="dialog" class="utd">
+      <div class="utd-ic" id="utd-ic">✓</div>
+      <h2 id="utd-title">Bạn đang dùng bản mới nhất</h2>
+      <p class="utd-ver" id="utd-ver"></p>
+      <p class="muted" id="utd-sub">App tự kiểm tra bản mới mỗi lần mở. Khi có bản mới, thông báo sẽ hiện giữa màn hình.</p>
+      <div class="dlg-actions">
+        <a href="#" class="guide-link inline" data-link="https://photopick.tungmuvang.in/capnhat">Xem có gì mới ↗</a>
+        <button type="button" class="btn" id="utd-retry" hidden>Thử lại</button>
+        <button value="ok" class="btn primary">Đóng</button>
+      </div>
+    </form>
+  </dialog>
+
   <div id="login-screen" hidden>
     <div class="login-box">
       <img src="icon.png" alt="" class="login-logo">
