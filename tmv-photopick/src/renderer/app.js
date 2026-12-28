@@ -1316,6 +1316,7 @@
   function openLoupe() {
     if (S.focus < 0) return;
     S.loupeOpen = true;
+    AN.hist = !!S.settings.loupeHist;
     $('#loupe').hidden = false;
     rc.loupeFullscreen && rc.loupeFullscreen(true); // ẩn thanh tiêu đề (nút thoát) để khỏi bấm nhầm
     showLoupe();
@@ -1390,7 +1391,9 @@
       img.classList.remove('thumb');
       img.src = e.url;
       $('#lp-spin').hidden = true;
+      refreshAnalysis();
     };
+    if (AN.clip) $('#lp-clip').hidden = true; // ảnh mới: ẩn lớp tô của ảnh cũ cho tới khi tính xong
     if (e.done) put();
     else {
       // chưa có ảnh lớn: hiện thumbnail phóng vừa màn hình, rồi thay bằng ảnh lớn
@@ -1414,6 +1417,130 @@
       }
     });
   }
+  // ---- Histogram + cảnh báo cháy sáng / quá tối (H, J) ----
+  // Tính trên ảnh đã thu nhỏ (cạnh dài ≤ 1200px) nên nhanh; kết quả nhớ theo ảnh.
+  const AN = { hist: false, clip: false, cache: new Map(), raf: 0 };
+  async function analyzeImage(p, url) {
+    let a = AN.cache.get(p);
+    if (a) return a;
+    const blob = await (await fetch(url || previewUrl(p))).blob();
+    const bmp = await createImageBitmap(blob);
+    const k = Math.min(1, 1200 / Math.max(bmp.width, bmp.height));
+    const w = Math.max(1, Math.round(bmp.width * k)), h = Math.max(1, Math.round(bmp.height * k));
+    const cv = new OffscreenCanvas(w, h);
+    const ctx = cv.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(bmp, 0, 0, w, h);
+    bmp.close && bmp.close();
+    const id = ctx.getImageData(0, 0, w, h);
+    const d = id.data;
+    const r = new Uint32Array(256), g = new Uint32Array(256), b = new Uint32Array(256), l = new Uint32Array(256);
+    const mask = new ImageData(w, h);
+    const md = mask.data;
+    let hi = 0, lo = 0;
+    for (let i = 0; i < d.length; i += 4) {
+      const R = d[i], G = d[i + 1], B = d[i + 2];
+      r[R]++; g[G]++; b[B]++;
+      l[(R * 54 + G * 183 + B * 19) >> 8]++;
+      const mx = R > G ? (R > B ? R : B) : G > B ? G : B;
+      if (mx >= 253) { md[i] = 255; md[i + 1] = 30; md[i + 2] = 30; md[i + 3] = 230; hi++; }
+      else if (mx <= 3) { md[i] = 30; md[i + 1] = 110; md[i + 2] = 255; md[i + 3] = 230; lo++; }
+    }
+    const n = w * h;
+    a = { w, h, r, g, b, l, mask, hiPct: (100 * hi) / n, loPct: (100 * lo) / n };
+    AN.cache.set(p, a);
+    if (AN.cache.size > 12) AN.cache.delete(AN.cache.keys().next().value);
+    return a;
+  }
+  function drawHistogram(a) {
+    const c = $('#lp-hist-c');
+    const ctx = c.getContext('2d');
+    ctx.clearRect(0, 0, 256, 96);
+    if (!a) return;
+    // bỏ 2 cột đầu/cuối khi tìm đỉnh để cột cháy không đè bẹp phần còn lại
+    let peak = 1;
+    for (const arr of [a.r, a.g, a.b]) for (let i = 2; i < 254; i++) if (arr[i] > peak) peak = arr[i];
+    const draw = (arr, color) => {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(0, 96);
+      for (let i = 0; i < 256; i++) ctx.lineTo(i, 96 - Math.min(96, (arr[i] / peak) * 92));
+      ctx.lineTo(255, 96);
+      ctx.closePath();
+      ctx.fill();
+    };
+    ctx.globalCompositeOperation = 'lighter';
+    draw(a.r, 'rgba(230,60,60,.75)');
+    draw(a.g, 'rgba(60,200,80,.75)');
+    draw(a.b, 'rgba(70,110,255,.75)');
+    ctx.globalCompositeOperation = 'source-over';
+    const fmt = (v) => (v > 0 && v < 0.1 ? '<0.1' : v.toFixed(v < 10 ? 1 : 0));
+    $('#lh-hi').textContent = `◼ Cháy ${fmt(a.hiPct)}%`;
+    $('#lh-lo').textContent = `◼ Tối ${fmt(a.loPct)}%`;
+    $('#lh-hi').classList.toggle('warn', a.hiPct >= 1);
+    $('#lh-lo').classList.toggle('warn', a.loPct >= 1);
+  }
+  // lớp tô màu nằm đúng trên ảnh (kể cả khi zoom / kéo)
+  function syncClipRect() {
+    const cv = $('#lp-clip');
+    const img = $('#lp-img');
+    const stage = $('#lp-stage');
+    if (!AN.clip || !S.loupeOpen || cv.hidden) { AN.raf = 0; return; }
+    if (img.naturalWidth) {
+      const ir = img.getBoundingClientRect(), sr = stage.getBoundingClientRect();
+      // object-fit: contain -> vùng ảnh thật bên trong khung img
+      const k = Math.min(ir.width / img.naturalWidth, ir.height / img.naturalHeight);
+      const w = img.naturalWidth * k, h = img.naturalHeight * k;
+      const x = ir.left - sr.left + (ir.width - w) / 2, y = ir.top - sr.top + (ir.height - h) / 2;
+      const st = cv.style;
+      const v = `${x}px,${y}px,${w}px,${h}px`;
+      if (cv.dataset.r !== v) { cv.dataset.r = v; st.transform = `translate(${x}px, ${y}px)`; st.width = w + 'px'; st.height = h + 'px'; }
+    }
+    AN.raf = requestAnimationFrame(syncClipRect);
+  }
+  async function refreshAnalysis() {
+    $('#lp-hist').hidden = !AN.hist;
+    $('#lp-btn-hist').classList.toggle('on', AN.hist);
+    $('#lp-btn-clip').classList.toggle('on', AN.clip);
+    const cv = $('#lp-clip');
+    if (!AN.hist && !AN.clip) { cv.hidden = true; return; }
+    const it = S.view[S.focus];
+    if (!it || !S.loupeOpen) return;
+    const p = it.path;
+    const e = LP_CACHE.get(p);
+    let a;
+    try {
+      if (e && !e.done) await e.ready.catch(() => {});
+      a = await analyzeImage(p, e && e.url);
+    } catch (err) {
+      cv.hidden = true;
+      if (AN.hist) drawHistogram(null);
+      return;
+    }
+    const cur = S.view[S.focus];
+    if (!cur || cur.path !== p || !S.loupeOpen) return; // đã chuyển ảnh khác
+    if (AN.hist) drawHistogram(a);
+    if (AN.clip) {
+      cv.width = a.w;
+      cv.height = a.h;
+      cv.getContext('2d').putImageData(a.mask, 0, 0);
+      cv.dataset.r = '';
+      cv.hidden = false;
+      if (!AN.raf) AN.raf = requestAnimationFrame(syncClipRect);
+    } else cv.hidden = true;
+  }
+  function toggleHist() {
+    AN.hist = !AN.hist;
+    rc.setSettings({ loupeHist: AN.hist }).then((st) => (S.settings = st));
+    refreshAnalysis();
+  }
+  function toggleClip() {
+    AN.clip = !AN.clip;
+    if (AN.clip) toast('Đỏ = cháy sáng (mất chi tiết), xanh = quá tối. Nhấn J để tắt.', { ms: 3000 });
+    refreshAnalysis();
+  }
+  $('#lp-btn-hist').onclick = toggleHist;
+  $('#lp-btn-clip').onclick = toggleClip;
+
   // ---- Zoom trong ảnh lớn ----
   // lp.scale: tỉ lệ so với kích thước thật của ảnh (1 = 100%). Không zoom = vừa màn hình.
   const ZOOM_MAX = 4;
@@ -1776,6 +1903,8 @@
         case 'Home': setFocus(0); break;
         case 'End': setFocus(S.view.length - 1); break;
         case 'z': case 'Z': setZoom(!lp.zoom); break;
+        case 'h': case 'H': toggleHist(); break;
+        case 'j': case 'J': toggleClip(); break;
         case '+': case '=': zoomTo((lp.zoom ? lp.scale : fitScale()) * 1.25); break;
         case '-': case '_': if (lp.zoom) zoomTo(lp.scale / 1.25); break;
         case 'Delete': case 'Backspace': trashSelected(); break;

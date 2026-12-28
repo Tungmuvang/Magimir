@@ -215,7 +215,16 @@
       <span id="lp-pos" class="muted"></span>
       <button id="lp-close" class="btn lp-back" title="Quay lại lưới ảnh (Esc)">← Quay lại</button>
     </div>
-    <div id="lp-stage"><img id="lp-img" alt=""><div id="lp-spin" class="spin" hidden></div></div>
+    <div id="lp-stage"><img id="lp-img" alt=""><canvas id="lp-clip" hidden></canvas><div id="lp-spin" class="spin" hidden></div></div>
+    <div id="lp-hist" hidden>
+      <canvas id="lp-hist-c" width="256" height="96"></canvas>
+      <div class="lh-row"><span id="lh-lo" title="Phần ảnh quá tối, mất chi tiết (đen kịt)">◼ Tối 0%</span><span id="lh-hi" title="Phần ảnh cháy sáng, mất chi tiết (trắng xoá)">◼ Cháy 0%</span></div>
+      <div class="lh-keys"><b>H</b> histogram · <b>J</b> tô vùng cháy (đỏ) / tối (xanh)</div>
+    </div>
+    <div class="lp-tools">
+      <button type="button" id="lp-btn-hist" class="btn" title="Histogram (H)">📊 Histogram</button>
+      <button type="button" id="lp-btn-clip" class="btn" title="Tô vùng cháy sáng màu đỏ, vùng quá tối màu xanh (J)">⚠ Cháy sáng</button>
+    </div>
     <div id="lp-zoom" aria-live="polite"></div>
     <button id="lp-prev" class="lp-nav left" title="Ảnh trước (←)">‹</button>
     <button id="lp-next" class="lp-nav right" title="Ảnh sau (→)">›</button>
