@@ -975,7 +975,53 @@
   });
 
   // ------------------------- Metadata writes -------------------------
-  async function writeMeta(list, changes, { advance = false, flash = false } = {}) {
+  // ------------------------- Hoàn tác (Ctrl/Cmd+Z) -------------------------
+  // Nhớ 50 thao tác gần nhất: chấm sao, nhãn màu, tag, chuyển vào Thùng rác.
+  const UNDO = [];
+  function pushUndo(rec) {
+    UNDO.push({ ...rec, dir: S.dir });
+    if (UNDO.length > 50) UNDO.shift();
+  }
+  const FIELD_NAMES = { rating: 'sao', label: 'nhãn màu', tagged: 'tag' };
+  async function undoLast() {
+    const rec = UNDO.pop();
+    if (!rec) return toast('Không còn thao tác nào để hoàn tác');
+    if (rec.type === 'meta') {
+      if (rec.dir !== S.dir) {
+        UNDO.push(rec);
+        return toast('Thao tác gần nhất ở thư mục khác. Mở lại thư mục đó để hoàn tác.', { ms: 4000 });
+      }
+      let n = 0;
+      for (const field of rec.fields) {
+        const groups = new Map();
+        for (const x of rec.items) {
+          const it = S.byPath.get(x.path);
+          if (!it) continue;
+          const v = x.prev[field];
+          if (!groups.has(v)) groups.set(v, []);
+          groups.get(v).push(it);
+        }
+        for (const [v, list] of groups) {
+          await writeMeta(list, { [field]: v }, { undo: false });
+          n = Math.max(n, list.length);
+        }
+      }
+      toast(`Đã hoàn tác ${rec.fields.map((f) => FIELD_NAMES[f]).join(', ')} của ${n} ảnh`);
+    } else if (rec.type === 'trash') {
+      toast('Đang lấy ảnh lại từ Thùng rác…');
+      const r = await rc.untrash(rec.files);
+      const back = (r.restored || []).filter((p) => rec.main.includes(p)).length;
+      if (!r.ok || !back) {
+        const why = r.denied ? ' (macOS chưa cho app đọc Thùng rác: mở Thùng rác, chuột phải ảnh → Đặt lại)' : ' Bạn mở Thùng rác rồi chọn Khôi phục / Đặt lại nhé.';
+        return toast('Không lấy lại được ảnh từ Thùng rác.' + why, { error: true, ms: 8000 });
+      }
+      if (S.dir && rec.dir === S.dir) await openFolder(S.dir, { keepSelection: true });
+      const miss = rec.main.length - back;
+      toast(`Đã lấy lại ${back} ảnh từ Thùng rác${miss ? `, còn ${miss} ảnh chưa lấy lại được (mở Thùng rác để khôi phục)` : ''}`, { ms: 5000 });
+    }
+  }
+
+  async function writeMeta(list, changes, { advance = false, flash = false, undo = true } = {}) {
     list = list.filter(Boolean);
     if (!list.length) return;
     const before = list.map((it) => [it, it.meta && { ...it.meta }]);
@@ -1005,6 +1051,11 @@
       await refreshGuest();
       setLocked(true, { limit: true });
       return res;
+    }
+    if (undo) {
+      const fields = ['rating', 'label', 'tagged'].filter((k) => changes[k] !== undefined);
+      const empty = { rating: 0, label: null, tagged: false };
+      if (fields.length) pushUndo({ type: 'meta', fields, items: before.map(([it, m]) => ({ path: it.path, prev: { ...empty, ...(m || {}) } })) });
     }
     if (isGuest() && changes.rating > 0) {
       const prevLeft = AUTH.guest.left;
@@ -1671,12 +1722,14 @@
     if (!list.length) return;
     const r = await rc.confirm({
       message: list.length === 1 ? `Chuyển "${list[0].name}" vào Thùng rác?` : `Chuyển ${list.length} ảnh vào Thùng rác?`,
-      detail: 'File .xmp đi kèm cũng sẽ bị chuyển vào Thùng rác.',
+      detail: `File RAW / .xmp đi kèm cũng sẽ bị chuyển vào Thùng rác. Lỡ tay thì nhấn ${isMac ? 'Cmd' : 'Ctrl'}+Z để lấy lại.`,
       buttons: ['Chuyển vào Thùng rác', 'Huỷ'],
     });
     if (r !== 0) return;
     const focusPath = S.view[Math.min(S.view.length - 1, S.focus + 1)];
     const res = await rc.trash(withPairs(list));
+    const okRes = res.filter((x) => x.ok);
+    if (okRes.length) pushUndo({ type: 'trash', main: okRes.map((x) => x.path), files: okRes.flatMap((x) => [x.path, ...(x.companions || [])]) });
     const errs = res.filter((x) => x.error);
     if (errs.length) toast(`Không xoá được ${errs.length} file: ${errs[0].error}`, { error: true });
     removeItems(res.filter((x) => x.ok).map((x) => x.path), focusPath && focusPath.path);
@@ -3947,6 +4000,12 @@
       case 'export': exportDialog(); break;
       case 'tag': toggleTag(); break;
       case 'trash': trashSelected(); break;
+      case 'editUndo': {
+        const a = document.activeElement;
+        if ((a && isTextField(a)) || $$('dialog[open]').length) break;
+        undoLast();
+        break;
+      }
       case 'editCopy': {
         // menu Sửa → Sao chép: chỉ copy file khi không gõ chữ, không bôi đen chữ, không mở hộp thoại
         const a = document.activeElement;

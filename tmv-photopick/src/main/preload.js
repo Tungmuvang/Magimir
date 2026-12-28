@@ -34,6 +34,7 @@ contextBridge.exposeInMainWorld('rc', {
   clearThumbs: () => ipcRenderer.invoke('thumb:clear'),
   transfer: (files, opts) => ipcRenderer.invoke('files:transfer', files, opts),
   trash: (files) => ipcRenderer.invoke('files:trash', files),
+  untrash: (files) => ipcRenderer.invoke('files:untrash', files),
   reveal: (file) => ipcRenderer.invoke('files:reveal', file),
   openInEditor: (files) => ipcRenderer.invoke('files:open-editor', files),
   openInCameraRaw: (files) => ipcRenderer.invoke('files:open-camera-raw', files),

@@ -19,6 +19,7 @@ const ACR = require('./cameraraw');
 const AUTH = require('./auth');
 const BUG = require('./bugreport');
 const FILECLIP = require('./fileclip');
+const UNTRASH = require('./untrash');
 const GEMINI = require('./gemini');
 const ORG = require('./organize');
 const CODES = require('./codes-filter');
@@ -175,7 +176,9 @@ function buildMenu() {
       ...(isMac ? [] : [{ label: 'Cài đặt…', accelerator: 'Ctrl+,', click: cmd('settings') }, { type: 'separator' }, { role: 'quit', label: 'Thoát' }]),
     ] },
     { label: 'Sửa', submenu: [
-      { role: 'undo', label: 'Hoàn tác' }, { role: 'redo', label: 'Làm lại' }, { type: 'separator' },
+      // Ctrl/Cmd+Z: đang gõ chữ thì hoàn tác chữ; còn lại hoàn tác thao tác trên ảnh (sao, nhãn, tag, xoá)
+      { label: 'Hoàn tác', accelerator: 'CmdOrCtrl+Z', click: () => { if (win) { win.webContents.undo(); send('menu-command', 'editUndo'); } } },
+      { role: 'redo', label: 'Làm lại' }, { type: 'separator' },
       { role: 'cut', label: 'Cắt' },
       // Ctrl/Cmd+C: đang gõ chữ thì copy chữ; đang ở lưới ảnh thì copy file ảnh để dán vào Explorer / Finder
       { label: 'Sao chép', accelerator: 'CmdOrCtrl+C', click: () => { if (win) { win.webContents.copy(); send('menu-command', 'editCopy'); } } },
@@ -451,10 +454,11 @@ function registerIpc() {
     const res = [];
     for (const f of files) {
       try {
-        for (const c of await companionsOf(f)) await shell.trashItem(c).catch(() => {});
+        const companions = [];
+        for (const c of await companionsOf(f)) await shell.trashItem(c).then(() => companions.push(c), () => {});
         await shell.trashItem(f);
         meta.invalidate(f);
-        res.push({ path: f, ok: true });
+        res.push({ path: f, ok: true, companions });
       } catch (err) {
         res.push({ path: f, error: String(err.message || err) });
       }
@@ -559,6 +563,16 @@ function registerIpc() {
   });
   ipcMain.handle('clipboard:write', (e, text) => clipboard.writeText(String(text)));
   // Copy file (kèm RAW cùng tên và .xmp, giống "Copy tới…") để dán thẳng vào Explorer / Finder
+  // Hoàn tác xoá: lấy file từ Thùng rác về chỗ cũ
+  ipcMain.handle('files:untrash', async (e, files) => {
+    try {
+      const r = await UNTRASH.restoreFromTrash(Array.isArray(files) ? files : []);
+      for (const f of r.restored) meta.invalidate(f);
+      return { ok: true, ...r };
+    } catch (err) {
+      return { ok: false, error: err.message, restored: [], missing: files };
+    }
+  });
   ipcMain.handle('clipboard:files', async (e, files) => {
     try {
       const all = [];
