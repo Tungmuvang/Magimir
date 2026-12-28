@@ -563,6 +563,25 @@ function registerIpc() {
   });
   ipcMain.handle('clipboard:write', (e, text) => clipboard.writeText(String(text)));
   // Copy file (kèm RAW cùng tên và .xmp, giống "Copy tới…") để dán thẳng vào Explorer / Finder
+  // Logo đóng dấu khi xuất JPEG
+  const LOGO_EXT = /\.(png|jpe?g|webp)$/i;
+  async function readLogo(p) {
+    if (typeof p !== 'string' || !LOGO_EXT.test(p)) return null;
+    const st = await fs.promises.stat(p).catch(() => null);
+    if (!st || !st.isFile() || st.size > 20 * 1024 * 1024) return null;
+    return fs.promises.readFile(p);
+  }
+  ipcMain.handle('watermark:pickLogo', async (e) => {
+    const r = await dialog.showOpenDialog(BrowserWindow.fromWebContents(e.sender), {
+      title: 'Chọn logo đóng dấu (PNG nền trong suốt là đẹp nhất)',
+      properties: ['openFile'],
+      filters: [{ name: 'Ảnh logo', extensions: ['png', 'jpg', 'jpeg', 'webp'] }],
+    });
+    if (r.canceled || !r.filePaths[0]) return null;
+    const data = await readLogo(r.filePaths[0]);
+    return data ? { path: r.filePaths[0], data } : { path: r.filePaths[0], error: 'File logo không đọc được hoặc lớn hơn 20 MB.' };
+  });
+  ipcMain.handle('watermark:readLogo', (e, p) => readLogo(p).catch(() => null));
   // Hoàn tác xoá: lấy file từ Thùng rác về chỗ cũ
   ipcMain.handle('files:untrash', async (e, files) => {
     try {

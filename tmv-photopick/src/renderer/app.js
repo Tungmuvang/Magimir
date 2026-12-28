@@ -2636,7 +2636,7 @@
     }
     return EX.workers;
   }
-  function encodeWith(w, url, max, quality) {
+  function encodeWith(w, url, max, quality, wm = null) {
     return new Promise((resolve) => {
       const id = Math.random();
       const fn = (e) => {
@@ -2645,9 +2645,110 @@
         resolve(e.data);
       };
       w.addEventListener('message', fn);
-      w.postMessage({ id, url, max, quality });
+      const msg = { id, url, max, quality };
+      if (wm) Object.assign(msg, { wm, logoKey: WMUI.logoKey, logoBuf: wm.type === 'logo' ? WMUI.logoBuf : null });
+      w.postMessage(msg);
     });
   }
+  // ---- Đóng dấu logo / chữ khi xuất JPEG (tuỳ chọn được nhớ làm mẫu cho lần sau) ----
+  const WMUI = { wm: Watermark.normalize({}), logoBuf: null, logoKey: '', logoBmp: null, prevImg: null };
+  async function loadLogo(p, data) {
+    WMUI.logoBuf = null;
+    WMUI.logoBmp = null;
+    WMUI.logoKey = '';
+    if (!p) return;
+    const buf = data || (await rc.readLogo(p));
+    if (!buf) return toast('Không đọc được file logo: ' + p, { error: true });
+    WMUI.logoBuf = buf.buffer ? buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength) : buf;
+    WMUI.logoKey = p + '|' + WMUI.logoBuf.byteLength;
+    try {
+      WMUI.logoBmp = await createImageBitmap(new Blob([WMUI.logoBuf]));
+    } catch {
+      WMUI.logoBmp = null;
+    }
+  }
+  function drawWmPreview() {
+    const c = $('#wm-preview');
+    const ctx = c.getContext('2d');
+    const img = WMUI.prevImg;
+    let W = 320;
+    let H = 213;
+    if (img && img.naturalWidth) {
+      const k = Math.min(320 / img.naturalWidth, 240 / img.naturalHeight);
+      W = Math.round(img.naturalWidth * k);
+      H = Math.round(img.naturalHeight * k);
+    }
+    // vẽ gấp đôi để chữ nhỏ vẫn nét
+    c.width = W * 2;
+    c.height = H * 2;
+    c.style.width = W + 'px';
+    c.style.height = H + 'px';
+    if (img && img.naturalWidth) ctx.drawImage(img, 0, 0, W * 2, H * 2);
+    else {
+      ctx.fillStyle = '#556';
+      ctx.fillRect(0, 0, W * 2, H * 2);
+    }
+    Watermark.draw(ctx, W * 2, H * 2, WMUI.wm, WMUI.logoBmp);
+  }
+  function renderWmUi() {
+    const wm = WMUI.wm;
+    $('#wm-on').checked = wm.on;
+    $('#wm-opts').hidden = !wm.on;
+    $$('#wm-type button').forEach((b) => b.classList.toggle('on', b.dataset.v === wm.type));
+    $('#wm-text-row').hidden = wm.type !== 'text';
+    $('#wm-logo-row').hidden = wm.type !== 'logo';
+    if (document.activeElement !== $('#wm-text')) $('#wm-text').value = wm.text;
+    $('#wm-logo').value = wm.logo;
+    $('#wm-size').value = wm.size;
+    $('#wm-size-val').textContent = `(${wm.size}% bề ngang ảnh)`;
+    $('#wm-op').value = wm.opacity;
+    $('#wm-op-val').textContent = `(${wm.opacity}%)`;
+    $('#wm-color').value = wm.color;
+    $('#wm-color').disabled = wm.type !== 'text';
+    $$('#wm-pos button').forEach((b) => b.classList.toggle('on', b.dataset.v === wm.pos));
+    if (wm.on) drawWmPreview();
+  }
+  function setWm(patch) {
+    WMUI.wm = Watermark.normalize({ ...WMUI.wm, ...patch });
+    renderWmUi();
+  }
+  const WM_POS_NAMES = { tl: 'Trên trái', tc: 'Trên giữa', tr: 'Trên phải', ml: 'Giữa trái', mc: 'Chính giữa', mr: 'Giữa phải', bl: 'Dưới trái', bc: 'Dưới giữa', br: 'Dưới phải' };
+  $('#wm-pos').innerHTML = Watermark.POSITIONS.map((p) => `<button type="button" data-v="${p}" title="${WM_POS_NAMES[p]}"></button>`).join('');
+  $('#wm-pos').onclick = (e) => {
+    const b = e.target.closest('button');
+    if (b) setWm({ pos: b.dataset.v });
+  };
+  $('#wm-type').onclick = (e) => {
+    const b = e.target.closest('button');
+    if (b) setWm({ type: b.dataset.v });
+  };
+  $('#wm-on').onchange = (e) => setWm({ on: e.target.checked });
+  $('#wm-text').oninput = (e) => setWm({ text: e.target.value });
+  $('#wm-size').oninput = (e) => setWm({ size: Number(e.target.value) });
+  $('#wm-op').oninput = (e) => setWm({ opacity: Number(e.target.value) });
+  $('#wm-color').onchange = (e) => setWm({ color: e.target.value });
+  $('#wm-logo-pick').onclick = async () => {
+    const r = await rc.pickLogo();
+    if (!r) return;
+    if (r.error) return toast(r.error, { error: true });
+    await loadLogo(r.path, r.data);
+    setWm({ logo: r.path, type: 'logo' });
+  };
+  async function setupWatermarkUi(saved, first) {
+    WMUI.wm = Watermark.normalize({ text: '© Tùng Mũ Vàng', ...(saved || {}) });
+    if (WMUI.wm.logo && WMUI.logoKey.split('|')[0] !== WMUI.wm.logo) await loadLogo(WMUI.wm.logo);
+    WMUI.prevImg = null;
+    renderWmUi();
+    if (first) {
+      const img = new Image();
+      img.onload = () => {
+        WMUI.prevImg = img;
+        if (WMUI.wm.on) drawWmPreview();
+      };
+      img.src = first.thumbUrl || previewUrl(first.path);
+    }
+  }
+
   async function exportDialog() {
     const list = targets();
     if (!list.length) return toast('Chưa chọn ảnh nào');
@@ -2661,6 +2762,7 @@
     $('#ex-template').value = saved.template || '';
     $('#ex-seq').value = saved.seq || 1;
     $('#ex-meta').checked = saved.keepMeta !== false;
+    await setupWatermarkUi(saved.wm, list[0]);
     $('#ex-progress').hidden = true;
     $('#ex-start').disabled = false;
     $('#ex-quality').oninput = () => ($('#ex-q-val').textContent = `(${$('#ex-quality').value})`);
@@ -2680,8 +2782,11 @@
         template: $('#ex-template').value,
         seq: Number($('#ex-seq').value) || 1,
         keepMeta: $('#ex-meta').checked,
+        wm: { ...WMUI.wm },
       };
       if (!opts.dest) return toast('Chưa chọn thư mục đích', { error: true });
+      if (opts.wm.on && opts.wm.type === 'logo' && !WMUI.logoBuf) return toast('Chưa chọn logo để đóng dấu', { error: true });
+      if (opts.wm.on && opts.wm.type === 'text' && !opts.wm.text.trim()) return toast('Chưa nhập chữ để đóng dấu', { error: true });
       S.settings = await rc.setSettings({ export: opts });
       EX.running = true;
       EX.cancel = false;
@@ -2700,7 +2805,7 @@
         while (!EX.cancel && next < list.length) {
           const idx = next++;
           const it = list[idx];
-          const r = await encodeWith(w, previewUrl(it.path), opts.size, opts.quality / 100);
+          const r = await encodeWith(w, previewUrl(it.path), opts.size, opts.quality / 100, opts.wm.on ? opts.wm : null);
           // lưu tuần tự để đặt tên file không trùng
           saveChain = saveChain.then(async () => {
             if (!r.ok) {

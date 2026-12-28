@@ -531,6 +531,27 @@
       <label>Mẫu tên file <span class="muted small">(để trống = giữ tên gốc)</span><input id="ex-template" placeholder="{name}_web"></label>
       <label>Số thứ tự bắt đầu <input id="ex-seq" type="number" value="1" min="0"></label>
       <label class="check"><input type="checkbox" id="ex-meta"> Giữ metadata (caption, keyword, EXIF, bản quyền…)</label>
+      <div class="wm-box">
+        <label class="check"><input type="checkbox" id="wm-on"> <b>Đóng dấu logo / chữ</b> <span class="muted small">(bảo vệ ảnh gửi khách, đăng mạng)</span></label>
+        <div id="wm-opts" hidden>
+          <div class="wm-cols">
+            <div class="wm-form">
+              <div class="seg" id="wm-type"><button type="button" data-v="text">Chữ</button><button type="button" data-v="logo">Logo</button></div>
+              <label id="wm-text-row">Chữ đóng dấu <input id="wm-text" maxlength="200" placeholder="© Tùng Mũ Vàng Studio"></label>
+              <label id="wm-logo-row" hidden>Logo (PNG nền trong suốt)
+                <div class="pick"><input id="wm-logo" readonly placeholder="Chọn file logo…"><button type="button" class="btn" id="wm-logo-pick">Chọn…</button></div>
+              </label>
+              <label>Kích thước <span class="muted small" id="wm-size-val"></span><input type="range" id="wm-size" min="5" max="60" step="1"></label>
+              <label>Độ đậm <span class="muted small" id="wm-op-val"></span><input type="range" id="wm-op" min="10" max="100" step="5"></label>
+              <div class="wm-row">
+                <label>Màu chữ <select id="wm-color"><option value="white">Trắng</option><option value="black">Đen</option></select></label>
+                <div><div class="small muted">Vị trí</div><div class="wm-pos" id="wm-pos"></div></div>
+              </div>
+            </div>
+            <div class="wm-prev"><canvas id="wm-preview" width="320" height="240"></canvas><div class="small muted">Xem trước trên ảnh đầu tiên</div></div>
+          </div>
+        </div>
+      </div>
       <p class="muted small">Ảnh RAW được xuất từ ảnh preview nhúng trong file (thường 1600–6000 px tuỳ máy ảnh).</p>
       <div id="ex-progress" hidden><progress id="ex-bar" max="1" value="0"></progress><div id="ex-text" class="muted small"></div></div>
       <div class="dlg-actions">
@@ -792,6 +813,7 @@
   <div id="mark-flash" hidden></div>
   <script src="seqorder.js"></script>
   <script src="burst.js"></script>
+  <script src="watermark.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
