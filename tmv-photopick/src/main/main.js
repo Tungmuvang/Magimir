@@ -197,6 +197,7 @@ function buildMenu() {
     { label: 'Xem', submenu: [
       { label: 'Xem ảnh lớn (Loupe)', click: cmd('loupe') },
       { label: 'So sánh ảnh đã chọn', click: cmd('compare') },
+      { label: 'Trình chiếu toàn màn hình', accelerator: 'CmdOrCtrl+Shift+P', click: cmd('slideshow') },
       { label: 'Ẩn/hiện bảng thông tin', accelerator: 'CmdOrCtrl+I', click: cmd('toggleInfo') },
       { label: 'Vị trí thanh công cụ', submenu: [
         { label: 'Phía trên', click: cmd('tb-top') },
@@ -538,6 +539,7 @@ function registerIpc() {
     const tpl = [
       { label: 'Xem ảnh lớn', click: cmd('loupe') },
       { label: 'So sánh ảnh đã chọn', enabled: n >= 2, click: cmd('compare') },
+      { label: n > 1 ? `Trình chiếu ${n} ảnh đã chọn` : 'Trình chiếu từ ảnh này', click: cmd('slideshow') },
       { type: 'separator' },
       { label: ctx.tagged ? 'Bỏ tag' : 'Tag', click: cmd('tag') },
       { label: 'Chấm sao', submenu: stars },

@@ -1394,6 +1394,7 @@
     showLoupe();
   }
   function closeLoupe() {
+    if (SL.on) stopSlideshow({ close: false });
     S.loupeOpen = false;
     $('#loupe').hidden = true;
     rc.loupeFullscreen && rc.loupeFullscreen(false);
@@ -1489,6 +1490,123 @@
       }
     });
   }
+  // ---- Trình chiếu toàn màn hình (Ctrl/Cmd+Shift+P) ----
+  // Chạy trên màn ảnh lớn: tự chuyển ảnh, vẫn chấm sao / nhãn / tag được trong lúc chiếu.
+  // Đang chọn nhiều ảnh thì chỉ chiếu các ảnh đó.
+  const SL = { on: false, paused: false, timer: 0, paths: null, hudTimer: 0 };
+  const slideSec = () => Math.min(30, Math.max(1, Number(S.settings.slideSec) || 3));
+  function slideList() {
+    return SL.paths ? SL.paths.filter((p) => S.viewIndex.has(p)) : S.view.map((it) => it.path);
+  }
+  function slideHud(extra = '') {
+    const hud = $('#lp-slide-hud');
+    const it = S.view[S.focus];
+    if (!it) return;
+    const list = slideList();
+    const pos = list.indexOf(it.path) + 1;
+    const m = it.meta || {};
+    const stars = m.rating ? `<span class="st">${'★'.repeat(m.rating)}</span> · ` : '';
+    hud.innerHTML = `${SL.paused ? '⏸ Tạm dừng' : '▶ Đang chiếu'} · ${pos}/${list.length} · ${stars}${slideSec()} giây/ảnh${extra ? ' · ' + extra : ''} · <b>Space</b> dừng/chạy · <b>+/−</b> nhanh/chậm · <b>Esc</b> thoát`;
+    hud.hidden = false;
+    hud.classList.remove('fade');
+    clearTimeout(SL.hudTimer);
+    if (!SL.paused) SL.hudTimer = setTimeout(() => hud.classList.add('fade'), 2200);
+  }
+  function slideSchedule() {
+    clearTimeout(SL.timer);
+    const bar = $('#lp-slide-bar');
+    bar.classList.remove('run');
+    if (!SL.on || SL.paused) return;
+    void bar.offsetWidth; // chạy lại thanh tiến trình
+    $('div', bar).style.animationDuration = slideSec() + 's';
+    bar.classList.add('run');
+    SL.timer = setTimeout(() => slideStep(1, true), slideSec() * 1000);
+  }
+  function slideStep(dir, auto = false) {
+    const list = slideList();
+    const cur = S.view[S.focus];
+    let k = cur ? list.indexOf(cur.path) : -1;
+    k += dir;
+    if (k >= list.length) {
+      if (auto) {
+        SL.paused = true;
+        slideSchedule();
+        slideHud('Hết ảnh, nhấn Space để chiếu lại từ đầu');
+        return;
+      }
+      k = list.length - 1;
+    }
+    if (k < 0) k = 0;
+    const p = list[k];
+    if (p != null && S.viewIndex.has(p)) setFocus(S.viewIndex.get(p), { select: !SL.paths });
+    slideSchedule();
+    slideHud();
+  }
+  function startSlideshow() {
+    if (!S.view.length) return toast('Chưa có ảnh để trình chiếu');
+    const sel = S.selected.size > 1 ? S.view.filter((it) => S.selected.has(it.path)).map((it) => it.path) : null;
+    SL.paths = sel;
+    SL.on = true;
+    SL.paused = false;
+    if (S.compareOpen) closeCompare();
+    // bắt đầu từ ảnh đang chọn (trong danh sách chiếu), không thì từ ảnh đầu
+    const cur = S.view[S.focus];
+    const list = slideList();
+    const start = !sel && cur && list.includes(cur.path) ? cur.path : list[0];
+    setFocus(S.viewIndex.get(start), { select: !sel });
+    if (lp.zoom) setZoom(false);
+    $('#loupe').classList.add('slideshow');
+    $('#lp-slide-bar').hidden = false;
+    if (!S.loupeOpen) openLoupe();
+    else showLoupe();
+    slideSchedule();
+    slideHud();
+  }
+  function stopSlideshow({ close = true } = {}) {
+    SL.on = false;
+    clearTimeout(SL.timer);
+    clearTimeout(SL.hudTimer);
+    $('#loupe').classList.remove('slideshow');
+    $('#lp-slide-hud').hidden = true;
+    $('#lp-slide-bar').hidden = true;
+    $('#lp-slide-bar').classList.remove('run');
+    if (close && S.loupeOpen) closeLoupe();
+  }
+  function setSlideSec(v) {
+    v = Math.min(30, Math.max(1, v));
+    S.settings.slideSec = v;
+    rc.setSettings({ slideSec: v }).then((st) => (S.settings = st));
+    slideSchedule();
+    slideHud();
+  }
+  /** Phím trong lúc trình chiếu. Trả về true nếu đã xử lý. */
+  function slideKey(e) {
+    switch (e.key) {
+      case 'Escape': stopSlideshow(); return true;
+      case ' ': case 'k': case 'K': {
+        const list = slideList();
+        const cur = S.view[S.focus];
+        if (SL.paused && cur && list.indexOf(cur.path) === list.length - 1) setFocus(S.viewIndex.get(list[0]), { select: !SL.paths }); // hết ảnh: chiếu lại
+        SL.paused = !SL.paused;
+        slideSchedule();
+        slideHud();
+        return true;
+      }
+      case 'ArrowRight': case 'ArrowDown': case 'PageDown': slideStep(1); return true;
+      case 'ArrowLeft': case 'ArrowUp': case 'PageUp': slideStep(-1); return true;
+      case '+': case '=': setSlideSec(slideSec() - 1); return true; // nhanh hơn
+      case '-': case '_': setSlideSec(slideSec() + 1); return true; // chậm hơn
+      default:
+        if (handleRatingKeys(e, () => [S.view[S.focus]].filter(Boolean))) {
+          setTimeout(() => slideHud(), 0);
+          slideSchedule(); // chấm xong thì xem thêm trọn một lượt
+          return true;
+        }
+        return false;
+    }
+  }
+  $('#lp-stage').addEventListener('mousemove', () => SL.on && slideHud());
+
   // ---- Histogram + cảnh báo cháy sáng / quá tối (H, J) ----
   // Tính trên ảnh đã thu nhỏ (cạnh dài ≤ 1200px) nên nhanh; kết quả nhớ theo ảnh.
   const AN = { hist: false, clip: false, cache: new Map(), raf: 0 };
@@ -1967,6 +2085,10 @@
       return;
     }
 
+    if (S.loupeOpen && SL.on) {
+      if (slideKey(e)) e.preventDefault();
+      return;
+    }
     if (S.loupeOpen) {
       switch (e.key) {
         case 'Escape': case ' ': case 'Enter': closeLoupe(); break;
@@ -4401,6 +4523,7 @@
       case 'loadCodes': rc.loadCodes().then((r) => r && toast(`Đã nạp ${r.count} code`)); break;
       case 'loupe': openLoupe(); break;
       case 'compare': openCompare(); break;
+      case 'slideshow': startSlideshow(); break;
       case 'toggleInfo': toggleInfo(); break;
       case 'analyze': warnThenOpenAi(); break;
       case 'export': exportDialog(); break;

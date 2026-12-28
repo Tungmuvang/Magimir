@@ -784,3 +784,17 @@ html[data-theme="light"] .cd-result .chip-m { background: #ffe1e1; color: #a1161
 .seg button + button { border-left: 1px solid var(--line); }
 .seg button.on { background: var(--accent); color: var(--on-accent); }
 @media (max-width: 760px) { .wm-cols { flex-direction: column; } .wm-prev { width: auto; } }
+
+/* Trình chiếu toàn màn hình */
+#loupe.slideshow { background: #000; cursor: none; }
+#loupe.slideshow .loupe-bar, #loupe.slideshow .lp-nav, #loupe.slideshow .lp-tools, #loupe.slideshow #lp-hist { display: none; }
+#loupe.slideshow #lp-stage { cursor: none; }
+#lp-slide-hud { position: absolute; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 8; padding: 8px 16px; border-radius: 99px;
+  background: rgba(0,0,0,.7); color: #fff; font-size: 13px; white-space: nowrap; pointer-events: none; transition: opacity .4s; }
+#lp-slide-hud.fade { opacity: 0; }
+#lp-slide-hud .st { color: #f5b800; letter-spacing: 1px; }
+#lp-slide-hud[hidden], #lp-slide-bar[hidden] { display: none; }
+#lp-slide-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; z-index: 8; background: rgba(255,255,255,.08); }
+#lp-slide-bar div { height: 100%; width: 0; background: var(--accent); }
+#lp-slide-bar.run div { animation: slideBar linear forwards; }
+@keyframes slideBar { from { width: 0; } to { width: 100%; } }

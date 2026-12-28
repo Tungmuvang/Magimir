@@ -11,6 +11,7 @@ const DEFAULTS = {
   autoNext: false, // tự chuyển ảnh sau khi chấm sao/tag (mặc định: đứng yên)
   burstOn: false, // gom ảnh chụp liên tiếp (phím B)
   burstGap: 1000, // ms giữa 2 ảnh cùng loạt
+  slideSec: 3, // trình chiếu: số giây mỗi ảnh
   loupeHist: false, // hiện histogram trong ảnh lớn (phím H)
   reviewed: null, // đã đánh giá app: { stars, text, idea, version, at }
   loupeWheel: 'zoom', // con lăn chuột trong ảnh lớn: zoom | nav (chuyển ảnh)
