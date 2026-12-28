@@ -1538,7 +1538,100 @@
   $('#lp-next').onclick = () => setFocus(S.focus + 1);
 
   // ------------------------- Compare -------------------------
-  const cmp = { list: [], active: 0 };
+  // views[i] = { z, x, y }: z = phóng to so với vừa khung, x/y = độ dịch tính theo tỉ lệ khung (để các ảnh khớp nhau)
+  const cmp = { list: [], active: 0, views: [], sync: true };
+  const CMP_MAX = 16;
+  function cmpPaneView(i) {
+    return cmp.views[i] || (cmp.views[i] = { z: 1, x: 0, y: 0 });
+  }
+  function clampView(v) {
+    v.z = Math.min(CMP_MAX, Math.max(1, v.z));
+    const lim = (v.z - 1) / 2; // không kéo ảnh ra khỏi khung
+    v.x = Math.min(lim, Math.max(-lim, v.x));
+    v.y = Math.min(lim, Math.max(-lim, v.y));
+    return v;
+  }
+  function applyCmpViews() {
+    $$('#cmp-grid .cmp-pane').forEach((pane, i) => {
+      const v = cmpPaneView(i);
+      const wrap = $('.imgwrap', pane);
+      $('img', pane).style.transform = `translate(${v.x * wrap.clientWidth}px, ${v.y * wrap.clientHeight}px) scale(${v.z})`;
+      pane.classList.toggle('zoomed', v.z > 1.001);
+    });
+    const v = cmpPaneView(cmp.active);
+    $('#cmp-zoom').textContent = v.z > 1.001 ? `${Math.round(v.z * 100)}% khung` : 'Vừa khung';
+  }
+  /** Đổi view của 1 ảnh (hoặc tất cả khi bật đồng bộ). */
+  function setCmpView(i, fn) {
+    const idx = cmp.sync ? cmp.list.map((_, k) => k) : [i];
+    for (const k of idx) cmp.views[k] = clampView(fn({ ...cmpPaneView(k) }));
+    applyCmpViews();
+  }
+  /** Zoom giữ nguyên điểm dưới con trỏ (dx, dy tính theo tỉ lệ khung, tâm khung = 0). */
+  function zoomCmpAt(i, z2, dx = 0, dy = 0) {
+    setCmpView(i, (v) => {
+      const z = Math.min(CMP_MAX, Math.max(1, z2));
+      const k = z / v.z;
+      return { z, x: dx - k * (dx - v.x), y: dy - k * (dy - v.y) };
+    });
+  }
+  /** Mức 100% điểm ảnh của ảnh đang chọn (ít nhất gấp đôi). */
+  function cmp100(i) {
+    const pane = $$('#cmp-grid .cmp-pane')[i];
+    const img = pane && $('img', pane);
+    const wrap = pane && $('.imgwrap', pane);
+    if (!img || !img.naturalWidth || !wrap.clientWidth) return 2;
+    const fit = Math.min(wrap.clientWidth / img.naturalWidth, wrap.clientHeight / img.naturalHeight);
+    return Math.max(2, Math.min(CMP_MAX, 1 / fit));
+  }
+  function toggleCmpZoom(i, dx = 0, dy = 0) {
+    if (cmpPaneView(i).z > 1.001) setCmpView(i, () => ({ z: 1, x: 0, y: 0 }));
+    else zoomCmpAt(i, cmp100(i), dx, dy);
+  }
+  const paneOf = (e) => {
+    const pane = e.target.closest('.cmp-pane');
+    const wrap = pane && $('.imgwrap', pane);
+    if (!wrap || !wrap.contains(e.target)) return null;
+    const r = wrap.getBoundingClientRect();
+    return { i: Number(pane.dataset.i), r, dx: (e.clientX - r.left) / r.width - 0.5, dy: (e.clientY - r.top) / r.height - 0.5 };
+  };
+  $('#cmp-grid').addEventListener('wheel', (e) => {
+    const p = paneOf(e);
+    if (!p) return;
+    e.preventDefault();
+    const v = cmpPaneView(p.i);
+    zoomCmpAt(p.i, v.z * Math.pow(1.0015, -e.deltaY), p.dx, p.dy);
+  }, { passive: false });
+  $('#cmp-grid').addEventListener('dblclick', (e) => {
+    const p = paneOf(e);
+    if (p) toggleCmpZoom(p.i, p.dx, p.dy);
+  });
+  $('#cmp-grid').addEventListener('mousedown', (e) => {
+    const p = paneOf(e);
+    if (!p || e.button !== 0 || cmpPaneView(p.i).z <= 1.001) return;
+    e.preventDefault();
+    const wrap = $('.imgwrap', $$('#cmp-grid .cmp-pane')[p.i]);
+    wrap.classList.add('drag');
+    let lx = e.clientX, ly = e.clientY;
+    const move = (ev) => {
+      const ddx = (ev.clientX - lx) / p.r.width, ddy = (ev.clientY - ly) / p.r.height;
+      lx = ev.clientX; ly = ev.clientY;
+      setCmpView(p.i, (v) => ({ ...v, x: v.x + ddx, y: v.y + ddy }));
+    };
+    const up = () => { wrap.classList.remove('drag'); window.removeEventListener('mousemove', move); window.removeEventListener('mouseup', up); };
+    window.addEventListener('mousemove', move);
+    window.addEventListener('mouseup', up);
+  });
+  $('#cmp-sync').onchange = (e) => {
+    cmp.sync = e.target.checked;
+    if (cmp.sync) { // bật lại: mọi ảnh theo ảnh đang chọn
+      const v = { ...cmpPaneView(cmp.active) };
+      cmp.views = cmp.list.map(() => ({ ...v }));
+      applyCmpViews();
+    }
+  };
+  $('#cmp-fit').onclick = () => { cmp.views = []; applyCmpViews(); };
+  window.addEventListener('resize', () => S.compareOpen && applyCmpViews());
   function openCompare() {
     let list = targets();
     if (list.length < 2) {
@@ -1550,6 +1643,7 @@
     if (list.length < 2) return toast('Chọn 2–4 ảnh để so sánh');
     cmp.list = list.slice(0, 4);
     cmp.active = 0;
+    cmp.views = [];
     S.compareOpen = true;
     $('#compare').hidden = false;
     renderCompare(true);
@@ -1566,7 +1660,8 @@
     g.style.gridTemplateColumns = `repeat(${n <= 2 ? n : 2}, 1fr)`;
     g.style.gridTemplateRows = n <= 2 ? '1fr' : '1fr 1fr';
     if (full) {
-      g.innerHTML = cmp.list.map((it, i) => `<div class="cmp-pane" data-i="${i}"><div class="imgwrap"><img src="${previewUrl(it.path)}" alt=""></div><div class="cap"></div></div>`).join('');
+      g.innerHTML = cmp.list.map((it, i) => `<div class="cmp-pane" data-i="${i}"><div class="imgwrap"><img src="${previewUrl(it.path)}" alt="" draggable="false"></div><div class="cap"></div></div>`).join('');
+      requestAnimationFrame(applyCmpViews);
     }
     $$('.cmp-pane', g).forEach((pane, i) => {
       const it = cmp.list[i];
@@ -1574,6 +1669,7 @@
       pane.classList.toggle('active', i === cmp.active);
       $('.cap', pane).innerHTML = `<b>${esc(it.name)}</b><span class="stars">${starsHtml(m.rating || 0)}</span>${m.label ? `<span class="dot lab-${m.label}"></span>` : ''}${m.tagged ? '<span class="lp-tag">✓</span>' : ''}`;
     });
+    if (!full) applyCmpViews();
   }
   $('#cmp-grid').addEventListener('click', (e) => {
     const p = e.target.closest('.cmp-pane');
@@ -1664,6 +1760,9 @@
       if (e.key === 'Escape' || e.key === 'c' || e.key === 'C') closeCompare();
       else if (e.key === 'ArrowRight') { cmp.active = (cmp.active + 1) % cmp.list.length; renderCompare(); }
       else if (e.key === 'ArrowLeft') { cmp.active = (cmp.active - 1 + cmp.list.length) % cmp.list.length; renderCompare(); }
+      else if (e.key === 'z' || e.key === 'Z') toggleCmpZoom(cmp.active);
+      else if (e.key === '+' || e.key === '=') zoomCmpAt(cmp.active, cmpPaneView(cmp.active).z * 1.25);
+      else if (e.key === '-' || e.key === '_') zoomCmpAt(cmp.active, cmpPaneView(cmp.active).z / 1.25);
       else if (!handleRatingKeys(e, () => [cmp.list[cmp.active]])) return;
       e.preventDefault();
       return;
