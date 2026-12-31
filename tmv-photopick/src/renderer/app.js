@@ -4877,8 +4877,8 @@
   // ------------------------- Sản phẩm khác của Tùng Mũ Vàng -------------------------
   const PROMOS = [
     { id: 'magimir', img: 'promo/magimir.png', title: 'MagiMir', text: 'Phần mềm chỉnh ảnh không giới hạn.', cta: 'Tìm hiểu MagiMir →', url: 'https://buymagimir.tungmuvang.in/' },
-    { id: 'tmv3d', icon: '📷', bg: 'linear-gradient(135deg,#f5b324,#f37a24)', title: 'TMV IN3D', text: 'Phụ kiện máy ảnh cho thợ ảnh.', cta: 'Xem cửa hàng →', url: 'https://tmv3d.tungmuvang.in/' },
-    { id: 'fotox', img: 'promo/fotox.png', wide: true, title: 'Fotox', text: 'Sản phẩm mới của Tùng Mũ Vàng.', cta: 'Tìm hiểu Fotox →', url: 'https://fotox.tungmuvang.in/' },
+    { id: 'tmv3d', img: 'promo/in3d.png', title: 'TMV IN3D', text: 'Phụ kiện máy ảnh cho thợ ảnh.', cta: 'Xem cửa hàng →', url: 'https://tmv3d.tungmuvang.in/' },
+    { id: 'fotox', img: 'promo/fotox.png', wide: true, title: 'Fotox', text: 'Panel chỉnh ảnh từ Tùng Mũ Vàng.', cta: 'Tìm hiểu Fotox →', url: 'https://fotox.tungmuvang.in/' },
   ];
   const promoHtml = (p) =>
     `<div class="promo" data-link="${p.url}" title="${esc(p.url)}"><span class="ad">QC</span>${p.img ? `<span class="pi img${p.wide ? ' wide' : ''}"><img src="${p.img}" alt=""></span>` : `<span class="pi" style="background:${p.bg}">${p.icon}</span>`}<div><b>${esc(p.title)}</b><p>${esc(p.text)}</p><span class="cta">${esc(p.cta)}</span></div></div>`;
