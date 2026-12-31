@@ -9,7 +9,11 @@ const DEFAULTS = {
   theme: 'dark', // dark | black | gold | navy | gray | light
   accent: '', // màu nhấn riêng (#rrggbb), rỗng = theo giao diện
   autoNext: false, // tự chuyển ảnh sau khi chấm sao/tag (mặc định: đứng yên)
-  burstOn: false, // gom ảnh chụp liên tiếp (phím B)
+  burstOn: false,
+  favorites: [], // thư mục ghim ở tab Yêu thích
+  leftTab: 'fav', // fav | tree
+  showFolders: true, // hiện thư mục con trong lưới
+  facetsClosed: ['shutter', 'orient', 'keyword'], // gom ảnh chụp liên tiếp (phím B)
   burstGap: 1000, // ms giữa 2 ảnh cùng loạt
   slideSec: 3, // trình chiếu: số giây mỗi ảnh
   loupeHist: false, // hiện histogram trong ảnh lớn (phím H)

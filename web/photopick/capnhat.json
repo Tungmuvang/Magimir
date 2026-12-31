@@ -1,6 +1,19 @@
 {
   "versions": [
     {
+      "version": "1.9.0",
+      "date": "2026-12-31",
+      "items": [
+        "**🖥 Giao diện mới kiểu Bridge, phong cách macOS**: bo góc mềm, nền mờ, nút và ô tròn trơn; thư mục hiện bằng biểu tượng thư mục xanh kèm ảnh xem trước.",
+        "**Màn hình Máy tính**: ổ cứng, thẻ nhớ, ổ cắm ngoài hiện thành ô lớn kèm dung lượng còn trống (ổ sắp đầy hiện vạch đỏ); thẻ nhớ có thư mục DCIM có nút **Nhập ảnh** ngay trên ô. Bên dưới là Desktop, Documents, Pictures, thư mục ghim và thư mục mở gần đây. Nhấp đúp để mở.",
+        "**Thư mục con hiện ngay trong lưới**, trước các ảnh, ghi số ảnh bên trong; nhấp đúp để vào, chuột giữa để mở tab mới.",
+        "**Thanh đường dẫn bấm được**: Máy tính › SSD (F:) › 2026 › Cưới…; bấm vào cấp nào về cấp đó, bấm dấu › để xổ danh sách thư mục con và nhảy nhanh. Bấm vào chỗ trống (hoặc Ctrl/Cmd+L) để gõ / dán đường dẫn như cũ.",
+        "**Cột trái 2 tab**: **Yêu thích** (Máy tính, thư mục người dùng, ổ đĩa, thư mục ghim, gần đây) và **Thư mục** (cây thư mục đầy đủ, tự mở tới thư mục đang xem). Bấm ☆ trên thanh đường dẫn hoặc kéo thư mục vào tab Yêu thích để ghim.",
+        "**Bộ lọc kiểu Bridge** ở cột trái: loại file, sao, nhãn màu, ngày chụp, **máy ảnh, ống kính, tiêu cự, ISO, khẩu độ, tốc độ chụp, hướng ảnh (dọc / ngang), keywords**, mỗi dòng có số ảnh; tích nhiều dòng cùng lúc (cùng nhóm là hoặc, khác nhóm là và), nút **Xoá lọc** để bỏ hết. Lọc sao và nhãn màu nhiều mức giờ nằm trong bộ lọc này.",
+        "Sắp xếp và ô tìm kiếm chuyển xuống thanh đường dẫn; kéo vạch giữa tab Yêu thích và Bộ lọc để đổi chiều cao."
+      ]
+    },
+    {
       "version": "1.8.0",
       "date": "2026-12-28",
       "items": [
