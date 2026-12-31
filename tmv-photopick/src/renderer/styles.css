@@ -1028,3 +1028,9 @@ body.pcview #info, body.pcview .pane-resizer[data-pane=info] { display: none; }
 /* Danh sách xổ của ô chọn: nền ô chọn trong suốt nên Windows vẽ danh sách nền trắng, chữ sáng bị mờ. Đặt màu rõ ràng. */
 select option, select optgroup { background-color: var(--bg2); color: var(--fg); }
 select option:disabled { color: var(--muted); }
+
+/* Logo thật của sản phẩm trong khung quảng cáo */
+.promo .pi.img { background: transparent; overflow: hidden; }
+.promo .pi.img img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.promo .pi.wide { width: 64px; background: #111; padding: 0 5px; box-sizing: border-box; }
+.promo-list { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }

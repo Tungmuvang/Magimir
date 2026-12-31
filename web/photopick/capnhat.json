@@ -5,7 +5,8 @@
       "date": "2026-12-31",
       "items": [
         "Thanh tiêu đề cửa sổ trên Windows (chỗ có nút thu nhỏ, phóng to, đóng) giờ tối theo giao diện app, không còn trắng; chọn giao diện Sáng thì thanh tiêu đề sáng.",
-        "Sửa lỗi trên Windows: danh sách xổ của các ô chọn (loại file, lọc AI, sắp xếp…) hiện chữ mờ trên nền trắng, giờ hiện đúng màu theo giao diện sáng / tối."
+        "Sửa lỗi trên Windows: danh sách xổ của các ô chọn (loại file, lọc AI, sắp xếp…) hiện chữ mờ trên nền trắng, giờ hiện đúng màu theo giao diện sáng / tối.",
+        "Khung giới thiệu sản phẩm dùng logo thật của MagiMir, thêm Fotox."
       ]
     },
     {
