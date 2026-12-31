@@ -1,6 +1,13 @@
 {
   "versions": [
     {
+      "version": "1.9.1",
+      "date": "2026-12-31",
+      "items": [
+        "Sửa lỗi trên Windows: danh sách xổ của các ô chọn (loại file, lọc AI, sắp xếp…) hiện chữ mờ trên nền trắng, giờ hiện đúng màu theo giao diện sáng / tối."
+      ]
+    },
+    {
       "version": "1.9.0",
       "date": "2026-12-31",
       "items": [
