@@ -1,5 +1,5 @@
 'use strict';
-const { app, BrowserWindow, ipcMain, dialog, protocol, shell, nativeImage, Menu, net, clipboard, safeStorage, screen } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, protocol, shell, nativeImage, Menu, net, clipboard, safeStorage, screen, nativeTheme } = require('electron');
 const fs = require('fs');
 const path = require('path');
 const { spawn } = require('child_process');
@@ -250,15 +250,24 @@ function savedBounds() {
   return b;
 }
 
+// Thanh tiêu đề Windows theo màu giao diện app: Windows chỉ cho chọn tối / sáng.
+const THEME_BG = { dark: '#1b1c1f', black: '#000000', gold: '#17130b', navy: '#0f1724', gray: '#6b6b6b', light: '#f3f3f5' };
+function syncNativeTheme(theme) {
+  nativeTheme.themeSource = theme === 'light' ? 'light' : 'dark';
+  if (win && !win.isDestroyed()) win.setBackgroundColor(THEME_BG[theme] || THEME_BG.dark);
+}
+
 function createWindow() {
   const wb = savedBounds();
+  const theme0 = settings.get().theme;
+  nativeTheme.themeSource = theme0 === 'light' ? 'light' : 'dark';
   win = new BrowserWindow({
     width: wb.width,
     height: wb.height,
     ...(wb.x != null ? { x: wb.x, y: wb.y } : {}),
     minWidth: 900,
     minHeight: 600,
-    backgroundColor: '#1b1c1f',
+    backgroundColor: THEME_BG[theme0] || THEME_BG.dark,
     title: 'TMV PhotoPick',
     autoHideMenuBar: process.platform !== 'darwin',
     ...(process.platform === 'darwin' ? { titleBarStyle: 'hiddenInset' } : {}),
@@ -370,6 +379,7 @@ function registerIpc() {
       meta.cache.clear();
     }
     if (s.codeFile !== before) loadCodes();
+    if ('theme' in (patch || {})) syncNativeTheme(s.theme);
     return s;
   });
 
