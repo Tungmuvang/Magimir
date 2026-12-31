@@ -10,6 +10,7 @@ const { PreviewService } = require('./previews');
 const { Settings } = require('./settings');
 const { listFolder, transfer, companionsOf, uniqueTarget, pairRawJpeg } = require('./fileops');
 const { IngestJob, listVolumes, scanSources } = require('./ingest');
+const PLACES = require('./places');
 const { parseCodeFile, applyCodes, expand, sanitize } = require('./template');
 const { isImage, isRaw, isVideo, isMedia, extOf } = require('./formats');
 const { checkForUpdate } = require('./updater');
@@ -406,6 +407,25 @@ function registerIpc() {
       return { ...f, ext: extOf(f.path), raw: isRaw(f.path), video: isVideo(f.path), thumbKey: key, hasThumb: previews.hasThumb(key) };
     });
     if (settings.get().fileView === 'pair') res.files = pairRawJpeg(res.files, isRaw);
+    return res;
+  });
+
+  ipcMain.handle('places:list', async () => ({
+    drives: await PLACES.listDrives(),
+    special: await PLACES.listSpecial((k) => app.getPath(k)),
+    home: app.getPath('home'),
+  }));
+  ipcMain.handle('places:subdirs', (e, dir) => PLACES.subdirs(String(dir || '')));
+  ipcMain.handle('places:peek', async (e, dirs) => {
+    const res = await PLACES.peekDirs(Array.isArray(dirs) ? dirs.map(String) : []);
+    for (const r of res) {
+      if (!r || !r.cover) continue;
+      try {
+        const st = await fs.promises.stat(r.cover);
+        const key = previews.thumbKey(r.cover, st.mtimeMs, st.size);
+        if (previews.hasThumb(key)) r.coverUrl = `rc://thumb/${key}.jpg`;
+      } catch { /* bỏ qua */ }
+    }
     return res;
   });
 

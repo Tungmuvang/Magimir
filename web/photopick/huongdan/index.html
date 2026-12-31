@@ -232,8 +232,8 @@ footer a:hover{color:var(--text)}
     <figure><img src="/img/luoi-anh.webp" alt="Giao diện lưới ảnh TMV PhotoPick" loading="lazy"><figcaption>Màn hình chính: thư mục bên trái, lưới ảnh ở giữa, bảng thông tin &amp; metadata bên phải.</figcaption></figure>
     <div class="grid2">
       <div class="card"><h4>Thanh công cụ (mặc định ở trên)</h4><p>Mở thư mục, Nhập ảnh, 🗂 Sắp xếp (bộ ảnh nhiều máy), 🔢 Lọc số (số khách chọn), các bộ lọc (tag, sao, nhãn, loại file), ô tìm kiếm, sắp xếp, cỡ thumbnail, tài khoản, nút <b>⟳ Cập nhật</b>, Cài đặt, Trợ giúp. Đặt được ở trên, dưới, trái, phải: xem <a href="#thanh-cong-cu">mục 11</a>.</p></div>
-      <div class="card"><h4>Cột trái</h4><p><b>Thư mục đang mở</b> dạng sơ đồ từng cấp (bấm cấp nào mở cấp đó) kèm thư mục con, danh sách <b>Gần đây</b> và <b>Ổ đĩa / thẻ nhớ</b> đang cắm vào máy.</p></div>
-      <div class="card"><h4>Lưới ảnh (giữa)</h4><p>Mỗi ô hiện tên file, số sao, nhãn màu, dấu tag, loại file (JPG, NEF, NEF+JPG…).</p></div>
+      <div class="card"><h4>Cột trái</h4><p>Phía trên có 2 tab: <b>Yêu thích</b> (Máy tính, Desktop, Pictures…, ổ đĩa / thẻ nhớ, thư mục ghim, gần đây) và <b>Thư mục</b> (cây thư mục). Phía dưới là <b>Bộ lọc</b> theo sao, nhãn, máy ảnh, ống kính, ISO… (từ bản 1.9.0).</p></div>
+      <div class="card"><h4>Lưới ảnh (giữa)</h4><p>Thư mục con hiện đầu tiên (biểu tượng thư mục xanh, có số ảnh bên trong), sau đó tới ảnh. Mỗi ô ảnh hiện tên file, số sao, nhãn màu, dấu tag, loại file (JPG, NEF, NEF+JPG…).</p></div>
       <div class="card"><h4>Bảng thông tin (phải)</h4><p>Ngày chụp, máy ảnh, ống kính, thông số phơi sáng và khung sửa <b>Metadata IPTC</b>. Ẩn/hiện bằng nút ⓘ.</p></div>
     </div>
     <p>Thanh trạng thái dưới cùng cho biết số ảnh, số ảnh đang chọn, số ảnh đã tag và tiến trình công việc chạy nền.</p>
@@ -244,10 +244,12 @@ footer a:hover{color:var(--text)}
     <h2><span class="n">4</span>Mở thư mục ảnh</h2>
     <ul>
       <li>Bấm <b>📂 Mở thư mục</b> (menu <b>Tệp → Mở thư mục…</b>), chọn thư mục chứa ảnh.</li>
-      <li>Hoặc bấm vào thư mục trong <b>Gần đây</b> / <b>Ổ đĩa</b> ở cột trái, hoặc kéo thả thư mục vào cửa sổ app.</li>
-      <li><b>Sơ đồ thư mục</b> ở cột trái hiện đường dẫn từng cấp, ví dụ <code>E:</code> → <code>2026</code> → <code>T11</code> → <code>Cưới</code>. Bấm vào cấp nào thì mở cấp đó; thư mục con hiện ngay bên dưới thư mục đang mở (tô màu). Nút <b>↰</b> để lên thư mục cha; bấm vào ô đường dẫn đầy đủ để copy.</li>
-      <li>Mục <b>Gần đây</b> hiện thêm đường dẫn mờ bên dưới tên, để phân biệt các thư mục trùng tên.</li>
-      <li><b>Thanh địa chỉ</b> (phía trên lưới ảnh, từ bản 1.7.0): dán đường dẫn thư mục, ví dụ <code>E:\2026\T11\Cưới</code>, rồi nhấn <kbd>Enter</kbd>. Nhấn <kbd>Ctrl/Cmd</kbd>+<kbd>L</kbd> để nhảy tới thanh địa chỉ. Nút <b>← → ↑</b> (hoặc <kbd>Alt</kbd>+<kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd>) để quay lại thư mục trước, tới, lên thư mục cha.</li>
+      <li><b>Màn hình Máy tính</b> (từ bản 1.9.0): mở app chưa có thư mục nào, hoặc bấm <b>Máy tính</b> trên thanh đường dẫn / tab Yêu thích, sẽ thấy các <b>ổ cứng, thẻ nhớ, ổ cắm ngoài</b> thành ô lớn kèm dung lượng còn trống (ổ sắp đầy có vạch đỏ). Thẻ nhớ có thư mục DCIM hiện nút <b>⤓ Nhập ảnh</b>. Bên dưới là Desktop, Documents, Pictures, thư mục ghim và thư mục mở gần đây. <b>Nhấp đúp</b> để mở.</li>
+      <li><b>Thư mục con hiện trong lưới ảnh</b>, đứng trước các ảnh, ghi số ảnh bên trong và có ảnh xem trước. Nhấp đúp để vào, bấm chuột giữa để mở ở tab mới.</li>
+      <li><b>Thanh đường dẫn</b> (phía trên lưới ảnh): <code>Máy tính › SSD (F:) › 2026 › Cưới</code>. Bấm vào cấp nào thì về cấp đó; bấm dấu <b>›</b> sau một cấp để xổ danh sách thư mục con và nhảy nhanh. Muốn dán đường dẫn, bấm vào chỗ trống trên thanh (hoặc <kbd>Ctrl/Cmd</kbd>+<kbd>L</kbd>), dán, ví dụ <code>E:\2026\T11\Cưới</code>, rồi nhấn <kbd>Enter</kbd>. Nút <b>← → ↑</b> (hoặc <kbd>Alt</kbd>+<kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd>) để quay lại, tới, lên thư mục cha (lên tới tận Máy tính).</li>
+      <li><b>Cột trái, tab Yêu thích</b>: Máy tính, thư mục người dùng, ổ đĩa (vạch nhỏ là dung lượng đã dùng), <b>thư mục ghim</b> và <b>gần đây</b>. Ghim thư mục: bấm <b>☆</b> cạnh thanh đường dẫn, hoặc kéo ô thư mục (hay thư mục từ Explorer / Finder) thả vào tab Yêu thích; rê chuột vào thư mục ghim, bấm <b>×</b> để bỏ ghim.</li>
+      <li><b>Cột trái, tab Thư mục</b>: cây thư mục đầy đủ từ các ổ đĩa, tự mở tới thư mục đang xem. Bấm <b>▸</b> để mở / đóng một nhánh, bấm tên để mở thư mục. Kéo vạch ngang giữa phần trên và Bộ lọc để đổi chiều cao.</li>
+      <li>Kéo thả thư mục từ Explorer / Finder vào lưới ảnh để mở luôn.</li>
       <li><b>Tab thư mục</b> giống Chrome: mỗi thư mục một tab. Bấm <b>+</b> hoặc <kbd>Ctrl/Cmd</kbd>+<kbd>N</kbd> để mở thư mục ở tab mới; bấm chuột giữa (hoặc <kbd>Ctrl/Cmd</kbd>+bấm) vào thư mục ở cột trái, hoặc <kbd>Ctrl/Cmd</kbd>+<kbd>Enter</kbd> trong thanh địa chỉ cũng mở tab mới. <kbd>Ctrl/Cmd</kbd>+<kbd>W</kbd> đóng tab, <kbd>Ctrl</kbd>+<kbd>Tab</kbd> chuyển tab, kéo tab để đổi thứ tự. Đóng hết tab là về trang chủ app; lần mở app sau các tab cũ được mở lại.</li>
       <li>Ảnh RAW hiện <b>ngay tức thì</b> vì app dùng ảnh JPEG xem trước có sẵn trong file RAW, không phải giải mã RAW. Thumbnail được tạo ở nền và lưu cache, mở lại thư mục rất nhanh.</li>
     </ul>
@@ -352,13 +354,17 @@ footer a:hover{color:var(--text)}
   <!-- 9 -->
   <section id="loc-sap-xep">
     <h2><span class="n">9</span>Lọc &amp; sắp xếp</h2>
-    <p>Trên thanh công cụ có các bộ lọc, kết hợp được với nhau:</p>
+    <p><b>Bộ lọc ở cột trái</b> (từ bản 1.9.0, giống Adobe Bridge): app đọc thông tin của mọi ảnh trong thư mục rồi liệt kê từng nhóm, mỗi dòng kèm số ảnh:</p>
+    <ul>
+      <li><b>Loại file</b>, <b>Sao</b> (★★★★★ … Chưa có sao), <b>Nhãn màu</b>, <b>Ngày chụp</b>, <b>Máy ảnh</b>, <b>Ống kính</b>, <b>Tiêu cự</b>, <b>ISO</b>, <b>Khẩu độ</b>, <b>Tốc độ chụp</b>, <b>Hướng ảnh</b> (dọc / ngang), <b>Keywords</b>.</li>
+      <li>Tích một hoặc nhiều dòng: <b>trong cùng một nhóm là "hoặc"</b> (ví dụ 4★ hoặc 5★, máy Z6 hoặc R5), <b>giữa các nhóm là "và"</b> (ví dụ máy Canon <i>và</i> ISO 200). Ví dụ lọc ảnh chụp bằng ống 85mm của máy thứ hai: tích Máy ảnh và Ống kính tương ứng.</li>
+      <li>Bấm tên nhóm để thu gọn / mở; nhóm dài có nút <b>Hiện thêm…</b>. Nút <b>Xoá lọc</b> trên đầu khung để bỏ hết lọc. Đổi sang thư mục khác thì các lọc máy ảnh, ống kính… tự bỏ.</li>
+    </ul>
+    <p>Trên thanh công cụ còn các bộ lọc, kết hợp được với Bộ lọc ở cột trái:</p>
     <ul>
       <li><b>Tất cả / Đã tag / Chưa tag</b>.</li>
-      <li><b>Sao và nhãn màu</b> (thanh lọc phía trên lưới ảnh, từ bản 1.7.0): bấm <b>0★ 1 2 3 4 5★</b> hoặc các ô màu để chọn <b>một hoặc nhiều mức cùng lúc</b>, ví dụ chỉ 4★ và 5★, hoặc Đỏ + Xanh lá. Bỏ tích ô vuông bên cạnh để tạm tắt lọc mà vẫn giữ lựa chọn.</li>
-      <li><b>Nhãn màu:</b> Tất cả nhãn, Không có nhãn, hoặc từng màu.</li>
       <li><b>Loại file:</b> Tất cả file (JPG, RAW), RAW + JPG gộp chung, Chỉ RAW, Chỉ JPG, Định dạng khác (xem <a href="#raw-jpeg">mục 8</a>).</li>
-      <li><b>Ô tìm kiếm:</b> tìm theo tên file, caption, keyword.</li>
+      <li><b>Ô tìm kiếm</b> (cuối thanh đường dẫn): tìm theo tên file, caption, keyword.</li>
     </ul>
     <p>Ô loại file còn có <b>Chỉ video</b> (từ bản 1.8.0).</p>
     <p><b>Sắp xếp</b> theo ngày chụp (cũ → mới hoặc mới → cũ), <b>số file nối tiếp (9999→0001)</b>, tên file, số sao, ngày sửa file, dung lượng. Khi chụp nhiều máy cùng lúc, sắp theo <b>ngày chụp</b> để ảnh xếp đúng thứ tự sự kiện. Ảnh chụp cùng một giây được xếp theo số file, và đúng thứ tự cả khi số file quay vòng 9999 → 0001 (xem <a href="#doi-ten-thu-tu">mục 10</a>).</p>

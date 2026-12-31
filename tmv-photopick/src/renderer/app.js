@@ -84,6 +84,7 @@
     addEventListener('keydown', finish, true);
   })();
 
+  const PC = '::pc'; // vị trí ảo "Máy tính" (ổ đĩa, thư mục người dùng)
   const LABELS = ['Red', 'Yellow', 'Green', 'Blue', 'Purple'];
   const LABEL_VI = { Red: 'Đỏ', Yellow: 'Vàng', Green: 'Xanh lá', Blue: 'Xanh dương', Purple: 'Tím' };
   const IPTC_KEYS = ['headline', 'caption', 'keywords', 'title', 'creator', 'credit', 'copyright', 'source', 'location', 'city', 'state', 'country', 'instructions'];
@@ -101,7 +102,7 @@
     selected: new Set(),
     focus: -1,
     anchor: -1,
-    filter: { tag: 'all', stars: new Set(), starsOn: false, labels: new Set(), labelsOn: false, type: '', q: '', ai: '' },
+    filter: { tag: 'all', stars: new Set(), starsOn: false, labels: new Set(), labelsOn: false, type: '', q: '', ai: '', facets: {} },
     tabs: [],
     tab: -1,
     sort: 'date',
@@ -352,6 +353,7 @@
       for (const it of S.items) if (it.thumbUrl && it.thumbUrl.startsWith('blob:')) URL.revokeObjectURL(it.thumbUrl);
       clearCells();
       $('#gridwrap').scrollTop = 0;
+      S.filter.facets = {};
     }
     S.dir = listing.dir;
     S.listing = listing;
@@ -372,8 +374,10 @@
     }
     renderSidebar();
     if (!sameDir) renderVolumes();
+    renderFolders();
     applyView({ keepFocus: sameDir });
-    $('#empty').hidden = items.length > 0;
+    $('#empty').hidden = true;
+    $('#nofiles').hidden = items.length > 0;
     document.title = `TMV PhotoPick — ${listing.dir}`;
     if (!sameDir && S.view.length) setFocus(0, { select: true });
     loadMeta();
@@ -415,9 +419,9 @@
     }
     saveTabView();
     if (S.loupeOpen && !sameDir(dir, prev)) closeLoupe();
-    const ok = await loadFolder(dir, opts);
+    const ok = dir === PC ? (resetToPC(), true) : await loadFolder(dir, opts);
     if (!ok) return false;
-    const d = S.dir;
+    const d = dir === PC ? PC : S.dir;
     let t;
     if (opts.tabIndex != null && S.tabs[opts.tabIndex]) {
       S.tab = opts.tabIndex;
@@ -475,7 +479,8 @@
     goHome();
     return false;
   }
-  function goHome() {
+  /** Màn hình "Máy tính": bỏ thư mục đang mở, hiện ổ đĩa / thư mục người dùng. */
+  function resetToPC() {
     if (S.loupeOpen) closeLoupe();
     S.loadToken++;
     Thumbs.clear();
@@ -488,29 +493,35 @@
     S.selected.clear();
     S.focus = -1;
     S.anchor = -1;
+    S.filter.facets = {};
     gridwrap.scrollTop = 0;
+    renderFolders();
     applyView();
     $('#empty').hidden = false;
+    $('#nofiles').hidden = true;
     document.title = 'TMV PhotoPick';
     renderSidebar();
     renderVolumes();
     renderInfo();
     updateCount();
-    renderTabs();
     rc.closeFolder().catch(() => {});
+  }
+  function goHome() {
+    resetToPC();
+    renderTabs();
   }
   function saveTabs() {
     rc.setSettings({ tabs: S.tabs.map((t) => t.dir), activeTab: S.tab }).then((x) => (S.settings = x)).catch(() => {});
   }
-  function tabName(d) { return basename(d) || d; }
+  function tabName(d) { return d === PC ? 'Máy tính' : basename(d) || d; }
   function renderTabs() {
     $('#tabs').innerHTML = S.tabs.map((t, i) =>
-      `<div class="tab${i === S.tab ? ' on' : ''}" role="tab" aria-selected="${i === S.tab}" data-i="${i}" title="${esc(t.dir)}">${icon(i === S.tab ? 'i-folder-open' : 'i-folder')}<span class="nm">${esc(tabName(t.dir))}</span><button class="x" data-close="${i}" title="Đóng tab (Ctrl/Cmd+W)">×</button></div>`).join('');
+      `<div class="tab${i === S.tab ? ' on' : ''}" role="tab" aria-selected="${i === S.tab}" data-i="${i}" title="${esc(t.dir)}">${icon(t.dir === PC ? 'i-pc' : i === S.tab ? 'i-folder-open' : 'i-folder')}<span class="nm">${esc(tabName(t.dir))}</span><button class="x" data-close="${i}" title="Đóng tab (Ctrl/Cmd+W)">×</button></div>`).join('');
     const t = S.tabs[S.tab];
     $('#nav-back').disabled = !(t && t.back.length);
     $('#nav-fwd').disabled = !(t && t.fwd.length);
-    $('#nav-up').disabled = !(S.listing && S.listing.parent);
-    if (document.activeElement !== $('#addr')) $('#addr').value = S.dir || '';
+    $('#nav-up').disabled = !parentOf(curDir());
+    renderCrumbs();
   }
   function navHistory(dir) {
     const t = S.tabs[S.tab];
@@ -525,7 +536,7 @@
   }
   $('#nav-back').onclick = () => navHistory(-1);
   $('#nav-fwd').onclick = () => navHistory(1);
-  $('#nav-up').onclick = () => S.listing && S.listing.parent && openFolder(S.listing.parent);
+  $('#nav-up').onclick = () => { const p = parentOf(curDir()); if (p) openFolder(p); };
   async function pickNewTab() {
     const p = await rc.pickFolder({ title: 'Mở thư mục trong tab mới', defaultPath: S.dir || S.settings.lastDir || undefined });
     if (p) openFolder(p, { newTab: true });
@@ -652,6 +663,7 @@
       }
       done += chunk.length;
       $('#st-progress').textContent = `Đang đọc metadata ${done}/${todo.length}…`;
+      scheduleFacets(600);
       if (S.focus >= 0 && chunk.some((c) => c === S.view[S.focus])) renderInfo();
     }
     S.metaLoading = false;
@@ -673,6 +685,7 @@
     if (f.starsOn && f.stars.size && !f.stars.has(m.rating || 0)) return false; // chọn được nhiều mức sao cùng lúc
     if (f.labelsOn && f.labels.size && !f.labels.has(m.label || 'none')) return false;
     if (f.type && typeOf(it) !== f.type && !(it.pair && f.type === 'raw')) return false;
+    if (!Facets.matches(it, f.facets, { typesOf })) return false; // máy ảnh, ống kính, ISO…
     if (f.ai) {
       const fl = it.flags;
       if (!fl) return false;
@@ -735,6 +748,7 @@
     layout();
     renderInfo();
     updateCount();
+    scheduleFacets();
   }
 
   // ------------------------- Grid (virtualized) -------------------------
@@ -760,13 +774,14 @@
     S.cellH = Math.round(S.cellW * 0.82) + 40;
     const rows = Math.ceil(S.view.length / S.cols);
     grid.style.height = rows * (S.cellH + GAP) + GAP + 'px';
+    sizeFolders();
     for (const el of cells.values()) el.remove();
     cells.clear();
     render();
   }
 
   function render() {
-    const top = gridwrap.scrollTop;
+    const top = Math.max(0, gridwrap.scrollTop - grid.offsetTop); // trừ phần thư mục con phía trên
     const h = gridwrap.clientHeight;
     const rowH = S.cellH + GAP;
     const firstRow = Math.max(0, Math.floor(top / rowH) - 2);
@@ -937,7 +952,7 @@
   function scrollIntoView(i) {
     const rowH = S.cellH + GAP;
     const r = Math.floor(i / S.cols);
-    const y = r * rowH;
+    const y = grid.offsetTop + r * rowH;
     if (y < gridwrap.scrollTop) gridwrap.scrollTop = y;
     else if (y + rowH + GAP > gridwrap.scrollTop + gridwrap.clientHeight) gridwrap.scrollTop = y + rowH + GAP - gridwrap.clientHeight;
   }
@@ -1154,6 +1169,7 @@
     }
     renderInfo({ keepForm: true });
     updateCount();
+    scheduleFacets(300);
     if (S.loupeOpen) updateLoupeBar();
     if (S.compareOpen) renderCompare();
     if (advance && S.settings.autoNext && list.length === 1 && S.focus < S.view.length - 1) setFocus(S.focus + 1);
@@ -2315,7 +2331,7 @@
     let idx = nextFocusPath && S.viewIndex.has(nextFocusPath) ? S.viewIndex.get(nextFocusPath) : Math.min(S.focus, S.view.length - 1);
     if (S.view.length) setFocus(Math.max(0, idx));
     else if (S.loupeOpen) closeLoupe();
-    $('#empty').hidden = S.items.length > 0;
+    $('#nofiles').hidden = S.items.length > 0 || !S.dir;
   }
 
   function previewName(template, it, seq) {
@@ -3329,49 +3345,508 @@
     return out;
   }
   function renderSidebar() {
-    const l = S.listing;
-    const crumb = $('#crumb');
-    crumb.textContent = l ? l.dir : '';
-    crumb.hidden = !l;
-    $('#btn-up').hidden = !(l && l.parent);
-    let html = '';
-    if (!l) html = '<li class="muted empty">Chưa mở thư mục</li>';
-    else {
-      // sơ đồ đường dẫn: mỗi cấp một dòng, thụt vào dần; quá sâu thì gộp các cấp giữa
-      let parts = pathParts(l.dir);
-      if (parts.length > 7) parts = [parts[0], { name: '…', path: parts[parts.length - 6].path, more: true }, ...parts.slice(-5)];
-      parts.forEach((p, i) => {
-        const cur = i === parts.length - 1;
-        html += `<li class="node${cur ? ' cur' : ''}" style="--d:${i}" data-dir="${esc(p.path)}" title="${esc(p.path)}">${icon(cur ? 'i-folder-open' : 'i-folder')}<span>${esc(p.name)}</span>${cur && S.items ? `<em>${S.items.length}</em>` : ''}</li>`;
-      });
-      const sep = l.dir.includes('\\') ? '\\' : '/';
-      const d = parts.length;
-      for (const sd of l.subdirs) html += `<li class="node sub" style="--d:${d}" data-dir="${esc(l.dir.replace(/[\\/]$/, '') + sep + sd)}" title="${esc(sd)}">${icon('i-folder')}<span>${esc(sd)}</span></li>`;
+    markPC();
+    renderFav();
+    if (!$('#dtree').hidden) revealInTree(); else renderTree();
+    renderCrumbs();
+    renderFacets();
+  }
+  function renderVolumes() { refreshPlaces(); }
+  // ===================== Duyệt thư mục kiểu Bridge =====================
+  // "Máy tính" (ổ đĩa, thẻ nhớ, thư mục người dùng), tab Yêu thích / Thư mục, thanh đường dẫn bấm được,
+  // thư mục con hiện trong lưới, bộ lọc theo máy ảnh / ống kính / ISO…
+  const PLACES = { drives: [], special: [], home: '', at: 0 };
+  const dirKey = (d) => (!d ? '' : (isWinPath(d) ? String(d).toLowerCase() : String(d)).replace(/[\\/]+$/, '') || '/');
+  const joinDir = (dir, name) => dir.replace(/[\\/]+$/, '') + (dir.includes('\\') || isWinPath(dir) ? '\\' : '/') + name;
+  const fmtGB = (b) => (b == null ? '' : b >= 1e12 ? (b / 1e12).toFixed(b >= 1e13 ? 0 : 1).replace('.', ',') + ' TB' : Math.round(b / 1e9) + ' GB');
+  const curDir = () => S.dir || PC; // chưa mở thư mục nào = màn hình Máy tính
+  const isPC = () => !S.dir;
+  function parentOf(dir) {
+    if (!dir || dir === PC) return null;
+    const parts = pathParts(dir);
+    return parts.length > 1 ? parts[parts.length - 2].path : PC;
+  }
+  function driveOf(dir) {
+    const k = dirKey(dir);
+    let best = null;
+    for (const d of PLACES.drives) {
+      const dk = dirKey(d.path);
+      if ((k === dk || k.startsWith(dk === '/' ? '/' : dk + (isWinPath(d.path) ? '\\' : '/'))) && (!best || dk.length > dirKey(best.path).length)) best = d;
     }
-    $('#tree').innerHTML = html;
-    const cur = l ? l.dir : '';
-    $('#recent').innerHTML = (S.settings.recent || []).map((d) => {
-      const parent = d.replace(/[\\/][^\\/]+[\\/]?$/, '');
-      return `<li class="rec${d === cur ? ' cur' : ''}" data-dir="${esc(d)}" title="${esc(d)}">${icon('i-folder')}<span class="nm">${esc(basename(d) || d)}<small>${esc(parent && parent !== d ? (parent.length > 30 ? '…' + parent.slice(-29) : parent) : '')}</small></span></li>`;
-    }).join('') || '<li class="muted empty">—</li>';
+    return best;
   }
-  async function renderVolumes() {
-    const vols = await rc.listVolumes().catch(() => []);
-    const cur = S.listing ? S.listing.dir.toLowerCase() : '';
-    $('#volumes').innerHTML = vols.map((v) => `<li class="vol${v.hasDCIM ? ' card' : ''}${cur.startsWith(String(v.path).toLowerCase()) ? ' cur' : ''}" data-dir="${esc(v.path)}" title="${esc(v.path)}">${icon(v.hasDCIM ? 'i-card' : 'i-drive')}<span>${esc(v.label)}</span>${v.hasDCIM ? '<span class="dcim">THẺ NHỚ</span>' : ''}</li>`).join('') || '<li class="muted empty">—</li>';
+  const DRIVE_ICON = { system: 'i-drive', drive: 'i-drive', external: 'i-drive', network: 'i-drive', card: 'i-card' };
+  async function refreshPlaces(force) {
+    if (force || Date.now() - PLACES.at > 15000) {
+      const r = await rc.listPlaces().catch(() => null);
+      if (r) Object.assign(PLACES, r, { at: Date.now() });
+    }
+    renderFav();
+    renderTree();
+    renderCrumbs();
+    if (isPC()) renderPlaces();
   }
-  $('#btn-up').onclick = () => S.listing && S.listing.parent && openFolder(S.listing.parent);
-  $('#crumb').onclick = () => S.listing && rc.copyText(S.listing.dir).then(() => toast('Đã copy đường dẫn thư mục'));
-  // Ctrl/Cmd+bấm hoặc bấm chuột giữa: mở trong tab mới
+  function markPC() {
+    const pc = isPC();
+    if (document.body.classList.contains('pcview') !== pc) { document.body.classList.toggle('pcview', pc); layout(); }
+  }
+  $('#btn-refresh-places').onclick = () => { TREE.kids.clear(); refreshPlaces(true); };
+
+  // ---- tab Yêu thích / Thư mục ----
+  function setLeftTab(t) {
+    $$('#side-top .stabs [data-t]').forEach((b) => b.classList.toggle('on', b.dataset.t === t));
+    $('#fav').hidden = t !== 'fav';
+    $('#dtree').hidden = t !== 'tree';
+    if (S.settings && S.settings.leftTab !== t) rc.setSettings({ leftTab: t }).then((x) => (S.settings = x));
+    if (t === 'tree') revealInTree();
+  }
+  $$('#side-top .stabs [data-t]').forEach((b) => (b.onclick = () => setLeftTab(b.dataset.t)));
+  const row = (o) => `<div class="srow${o.cur ? ' cur' : ''}${o.cls ? ' ' + o.cls : ''}" data-dir="${esc(o.dir)}" title="${esc(o.title || o.dir)}" style="--d:${o.d || 0}">${o.tw != null ? o.tw : ''}${icon(o.icon)}<span class="nm">${esc(o.name)}</span>${o.extra || ''}</div>`;
+  function renderFav() {
+    const cur = dirKey(curDir() || PC);
+    const favs = (S.settings && S.settings.favorites) || [];
+    const recent = ((S.settings && S.settings.recent) || []).slice(0, 8);
+    let h = row({ dir: PC, name: 'Máy tính', icon: 'i-pc', cur: cur === dirKey(PC) });
+    for (const sp of PLACES.special) h += row({ dir: sp.path, name: sp.name, icon: 'i-folder', cur: cur === dirKey(sp.path) });
+    h += '<div class="shead">Ổ đĩa &amp; thẻ nhớ</div>';
+    for (const d of PLACES.drives) {
+      const used = d.total ? 1 - d.free / d.total : 0;
+      h += row({ dir: d.path, name: d.label, icon: DRIVE_ICON[d.kind] || 'i-drive', cls: d.kind === 'card' ? 'card' : '', cur: cur === dirKey(d.path),
+        title: d.total ? `${d.path} · trống ${fmtGB(d.free)} / ${fmtGB(d.total)}` : d.path,
+        extra: d.total ? `<span class="cap${used > 0.9 ? ' warn' : ''}"><i style="width:${Math.round(used * 100)}%"></i></span>` : '' });
+    }
+    if (!PLACES.drives.length) h += '<div class="shint">Đang đọc ổ đĩa…</div>';
+    h += '<div class="shead">Thư mục ghim</div>';
+    for (const f of favs) h += row({ dir: f, name: basename(f) || f, icon: 'i-star', cls: 'fav', cur: cur === dirKey(f), extra: `<button class="unpin" data-unpin="${esc(f)}" title="Bỏ ghim">×</button>` });
+    h += `<div class="shint drop-fav">${favs.length ? 'Kéo thêm thư mục vào đây để ghim' : 'Kéo thư mục vào đây, hoặc bấm ☆ trên thanh đường dẫn để ghim'}</div>`;
+    if (recent.length) {
+      h += '<div class="shead">Gần đây</div>';
+      for (const r of recent) h += row({ dir: r, name: basename(r) || r, icon: 'i-clock', cur: cur === dirKey(r) });
+    }
+    $('#fav').innerHTML = h;
+    renderPin();
+  }
+  async function setFavorites(list) {
+    const seen = new Set();
+    const favs = list.filter((d) => d && d !== PC && !seen.has(dirKey(d)) && seen.add(dirKey(d))).slice(0, 40);
+    S.settings = await rc.setSettings({ favorites: favs });
+    renderFav();
+  }
+  const isFav = (d) => ((S.settings && S.settings.favorites) || []).some((f) => dirKey(f) === dirKey(d));
+  function renderPin() {
+    const d = S.dir;
+    const b = $('#btn-pin');
+    b.hidden = !d;
+    b.classList.toggle('on', !!d && isFav(d));
+    b.title = d && isFav(d) ? 'Bỏ ghim thư mục này khỏi Yêu thích' : 'Ghim thư mục này vào Yêu thích';
+  }
+  $('#btn-pin').onclick = () => {
+    if (!S.dir) return;
+    const favs = (S.settings.favorites || []).slice();
+    if (isFav(S.dir)) setFavorites(favs.filter((f) => dirKey(f) !== dirKey(S.dir))).then(() => toast('Đã bỏ ghim ' + basename(S.dir)));
+    else setFavorites(favs.concat(S.dir)).then(() => toast('Đã ghim ' + basename(S.dir) + ' vào Yêu thích'));
+  };
+
+  // ---- cây thư mục ----
+  const TREE = { open: new Set(), kids: new Map(), loading: new Set(), reveal: false };
+  async function loadKids(dir) {
+    const k = dirKey(dir);
+    if (TREE.kids.has(k) || TREE.loading.has(k)) return;
+    TREE.loading.add(k);
+    const names = await rc.listSubdirs(dir).catch(() => []);
+    TREE.loading.delete(k);
+    TREE.kids.set(k, names.map((n) => joinDir(dir, n)));
+    renderTree();
+  }
+  function treeRoots() {
+    const roots = PLACES.drives.map((d) => ({ dir: d.path, name: d.label, icon: DRIVE_ICON[d.kind] || 'i-drive' }));
+    for (const sp of PLACES.special) roots.push({ dir: sp.path, name: sp.name, icon: 'i-folder' });
+    return roots;
+  }
+  function renderTree() {
+    const el = $('#dtree');
+    if (el.hidden && !el.innerHTML) { /* vẫn vẽ để sẵn khi mở tab */ }
+    const cur = dirKey(S.dir || '');
+    let h = '';
+    const walk = (dir, name, ic, d) => {
+      const k = dirKey(dir);
+      const open = TREE.open.has(k);
+      const kids = TREE.kids.get(k);
+      const tw = `<span class="tw" data-tw="${esc(dir)}">${kids && !kids.length ? '' : open ? '▾' : '▸'}</span>`;
+      h += row({ dir, name, icon: k === cur ? 'i-folder-open' : ic, cur: k === cur, d, tw });
+      if (!open) return;
+      if (!kids) { h += `<div class="shint" style="--d:${d + 1}">…</div>`; loadKids(dir); return; }
+      for (const c of kids) walk(c, basename(c), 'i-folder', d + 1);
+    };
+    for (const r of treeRoots()) walk(r.dir, r.name, r.icon, 0);
+    el.innerHTML = h || '<div class="shint">Đang đọc ổ đĩa…</div>';
+    if (TREE.reveal && !el.hidden) {
+      const c = el.querySelector('.srow.cur');
+      if (c) { TREE.reveal = false; c.scrollIntoView({ block: 'center' }); }
+    }
+  }
+  /** Mở sẵn các cấp cha của thư mục đang xem trong cây. */
+  function revealInTree() {
+    if (!S.dir) return renderTree();
+    const drive = driveOf(S.dir);
+    const sp = PLACES.special.find((x) => dirKey(S.dir).startsWith(dirKey(x.path)));
+    const root = sp || drive;
+    if (root) for (const p of pathParts(S.dir)) if (dirKey(p.path).length >= dirKey(root.path).length && dirKey(p.path) !== dirKey(S.dir)) TREE.open.add(dirKey(p.path));
+    TREE.reveal = true;
+    renderTree();
+  }
+
+  // ---- bấm trong thanh bên ----
   $('#sidebar').addEventListener('click', (e) => {
-    const li = e.target.closest('li[data-dir]');
-    if (li) openFolder(li.dataset.dir, { newTab: isMac ? e.metaKey : e.ctrlKey });
+    const un = e.target.closest('[data-unpin]');
+    if (un) { e.stopPropagation(); setFavorites((S.settings.favorites || []).filter((f) => f !== un.dataset.unpin)); return; }
+    const tw = e.target.closest('[data-tw]');
+    if (tw) {
+      const k = dirKey(tw.dataset.tw);
+      if (TREE.open.has(k)) TREE.open.delete(k); else TREE.open.add(k);
+      renderTree();
+      return;
+    }
+    const r = e.target.closest('.srow[data-dir]');
+    if (r) openFolder(r.dataset.dir, { newTab: isMac ? e.metaKey : e.ctrlKey });
+  });
+  $('#sidebar').addEventListener('dblclick', (e) => {
+    const r = e.target.closest('#dtree .srow[data-dir]');
+    if (r && !e.target.closest('[data-tw]')) { const k = dirKey(r.dataset.dir); TREE.open.add(k); renderTree(); }
   });
   $('#sidebar').addEventListener('auxclick', (e) => {
-    const li = e.target.closest('li[data-dir]');
-    if (li && e.button === 1) openFolder(li.dataset.dir, { newTab: true });
+    const r = e.target.closest('.srow[data-dir]');
+    if (r && e.button === 1) openFolder(r.dataset.dir, { newTab: true });
   });
-  $('#btn-refresh-vols').onclick = renderVolumes;
+  // kéo thư mục (từ lưới hoặc từ Explorer / Finder) thả vào tab Yêu thích để ghim
+  const favBox = $('#fav');
+  favBox.addEventListener('dragover', (e) => {
+    const t = Array.from(e.dataTransfer.types);
+    if (t.includes('text/x-tmv-dir') || t.includes('Files')) { e.preventDefault(); e.stopPropagation(); favBox.classList.add('drop'); }
+  });
+  favBox.addEventListener('dragleave', () => favBox.classList.remove('drop'));
+  favBox.addEventListener('drop', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    favBox.classList.remove('drop');
+    document.body.classList.remove('dragging');
+    let d = e.dataTransfer.getData('text/x-tmv-dir');
+    if (!d && e.dataTransfer.files[0]) d = rc.pathForFile(e.dataTransfer.files[0]);
+    if (d) setFavorites((S.settings.favorites || []).concat(d)).then(() => toast('Đã ghim ' + (basename(d) || d)));
+  });
+
+  // ---- kéo đổi chiều cao khung Yêu thích / Bộ lọc ----
+  (() => {
+    const top = $('#side-top'), split = $('#side-split');
+    const setH = (h, save) => {
+      const max = $('#sidebar').clientHeight - 140;
+      h = Math.round(Math.max(120, Math.min(max, h)));
+      top.style.flexBasis = h + 'px';
+      if (save) localStorage.setItem('tmv.sideTopH', String(h));
+    };
+    const saved = Number(localStorage.getItem('tmv.sideTopH'));
+    if (saved) setH(saved);
+    split.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      const y0 = e.clientY, h0 = top.getBoundingClientRect().height;
+      split.setPointerCapture(e.pointerId);
+      document.body.classList.add('pane-dragging-v');
+      const move = (ev) => setH(h0 + ev.clientY - y0);
+      const up = () => {
+        split.removeEventListener('pointermove', move);
+        split.removeEventListener('pointerup', up);
+        document.body.classList.remove('pane-dragging-v');
+        setH(top.getBoundingClientRect().height, true);
+      };
+      split.addEventListener('pointermove', move);
+      split.addEventListener('pointerup', up);
+    });
+    split.addEventListener('dblclick', () => { top.style.flexBasis = ''; localStorage.removeItem('tmv.sideTopH'); });
+  })();
+
+  // ---- thanh đường dẫn: Máy tính › Ổ › thư mục… ----
+  function renderCrumbs() {
+    const d = curDir();
+    const segs = [{ name: 'Máy tính', path: PC, icon: 'i-pc' }];
+    if (d && d !== PC) {
+      const drive = driveOf(d);
+      const parts = pathParts(d);
+      parts.forEach((p, i) => {
+        let name = p.name;
+        let ic = 'i-folder';
+        if (drive && dirKey(p.path) === dirKey(drive.path)) { name = drive.label; ic = DRIVE_ICON[drive.kind] || 'i-drive'; }
+        else if (drive && dirKey(p.path).length < dirKey(drive.path).length) return; // phần trước ổ (/Volumes, /media/…)
+        else if (i === 0 && !drive) ic = 'i-drive';
+        segs.push({ name, path: p.path, icon: ic });
+      });
+    }
+    $('#crumbs').innerHTML = segs.map((s, i) => {
+      const last = i === segs.length - 1;
+      return `<button type="button" class="cseg${last ? ' last' : ''}" data-dir="${esc(s.path)}" title="${esc(s.path === PC ? 'Máy tính' : s.path)}">${icon(s.icon)}<span>${esc(s.name)}</span></button><button type="button" class="carr" data-sub="${esc(s.path)}" title="Thư mục con">›</button>`;
+    }).join('');
+    if (document.activeElement !== $('#addr')) $('#addr').value = d && d !== PC ? d : '';
+    // quá dài: cuộn về cuối để luôn thấy thư mục hiện tại
+    requestAnimationFrame(() => { const c = $('#crumbs'); c.scrollLeft = c.scrollWidth; });
+  }
+  let crumbPop = null;
+  function closeCrumbPop() { if (crumbPop) { crumbPop.remove(); crumbPop = null; $$('#crumbs .open').forEach((x) => x.classList.remove('open')); } }
+  async function openCrumbPop(btn) {
+    const base = btn.dataset.sub;
+    if (crumbPop && crumbPop.dataset.base === base) return closeCrumbPop();
+    closeCrumbPop();
+    let list;
+    if (base === PC) list = PLACES.drives.map((d) => ({ dir: d.path, name: d.label, icon: DRIVE_ICON[d.kind] || 'i-drive' })).concat(PLACES.special.map((s) => ({ dir: s.path, name: s.name, icon: 'i-folder' })));
+    else list = (await rc.listSubdirs(base).catch(() => [])).map((n) => ({ dir: joinDir(base, n), name: n, icon: 'i-folder' }));
+    const cur = dirKey(curDir() || '');
+    const pop = document.createElement('div');
+    pop.className = 'crumb-pop';
+    pop.dataset.base = base;
+    pop.innerHTML = list.length
+      ? list.map((x) => `<div class="srow${cur === dirKey(x.dir) || cur.startsWith(dirKey(x.dir) + (isWinPath(x.dir) ? '\\' : '/')) ? ' cur' : ''}" data-dir="${esc(x.dir)}" title="${esc(x.dir)}">${icon(x.icon)}<span class="nm">${esc(x.name)}</span></div>`).join('')
+      : '<div class="shint">Không có thư mục con</div>';
+    document.body.appendChild(pop);
+    const r = btn.getBoundingClientRect();
+    pop.style.left = Math.min(r.left, innerWidth - pop.offsetWidth - 8) + 'px';
+    pop.style.top = r.bottom + 4 + 'px';
+    pop.style.maxHeight = innerHeight - r.bottom - 20 + 'px';
+    btn.classList.add('open');
+    crumbPop = pop;
+    const c = pop.querySelector('.cur');
+    if (c) c.scrollIntoView({ block: 'nearest' });
+    pop.addEventListener('click', (e) => {
+      const x = e.target.closest('[data-dir]');
+      if (!x) return;
+      closeCrumbPop();
+      openFolder(x.dataset.dir, { newTab: isMac ? e.metaKey : e.ctrlKey });
+    });
+  }
+  document.addEventListener('mousedown', (e) => { if (crumbPop && !e.target.closest('.crumb-pop, .carr')) closeCrumbPop(); }, true);
+  addEventListener('keydown', (e) => { if (crumbPop && e.key === 'Escape') { e.stopPropagation(); closeCrumbPop(); } }, true);
+  addEventListener('resize', closeCrumbPop);
+  $('#crumbs').addEventListener('click', (e) => {
+    const a = e.target.closest('.carr');
+    if (a) return openCrumbPop(a);
+    const s = e.target.closest('.cseg');
+    if (s) { closeCrumbPop(); if (!s.classList.contains('last')) openFolder(s.dataset.dir, { newTab: isMac ? e.metaKey : e.ctrlKey }); return; }
+    $('#addr').focus(); // bấm chỗ trống: gõ / dán đường dẫn
+  });
+  $('#crumbs').addEventListener('auxclick', (e) => {
+    const s = e.target.closest('.cseg');
+    if (s && e.button === 1) openFolder(s.dataset.dir, { newTab: true });
+  });
+  $('#addr').addEventListener('focus', () => $('#addrwrap').classList.add('editing'));
+  $('#addr').addEventListener('blur', () => $('#addrwrap').classList.remove('editing'));
+
+  // ---- màn hình Máy tính ----
+  const peekCache = new Map(); // dirKey -> kết quả đếm
+  async function peekAll(dirs, done) {
+    const todo = dirs.filter((d) => !peekCache.has(dirKey(d)));
+    if (todo.length) {
+      const res = await rc.peekDirs(todo).catch(() => []);
+      for (const r of res) if (r) peekCache.set(dirKey(r.dir), r);
+    }
+    done();
+  }
+  function coverHtml(p) {
+    if (!p || !p.cover) return '';
+    return `<img class="fcover" loading="lazy" src="${esc(p.coverUrl || previewUrl(p.cover))}" alt="">`;
+  }
+  function peekText(p) {
+    if (!p) return '';
+    if (!p.ok) return 'Không mở được';
+    const a = [];
+    if (p.photos) a.push(p.photos + ' ảnh');
+    if (p.videos) a.push(p.videos + ' video');
+    if (p.dirs) a.push(p.dirs + ' thư mục');
+    return a.join(' · ') || 'Trống';
+  }
+  function folderTile(dir, name, sub) {
+    const p = peekCache.get(dirKey(dir));
+    return `<div class="ftile" data-dir="${esc(dir)}" draggable="true" title="${esc(dir)}\nNhấp đúp để mở"><div class="fimg"><div class="fico">${coverHtml(p)}</div></div><div class="fmeta"><div class="fname">${esc(name)}</div><div class="fsub">${esc(sub != null ? sub : peekText(p))}</div></div></div>`;
+  }
+  function renderPlaces() {
+    const box = $('#places');
+    let h = '<div class="psec">Ổ đĩa &amp; thẻ nhớ</div><div class="pgrid">';
+    for (const d of PLACES.drives) {
+      const used = d.total ? 1 - d.free / d.total : 0;
+      h += `<div class="ftile drive kind-${esc(d.kind)}" data-dir="${esc(d.path)}" title="${esc(d.path)}\nNhấp đúp để mở"><div class="fimg"><div class="dico">${icon(DRIVE_ICON[d.kind] || 'i-drive')}</div></div><div class="fmeta"><div class="fname">${esc(d.label)}</div><div class="fsub">${d.total ? `Trống ${fmtGB(d.free)} / ${fmtGB(d.total)}` : esc(d.path)}</div>${d.total ? `<div class="cap big${used > 0.9 ? ' warn' : ''}"><i style="width:${Math.round(used * 100)}%"></i></div>` : ''}${d.kind === 'card' ? '<button class="btn primary mini-ingest" data-ingest="1">⤓ Nhập ảnh</button>' : ''}</div></div>`;
+    }
+    if (!PLACES.drives.length) h += '<div class="shint">Đang đọc ổ đĩa…</div>';
+    h += '</div>';
+    const favs = (S.settings && S.settings.favorites) || [];
+    const recent = ((S.settings && S.settings.recent) || []).slice(0, 12);
+    const groups = [['Thư mục người dùng', PLACES.special.map((s) => [s.path, s.name])], ['Thư mục ghim', favs.map((f) => [f, basename(f) || f])], ['Mở gần đây', recent.map((r) => [r, basename(r) || r])]];
+    for (const [title, list] of groups) {
+      if (!list.length) continue;
+      h += `<div class="psec">${title}</div><div class="pgrid">` + list.map(([d, n]) => folderTile(d, n)).join('') + '</div>';
+    }
+    box.innerHTML = h;
+    const all = [...PLACES.special.map((s) => s.path), ...favs, ...recent];
+    peekAll(all, () => { if (isPC()) box.querySelectorAll('.ftile[data-dir]:not(.drive)').forEach((el) => {
+      const p = peekCache.get(dirKey(el.dataset.dir));
+      if (!p) return;
+      el.querySelector('.fsub').textContent = peekText(p);
+      const ic = el.querySelector('.fico');
+      if (!ic.firstChild && p.cover) ic.innerHTML = coverHtml(p);
+    }); });
+  }
+
+  // ---- thư mục con trong lưới ----
+  function renderFolders() {
+    const box = $('#folders');
+    const l = S.listing;
+    const subs = l && S.dir ? l.subdirs : [];
+    box.hidden = !subs.length;
+    if (!subs.length) { box.innerHTML = ''; return; }
+    const dirs = subs.map((n) => joinDir(l.dir, n));
+    box.innerHTML = dirs.map((d, i) => folderTile(d, subs[i])).join('');
+    sizeFolders();
+    const token = S.loadToken;
+    peekAll(dirs, () => {
+      if (token !== S.loadToken) return;
+      box.querySelectorAll('.ftile').forEach((el) => {
+        const p = peekCache.get(dirKey(el.dataset.dir));
+        if (!p) return;
+        el.querySelector('.fsub').textContent = peekText(p);
+        const ic = el.querySelector('.fico');
+        if (!ic.firstChild && p.cover) ic.innerHTML = coverHtml(p);
+      });
+    });
+  }
+  function sizeFolders() {
+    const box = $('#folders');
+    if (box.hidden) return;
+    box.style.setProperty('--fw', S.cellW + 'px');
+    box.style.setProperty('--fh', S.cellH + 'px');
+    box.style.setProperty('--gap', GAP + 'px');
+  }
+  function tileHandlers(box) {
+    box.addEventListener('click', (e) => {
+      if (e.target.closest('[data-ingest]')) { openIngest(); return; }
+      const t = e.target.closest('.ftile');
+      $$('.ftile.sel').forEach((x) => x !== t && x.classList.remove('sel'));
+      if (t) t.classList.add('sel');
+    });
+    box.addEventListener('dblclick', (e) => {
+      const t = e.target.closest('.ftile[data-dir]');
+      if (t) openFolder(t.dataset.dir, { newTab: isMac ? e.metaKey : e.ctrlKey });
+    });
+    box.addEventListener('auxclick', (e) => {
+      const t = e.target.closest('.ftile[data-dir]');
+      if (t && e.button === 1) openFolder(t.dataset.dir, { newTab: true });
+    });
+    box.addEventListener('dragstart', (e) => {
+      const t = e.target.closest('.ftile[data-dir]');
+      if (!t) return;
+      e.stopPropagation();
+      e.dataTransfer.setData('text/x-tmv-dir', t.dataset.dir);
+      e.dataTransfer.effectAllowed = 'link';
+    });
+  }
+  for (const b of [$('#folders'), $('#places')]) b.addEventListener('error', (e) => { if (e.target.matches && e.target.matches('img.fcover')) e.target.remove(); }, true);
+  tileHandlers($('#folders'));
+  tileHandlers($('#places'));
+
+  // ---- bộ lọc ----
+  let FACETS = [];
+  let facetTimer = 0;
+  const facetsClosed = () => new Set((S.settings && S.settings.facetsClosed) || []);
+  const typesOf = (it) => (it.pair ? ['jpeg', 'raw'] : [typeOf(it)]);
+  function facetSel(key) {
+    const f = S.filter;
+    if (key === 'rating') return f.starsOn ? f.stars : new Set();
+    if (key === 'label') return f.labelsOn ? f.labels : new Set();
+    return f.facets[key] || new Set();
+  }
+  function anyFacet() {
+    const f = S.filter;
+    return (f.starsOn && f.stars.size > 0) || (f.labelsOn && f.labels.size > 0) || Object.values(f.facets).some((s) => s.size);
+  }
+  function scheduleFacets(ms = 120) {
+    if (facetTimer) return; // gom nhiều lần gọi liền nhau thành 1 lần vẽ
+    facetTimer = setTimeout(() => { facetTimer = 0; renderFacets(); }, ms);
+  }
+  const FACET_MAX = 10;
+  const facetMore = new Set();
+  function renderFacets() {
+    const box = $('#facets');
+    $('#facet-clear').hidden = !anyFacet();
+    if (!S.items.length) {
+      FACETS = [];
+      box.innerHTML = `<div class="shint pad">${isPC() ? 'Mở một thư mục ảnh để lọc theo máy ảnh, ống kính, ISO, ngày chụp…' : 'Thư mục này không có ảnh'}</div>`;
+      return;
+    }
+    FACETS = Facets.compute(S.items, { typesOf });
+    const closed = facetsClosed();
+    const LABEL_COLOR = { Red: 'var(--red)', Yellow: 'var(--yellow)', Green: 'var(--green)', Blue: 'var(--blue)', Purple: 'var(--purple)' };
+    let h = '';
+    FACETS.forEach((g, gi) => {
+      if (!g.known && g.key !== 'rating' && g.key !== 'label') return; // cả thư mục không có thông tin này
+      const sel = facetSel(g.key);
+      const isClosed = closed.has(g.key);
+      h += `<div class="fgp${isClosed ? ' closed' : ''}" data-g="${g.key}"><div class="fgh" data-fold="${g.key}"><span class="chev">▾</span>${esc(g.title)}${sel.size ? `<b class="fcount">${sel.size}</b>` : ''}</div>`;
+      if (!isClosed) {
+        const rows = facetMore.has(g.key) ? g.rows : g.rows.slice(0, FACET_MAX);
+        rows.forEach((r) => {
+          const ri = g.rows.indexOf(r);
+          const sw = g.key === 'label' && LABEL_COLOR[r.v] ? `<i class="fsw" style="background:${LABEL_COLOR[r.v]}"></i>` : '';
+          const lbl = g.key === 'rating' && r.v ? `<span class="fstar">${esc(r.label)}</span>` : esc(r.label);
+          h += `<label class="frow${sel.has(r.v) ? ' on' : ''}${r.unknown ? ' unk' : ''}" title="${esc(r.label)}: ${r.n} ảnh"><input type="checkbox" data-gi="${gi}" data-ri="${ri}"${sel.has(r.v) ? ' checked' : ''}>${sw}<span class="fl">${lbl}</span><span class="fn">${r.n}</span></label>`;
+        });
+        if (g.rows.length > FACET_MAX) h += `<button type="button" class="fmore" data-more="${g.key}">${facetMore.has(g.key) ? 'Thu gọn' : `Hiện thêm ${g.rows.length - FACET_MAX}…`}</button>`;
+      }
+      h += '</div>';
+    });
+    if (S.metaLoading) h += '<div class="shint pad">Đang đọc thông tin ảnh…</div>';
+    const st = box.scrollTop;
+    box.innerHTML = h;
+    box.scrollTop = st;
+  }
+  $('#facets').addEventListener('change', (e) => {
+    const cb = e.target.closest('input[data-gi]');
+    if (!cb) return;
+    const g = FACETS[Number(cb.dataset.gi)];
+    const r = g && g.rows[Number(cb.dataset.ri)];
+    if (!r) return;
+    const f = S.filter;
+    if (g.key === 'rating' || g.key === 'label') {
+      const set = g.key === 'rating' ? f.stars : f.labels;
+      const on = g.key === 'rating' ? 'starsOn' : 'labelsOn';
+      if (!f[on]) set.clear();
+      if (cb.checked) set.add(r.v); else set.delete(r.v);
+      f[on] = set.size > 0;
+      renderFilterChips();
+    } else {
+      const set = f.facets[g.key] || (f.facets[g.key] = new Set());
+      if (cb.checked) set.add(r.v); else set.delete(r.v);
+    }
+    applyView();
+    renderFacets();
+  });
+  $('#facets').addEventListener('click', (e) => {
+    const more = e.target.closest('[data-more]');
+    if (more) { const k = more.dataset.more; if (facetMore.has(k)) facetMore.delete(k); else facetMore.add(k); renderFacets(); return; }
+    const fold = e.target.closest('[data-fold]');
+    if (!fold) return;
+    const closed = facetsClosed();
+    const k = fold.dataset.fold;
+    if (closed.has(k)) closed.delete(k); else closed.add(k);
+    S.settings.facetsClosed = [...closed];
+    rc.setSettings({ facetsClosed: [...closed] }).then((x) => (S.settings = x));
+    renderFacets();
+  });
+  function clearFacets() {
+    const f = S.filter;
+    f.facets = {};
+    f.stars.clear();
+    f.labels.clear();
+    f.starsOn = f.labelsOn = false;
+    renderFilterChips();
+    applyView();
+    renderFacets();
+  }
+  $('#facet-clear').onclick = clearFacets;
 
   // ------------------------- Toolbar -------------------------
   async function pickAndOpen() {
@@ -3488,9 +3963,10 @@
     const total = S.items.length;
     const shown = S.view.length;
     const tagged = S.items.filter((i) => i.meta && i.meta.tagged).length;
+    const nf = S.dir && S.listing ? S.listing.subdirs.length : 0;
     $('#st-count').textContent = total
-      ? `${shown === total ? total : `${shown}/${total}`} ảnh · ${S.selected.size} đã chọn · ${tagged} đã tag`
-      : '';
+      ? `${nf ? nf + ' thư mục · ' : ''}${shown === total ? total : `${shown}/${total}`} ảnh · ${S.selected.size} đã chọn · ${tagged} đã tag`
+      : nf ? `${nf} thư mục` : '';
   }
   function updateProgress() {
     if (S.metaLoading) return;
@@ -4746,8 +5222,9 @@
     $('#thumb-size').value = S.settings.thumbSize || 180;
     if (S.settings.showInfoPanel === false) document.body.classList.add('no-info');
     renderTemplateSelects();
+    setLeftTab(S.settings.leftTab === 'tree' ? 'tree' : 'fav');
     renderSidebar();
-    renderVolumes();
+    refreshPlaces(true);
     renderInfo();
     layout();
     const unlocked = await checkAuth();
