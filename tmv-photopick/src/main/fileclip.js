@@ -1,7 +1,8 @@
 'use strict';
 // Copy file ảnh vào clipboard của hệ điều hành, để dán (Ctrl/Cmd+V) thẳng vào Explorer / Finder
 // như copy file bình thường.
-// - Windows: Set-Clipboard -LiteralPath của PowerShell (định dạng CF_HDROP, nhiều file, tên có dấu).
+// - Windows: DataObject của .NET qua PowerShell: danh sách file (CF_HDROP) kèm "Preferred DropEffect" = copy,
+//   như khi bấm Ctrl+C trong Explorer, để Ctrl+V trong Explorer dán được (thiếu nó chỉ dán được bằng chuột phải).
 // - macOS: NSFilenamesPboardType (plist danh sách đường dẫn), Finder dán được.
 // - Linux: text/uri-list.
 const fs = require('fs');
@@ -34,7 +35,17 @@ function macPlist(files) {
 /** Lệnh PowerShell (dạng -EncodedCommand) đọc danh sách file từ listFile (UTF-8, mỗi dòng 1 file). */
 function winScript(listFile) {
   const lit = "'" + String(listFile).replace(/'/g, "''") + "'";
-  const script = `$ErrorActionPreference='Stop'; $p = [System.IO.File]::ReadAllLines(${lit}, [System.Text.Encoding]::UTF8) | Where-Object { $_ }; Set-Clipboard -LiteralPath $p`;
+  const script = [
+    "$ErrorActionPreference='Stop'",
+    'Add-Type -AssemblyName System.Windows.Forms',
+    `$p = [System.IO.File]::ReadAllLines(${lit}, [System.Text.Encoding]::UTF8) | Where-Object { $_ }`,
+    '$sc = New-Object System.Collections.Specialized.StringCollection',
+    'foreach ($f in $p) { [void]$sc.Add($f) }',
+    '$d = New-Object System.Windows.Forms.DataObject',
+    '$d.SetFileDropList($sc)',
+    "$d.SetData('Preferred DropEffect', (New-Object System.IO.MemoryStream(,[byte[]](5,0,0,0))))",
+    '[System.Windows.Forms.Clipboard]::SetDataObject($d, $true)',
+  ].join('; ');
   return Buffer.from(script, 'utf16le').toString('base64');
 }
 

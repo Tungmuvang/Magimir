@@ -2302,18 +2302,86 @@
   });
 
   // ------------------------- File operations -------------------------
+  // Tiếng vò giấy rồi rơi "bịch" vào sọt rác, tạo bằng Web Audio (không cần file âm thanh)
+  let audioCtx = null;
+  function playTrashSound() {
+    try {
+      audioCtx = audioCtx || new AudioContext();
+      const ac = audioCtx;
+      if (ac.state === 'suspended') ac.resume();
+      const t0 = ac.currentTime + 0.01;
+      const out = ac.createGain();
+      out.gain.value = 0.55;
+      out.connect(ac.destination);
+      const noise = ac.createBuffer(1, Math.floor(ac.sampleRate * 0.5), ac.sampleRate);
+      const d = noise.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      // vò giấy: vài tiếng sột soạt ngắn
+      [0, 0.045, 0.085, 0.14, 0.2].forEach((dt, i) => {
+        const src = ac.createBufferSource();
+        src.buffer = noise;
+        const bp = ac.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.value = 2200 + i * 450;
+        bp.Q.value = 0.9;
+        const g = ac.createGain();
+        const t = t0 + dt;
+        g.gain.setValueAtTime(0, t);
+        g.gain.linearRampToValueAtTime(0.5 - i * 0.05, t + 0.008);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.05 + i * 0.01);
+        src.connect(bp).connect(g).connect(out);
+        src.start(t, Math.random() * 0.3, 0.1);
+      });
+      // rơi vào sọt: tiếng "bịch" trầm + tiếng vỏ sọt rung
+      const tl = t0 + 0.3;
+      const o = ac.createOscillator();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(150, tl);
+      o.frequency.exponentialRampToValueAtTime(55, tl + 0.16);
+      const og = ac.createGain();
+      og.gain.setValueAtTime(0, tl);
+      og.gain.linearRampToValueAtTime(0.9, tl + 0.006);
+      og.gain.exponentialRampToValueAtTime(0.001, tl + 0.22);
+      o.connect(og).connect(out);
+      o.start(tl);
+      o.stop(tl + 0.25);
+      const src = ac.createBufferSource();
+      src.buffer = noise;
+      const lp = ac.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 900;
+      const ng = ac.createGain();
+      ng.gain.setValueAtTime(0, tl);
+      ng.gain.linearRampToValueAtTime(0.35, tl + 0.004);
+      ng.gain.exponentialRampToValueAtTime(0.001, tl + 0.12);
+      src.connect(lp).connect(ng).connect(out);
+      src.start(tl, 0, 0.15);
+    } catch {
+      /* máy không có âm thanh: bỏ qua */
+    }
+  }
   async function trashSelected() {
     const list = targets();
     if (!list.length) return;
-    const r = await rc.confirm({
-      message: list.length === 1 ? `Chuyển "${list[0].name}" vào Thùng rác?` : `Chuyển ${list.length} ảnh vào Thùng rác?`,
-      detail: `File RAW / .xmp đi kèm cũng sẽ bị chuyển vào Thùng rác. Lỡ tay thì nhấn ${isMac ? 'Cmd' : 'Ctrl'}+Z để lấy lại.`,
-      buttons: ['Chuyển vào Thùng rác', 'Huỷ'],
-    });
-    if (r !== 0) return;
+    if (S.settings.confirmTrash !== false) {
+      const r = await rc.confirm({
+        message: list.length === 1 ? `Xoá "${list[0].name}"?` : `Xoá ${list.length} ảnh?`,
+        detail: `Ảnh (kèm file RAW / .xmp đi kèm) được chuyển vào Thùng rác. Lỡ tay thì nhấn ${isMac ? 'Cmd' : 'Ctrl'}+Z để lấy lại.`,
+        buttons: ['Xoá', 'Huỷ'],
+        checkboxLabel: 'Không hỏi lại, lần sau bấm Delete là xoá luôn',
+      });
+      if (r.response !== 0) return;
+      if (r.checked) {
+        S.settings = await rc.setSettings({ confirmTrash: false });
+        const c = $('#set-confirm-trash');
+        if (c) c.checked = false;
+        toast('Lần sau bấm Delete là xoá luôn. Muốn hỏi lại: Cài đặt → Chọn ảnh & metadata.', { ms: 4500 });
+      }
+    }
     const focusPath = S.view[Math.min(S.view.length - 1, S.focus + 1)];
     const res = await rc.trash(withPairs(list));
     const okRes = res.filter((x) => x.ok);
+    if (okRes.length && S.settings.trashSound !== false) playTrashSound();
     if (okRes.length) pushUndo({ type: 'trash', main: okRes.map((x) => x.path), files: okRes.flatMap((x) => [x.path, ...(x.companions || [])]) });
     const errs = res.filter((x) => x.error);
     if (errs.length) toast(`Không xoá được ${errs.length} file: ${errs[0].error}`, { error: true });
@@ -4777,6 +4845,8 @@
     $('#set-auto').checked = !!s.autoNext;
     $('#set-wheel').value = s.loupeWheel === 'nav' ? 'nav' : 'zoom';
     $('#set-sidecar').checked = !!s.forceSidecar;
+    $('#set-confirm-trash').checked = s.confirmTrash !== false;
+    $('#set-trash-sound').checked = s.trashSound !== false;
     renderThemeSettings();
     $('#set-update-auto').checked = s.autoUpdateCheck !== false;
     $('#set-update-msg').textContent = '';
@@ -4830,6 +4900,13 @@
     } catch {
       /* bỏ qua */
     }
+  };
+  $('#set-confirm-trash').onchange = async (e) => {
+    S.settings = await rc.setSettings({ confirmTrash: e.target.checked });
+  };
+  $('#set-trash-sound').onchange = async (e) => {
+    S.settings = await rc.setSettings({ trashSound: e.target.checked });
+    if (e.target.checked) playTrashSound();
   };
   $('#set-sidecar').onchange = async (e) => {
     S.settings = await rc.setSettings({ forceSidecar: e.target.checked });

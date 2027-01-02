@@ -3,9 +3,11 @@ const test = require('node:test');
 const assert = require('node:assert');
 const FC = require('../src/main/fileclip');
 
-test('winScript: đọc danh sách file UTF-8 rồi Set-Clipboard -LiteralPath, đường dẫn có dấu nháy vẫn an toàn', () => {
+test('winScript: đọc danh sách file UTF-8, ghi danh sách file kèm Preferred DropEffect, đường dẫn có dấu nháy vẫn an toàn', () => {
   const script = Buffer.from(FC.winScript("C:\\Users\\O'Neil\\AppData\\Local\\Temp\\tmv-clip.txt"), 'base64').toString('utf16le');
-  assert.match(script, /Set-Clipboard -LiteralPath \$p/);
+  assert.match(script, /\$d\.SetFileDropList\(\$sc\)/);
+  assert.match(script, /SetData\('Preferred DropEffect'/);
+  assert.match(script, /SetDataObject\(\$d, \$true\)/);
   assert.match(script, /ReadAllLines\('C:\\Users\\O''Neil\\AppData\\Local\\Temp\\tmv-clip\.txt', \[System\.Text\.Encoding\]::UTF8\)/);
 });
 
@@ -43,4 +45,7 @@ test('copyFiles trên Windows: Explorer đọc được danh sách file', { skip
   const out = ps('[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; Get-Clipboard -Format FileDropList | ForEach-Object { $_.FullName }');
   const got = out.split(/\r?\n/).filter(Boolean).map((s) => path.basename(s.trim())).sort();
   assert.deepStrictEqual(got, ['O\'Neil 2.NEF', 'TMV_0001.JPG']);
+  // Explorer dùng định dạng này để biết là copy (Ctrl+V dán được)
+  const eff = ps("Add-Type -AssemblyName System.Windows.Forms; $m = [System.Windows.Forms.Clipboard]::GetData('Preferred DropEffect'); $m.ReadByte()").trim();
+  assert.strictEqual(eff, '5');
 });
