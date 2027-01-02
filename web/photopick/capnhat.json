@@ -1,6 +1,15 @@
 {
   "versions": [
     {
+      "version": "1.9.2",
+      "date": "2027-01-02",
+      "items": [
+        "**Copy ảnh rồi Ctrl+V trong Explorer**: trước chỉ dán được bằng chuột phải → Dán, giờ sang thư mục trong Explorer nhấn Ctrl+V là dán luôn, như copy file bình thường của Windows.",
+        "**Xoá ảnh nhanh**: bảng hỏi khi xoá có ô **Không hỏi lại**; tích vào thì lần sau bấm Delete là xoá luôn. Muốn hỏi lại: Cài đặt → Chọn ảnh & metadata.",
+        "**Tiếng ném vào sọt rác** khi xoá ảnh (tắt được trong Cài đặt). Ảnh vẫn vào Thùng rác, Ctrl/Cmd+Z để lấy lại."
+      ]
+    },
+    {
       "version": "1.9.1",
       "date": "2026-12-31",
       "items": [

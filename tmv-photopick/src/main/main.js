@@ -396,9 +396,12 @@ function registerIpc() {
     const r = await dialog.showOpenDialog(win, { title: opts.title, properties: ['openFile'], filters: opts.filters });
     return r.canceled ? null : r.filePaths[0];
   });
-  ipcMain.handle('dialog:confirm', async (e, { message, detail, buttons }) => {
-    const r = await dialog.showMessageBox(win, { type: 'question', message, detail, buttons: buttons || ['OK', 'Huỷ'], defaultId: 0, cancelId: (buttons || [0, 1]).length - 1 });
-    return r.response;
+  ipcMain.handle('dialog:confirm', async (e, { message, detail, buttons, checkboxLabel }) => {
+    const r = await dialog.showMessageBox(win, {
+      type: 'question', message, detail, buttons: buttons || ['OK', 'Huỷ'], defaultId: 0, cancelId: (buttons || [0, 1]).length - 1,
+      noLink: true, ...(checkboxLabel ? { checkboxLabel, checkboxChecked: false } : {}),
+    });
+    return checkboxLabel ? { response: r.response, checked: r.checkboxChecked } : r.response;
   });
 
   // đóng hết tab -> về trang chủ: thôi theo dõi thư mục, lần mở app sau không tự mở lại

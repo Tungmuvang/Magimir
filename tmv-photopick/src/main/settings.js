@@ -31,6 +31,8 @@ const DEFAULTS = {
   sort: 'date',
   showInfoPanel: true,
   forceSidecar: false,
+  confirmTrash: true, // hỏi trước khi chuyển ảnh vào Thùng rác
+  trashSound: true, // tiếng ném giấy vào sọt rác khi xoá
   codeFile: '',
   codeDelim: '\\',
   editorPath: '',
